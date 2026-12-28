@@ -1,0 +1,105 @@
+/*
+ * Author: Maxwa
+ * Contact Spectrum Device (hgun_esd_01_F) HIJACKER mode (automatically active with
+ * Military Antenna muzzle_antenna_01_f, or toggled manually with Right Ctrl + H).
+ * Hold Left Mouse Button while aiming at a hostile RF drone or UGV within range to capture it!
+ */
+
+if !(missionNamespace getVariable ["mdu_hijack_enabled", true]) exitWith {};
+
+private _role = missionNamespace getVariable ["mdu_esd_activeRole", "NONE"];
+if (_role != "HIJACKER") exitWith {};
+
+private _curWpn = if (!isNull player && {alive player}) then {currentWeapon player} else {""};
+private _holdingESD = (_curWpn != "") && {[_curWpn] call MDU_fnc_isEwGun};
+
+if (!_holdingESD || {!(missionNamespace getVariable ["mdu_jam_esdFireDown", false])} || {visibleMap} || {dialog}) exitWith {
+    if (mdu_hijack_esdProgress > 0 || {missionNamespace getVariable ["#EM_Transmit", false]}) then {
+        missionNamespace setVariable ["#EM_Transmit", false];
+        missionNamespace setVariable ["#EM_Progress", 0];
+        mdu_hijack_esdProgress = 0;
+        mdu_hijack_esdTarget = objNull;
+    };
+};
+
+// Battery empty -> blocking 3D error buzzer!
+private _esdBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
+if (_esdBat <= 0.1) exitWith {
+    missionNamespace setVariable ["#EM_Transmit", false];
+    missionNamespace setVariable ["#EM_Progress", 0];
+    missionNamespace setVariable ["mdu_esd_aimInfo", ["ACCU LEEG (0%) — DRUK OP R!", 0, false]];
+    private _lastB = missionNamespace getVariable ["mdu_jam_lastEmptyBuzz", 0];
+    if ((diag_tickTime - _lastB) >= 0.95) then {
+        mdu_jam_lastEmptyBuzz = diag_tickTime;
+        if (isClass (configFile >> "CfgSounds" >> "MDU_Battery_Empty")) then {
+            playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.15], 1.6, 1.05, 18];
+        };
+    };
+};
+([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult"];
+mdu_jam_esdCharge = (_esdBat - (3.0 * _drainMult * 0.15)) max 0;
+
+missionNamespace setVariable ["#EM_Transmit", true];
+
+private _maxRange = (round (((missionNamespace getVariable ["mdu_hijack_range", 400]) * _rangeMult) / 5)) * 5;
+private _aimDir = player weaponDirection _curWpn;
+if (_aimDir isEqualTo [0, 0, 0]) then {
+    _aimDir = getCameraViewDirection player;
+} else {
+    _aimDir = vectorNormalized _aimDir;
+};
+
+private _eyePos = eyePos player;
+private _contacts = [player, _maxRange, true] call MDU_fnc_scanDrones;
+private _minDot = cos 22;
+private _bestDrone = objNull;
+private _bestDist = 0;
+private _bestDot = _minDot;
+
+{
+    _x params ["_d", "_dist"];
+    private _dir = vectorNormalized ((getPosASL _d) vectorDiff _eyePos);
+    private _dot = _aimDir vectorDotProduct _dir;
+    if (_dot >= _bestDot && {!terrainIntersectASL [_eyePos, (getPosASL _d) vectorAdd [0, 0, 0.4]]}) then {
+        _bestDot = _dot;
+        _bestDrone = _d;
+        _bestDist = _dist;
+    };
+} forEach _contacts;
+
+if (isNull _bestDrone) then {
+    mdu_hijack_esdProgress = (mdu_hijack_esdProgress - 0.08) max 0;
+    mdu_hijack_esdTarget = objNull;
+    missionNamespace setVariable ["mdu_esd_aimInfo", ["SCANNING FOR HOSTILE LINK (AIM AT DRONE)...", mdu_hijack_esdProgress, true]];
+} else {
+    if (_bestDrone isNotEqualTo mdu_hijack_esdTarget) then {
+        mdu_hijack_esdTarget = _bestDrone;
+        mdu_hijack_esdProgress = 0.06;
+    };
+
+    private _ant = toLower ((handgunItems player) param [0, ""]);
+    private _speedMult = if (_ant in ["mdu_antenna_hijack", "muzzle_antenna_01_f"]) then {1.25} else {1.0};
+    private _dur = (missionNamespace getVariable ["mdu_hijack_duration", 3.2]) max 0.8;
+
+    mdu_hijack_esdProgress = (mdu_hijack_esdProgress + ((0.15 / _dur) * _speedMult)) min 1.0;
+
+    private _dName = getText (configOf _bestDrone >> "displayName");
+    missionNamespace setVariable [
+        "mdu_esd_aimInfo",
+        [format ["HIJACKING %1 (~%2m) — %3%%", _dName, round _bestDist, round (mdu_hijack_esdProgress * 100)], mdu_hijack_esdProgress, true]
+    ];
+
+    private _now = diag_tickTime;
+    if (_now - mdu_hijack_lastSound >= 0.40) then {
+        mdu_hijack_lastSound = _now;
+        playSound "MDU_UI_Click";
+    };
+
+    if (mdu_hijack_esdProgress >= 1.0) then {
+        [_bestDrone, player] remoteExecCall ["MDU_fnc_hijackDroneServer", 2];
+        mdu_hijack_esdProgress = 0;
+        mdu_hijack_esdTarget = objNull;
+    };
+};
+
+missionNamespace setVariable ["#EM_Progress", mdu_hijack_esdProgress];

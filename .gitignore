@@ -1,0 +1,15 @@
+# Generated build artifacts & synthesized audio (rebuilt via `python build.py`)
+addons/
+build/
+*.pbo
+src/**/sounds/*.wav
+
+# Python / IDE / OS files
+__pycache__/
+*.pyc
+*.pyo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

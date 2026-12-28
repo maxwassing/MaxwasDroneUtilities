@@ -1,0 +1,136 @@
+class CfgPatches {
+    class mdu_detector {
+        name = "Maxwa's Drone Utilities - Detector";
+        author = "Maxwa";
+        units[] = {
+            "MDU_Box_Detector"
+        };
+        weapons[] = {
+            "MDU_DroneDetector"
+        };
+        requiredVersion = 2.06;
+        requiredAddons[] = {
+            "A3_Data_F",
+            "A3_UI_F",
+            "A3_Weapons_F",
+            "A3_Weapons_F_Items",
+            "A3_Weapons_F_Ammoboxes",
+            "cba_common",
+            "cba_keybinding",
+            "cba_xeh",
+            "mdu_core"
+        };
+    };
+};
+
+#include "ui\detectorUI.hpp"
+
+class CfgWeapons {
+    class CBA_MiscItem;
+    class CBA_MiscItem_ItemInfo;
+
+    class MDU_DroneDetector: CBA_MiscItem {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Drone Detector (RD-1)";
+        descriptionShort = "Compact RF drone radar detector (MW2-style arc) with 3D audible alerts and analog PiP video intercept.";
+        picture = "\A3\Weapons_F\Data\UI\gear_item_gps_ca.paa";
+        model = "\A3\Weapons_F\Items\GPS.p3d";
+
+        class ItemInfo: CBA_MiscItem_ItemInfo {
+            mass = 4;
+        };
+    };
+};
+
+class CfgVehicles {
+    class Box_NATO_Support_F;
+    class MDU_Box_Detector: Box_NATO_Support_F {
+        scope = 1; // Replaced in Eden by the All-in-One MDU_Box_EW crate (kept at scope 1 for backwards save compatibility)
+        scopeCurator = 1;
+        author = "Maxwa";
+        displayName = "MDU Drone Detector Crate (Legacy)";
+        maximumLoad = 2000;
+        class TransportWeapons {};
+        class TransportMagazines {};
+        class TransportBackpacks {};
+        class TransportItems {
+            class _xx_MDU_DroneDetector {
+                name = "MDU_DroneDetector";
+                count = 8;
+            };
+        };
+    };
+};
+
+class CfgSounds {
+    sounds[] = {};
+
+    class MDU_Alert_New {
+        name = "MDU Drone New Contact Alert";
+        sound[] = {"mdu_detector\sounds\mdu_alert_new.wav", 1.8, 1, 25};
+        titles[] = {};
+    };
+    class MDU_Beep_Far {
+        name = "MDU Drone Proximity Beep Far";
+        sound[] = {"mdu_detector\sounds\mdu_beep_far.wav", 1.2, 1, 20};
+        titles[] = {};
+    };
+    class MDU_Beep_Mid {
+        name = "MDU Drone Proximity Beep Mid";
+        sound[] = {"mdu_detector\sounds\mdu_beep_mid.wav", 1.5, 1, 22};
+        titles[] = {};
+    };
+    class MDU_Beep_Near {
+        name = "MDU Drone Proximity Beep Near";
+        sound[] = {"mdu_detector\sounds\mdu_beep_near.wav", 1.8, 1, 25};
+        titles[] = {};
+    };
+    class MDU_UI_Click {
+        name = "MDU UI Tactile Click";
+        sound[] = {"mdu_detector\sounds\mdu_ui_click.wav", 0.55, 1, 5};
+        titles[] = {};
+    };
+};
+
+class CfgFunctions {
+    class MDU {
+        tag = "MDU";
+        class Detector {
+            file = "\mdu_detector\functions";
+            class preInitDetector {};
+            class initDetector {};
+            class hasDetector {};
+            class keyGuard {};
+            class setupACEActions {};
+            class toggleHUD {};
+            class toggleInteractive {};
+            class onInteractiveClosed {};
+            class rebuildHudIfOpen {};
+            class togglePower {};
+            class toggleAudio {};
+            class toggleCam {};
+            class cycleChannel {};
+            class cycleRange {};
+            class cycleMode {};
+            class cycleFilter {};
+            class buildRadarGraphics {};
+            class updateDisplay {};
+            class updateCamera {};
+            class updateAudio {};
+            class updateSpectrumDevice {};
+        };
+    };
+};
+
+class Extended_PreInit_EventHandlers {
+    class mdu_detector {
+        init = "call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_preInitDetector.sqf';";
+    };
+};
+
+class Extended_PostInit_EventHandlers {
+    class mdu_detector {
+        init = "call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_initDetector.sqf';";
+    };
+};

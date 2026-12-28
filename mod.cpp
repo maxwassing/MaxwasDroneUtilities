@@ -1,0 +1,9 @@
+name = "Maxwa's Drone Utilities";
+author = "Maxwa";
+tooltip = "Maxwa's Drone Utilities";
+tooltipOwned = "Maxwa's Drone Utilities";
+overview = "Modulaire Electronic Warfare & Drone Utilities voor Arma 3: semi-realistische MW2-stijl drone radar-detector, 3D audio-alerts, live PiP camera-intercept, Contact Spectrum Device integratie, en toekomstige jammer/hijack/AI modules.";
+actionName = "Over";
+action = "";
+hideName = 0;
+hidePicture = 0;

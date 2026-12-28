@@ -1,0 +1,68 @@
+/*
+ * Author: Maxwa
+ * Ground UGV Hunter AI (works on Stomper UGV_01, RCWS Stomper, ED-1D/E UGV_02, mod UGVs).
+ * Patrols area, responds to Scout drone target relays, flanks hostile positions,
+ * and engages with onboard turret if armed.
+ */
+
+params [
+    ["_ugv", objNull, [objNull]],
+    ["_side", east, [east]],
+    ["_center", [0, 0, 0], [[]]],
+    ["_patrolRad", 150, [0]],
+    ["_detectRange", 320, [0]],
+    ["_targetFilter", "ALL", [""]]
+];
+
+private _grp = group driver _ugv;
+if (!isNull _grp) then {
+    _grp setBehaviour "AWARE";
+    _grp setCombatMode "RED";
+};
+
+private _orbitAng = random 360;
+private _isStopped = {
+    isNull _ugv ||
+    {!alive _ugv} ||
+    {_ugv getVariable ["mdu_ai_stop", false]} ||
+    {_ugv getVariable ["mdu_jammed", false]} ||
+    {_ugv getVariable ["mdu_hijacked", false]} ||
+    {!isNull ((UAVControl _ugv) param [0, objNull])}
+};
+
+while {!(call _isStopped)} do {
+    private _tgt = [_ugv, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+
+    if (!isNull _tgt) then {
+        if (!isNull _grp) then {
+            _grp reveal [_tgt, 4];
+        };
+        private _dist = _ugv distance2D _tgt;
+        // Armed UGV keeps standoff ~65m; unarmed UGV closes in to scout/harass
+        private _hasWeapon = (count (weapons _ugv)) > 0;
+        private _standoff = if (_hasWeapon) then {65} else {25};
+
+        if (_dist > _standoff) then {
+            private _flankDir = (_tgt getDir _ugv) + (selectRandom [-35, 35]);
+            private _movePos = _tgt getPos [_standoff, _flankDir];
+            (driver _ugv) doMove _movePos;
+        } else {
+            doStop (driver _ugv);
+        };
+
+        if (_hasWeapon && {!isNull (gunner _ugv)}) then {
+            (gunner _ugv) doTarget _tgt;
+            (gunner _ugv) doFire _tgt;
+        };
+        sleep 3.0;
+    } else {
+        _orbitAng = (_orbitAng + 45) mod 360;
+        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, 0];
+        if (!surfaceIsWater _wp) then {
+            (driver _ugv) doMove _wp;
+        };
+        sleep 6.0;
+    };
+};
+
+if (!isNull _ugv) then {_ugv setVariable ["mdu_ai_running", false, true];};

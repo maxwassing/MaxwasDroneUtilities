@@ -1,0 +1,440 @@
+/*
+ * Author: Maxwa
+ * Registers CBA Settings for Maxwa's Drone Utilities (Core & Detector).
+ * Executed during PreInit on all machines.
+ */
+
+if (missionNamespace getVariable ["mdu_core_settingsInit", false]) exitWith {};
+mdu_core_settingsInit = true;
+
+private _catCore = ["Maxwa's Drone Utilities", "1. Core & Detection"];
+private _catUI   = ["Maxwa's Drone Utilities", "2. Detector Radar & Camera"];
+private _catAud  = ["Maxwa's Drone Utilities", "3. 3D Audio & Spectrum Device"];
+
+// Helper to parse comma-separated classname lists into lowercase arrays
+MDU_fnc_parseClassList = {
+    params [["_str", "", [""]]];
+    if (_str isEqualTo "") exitWith {[]};
+    private _parts = _str splitString ",; ";
+    private _out = [];
+    {
+        private _clean = toLower (trim _x);
+        if (_clean != "") then {_out pushBackUnique _clean};
+    } forEach _parts;
+    _out
+};
+
+// ============================================================================
+// 1. CORE & DETECTION SETTINGS
+// ============================================================================
+[
+    "mdu_core_detectUGV",
+    "CHECKBOX",
+    ["Detect Ground UGVs & USVs", "Detect unmanned ground vehicles (Stomper, ED-1D/E, mod UGVs) and naval USVs in addition to flying UAVs."],
+    _catCore,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_detectStaticTurrets",
+    "CHECKBOX",
+    ["Detect Autonomous Static Turrets", "Also detect autonomous static weapons / SAM launchers (e.g. Mk30A, Praetorian)."],
+    _catCore,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_detectGroundDrones",
+    "CHECKBOX",
+    ["Detect Idle / Parked Drones", "When enabled, even powered-off drones parked on the ground will emit a detectable RF signal."],
+    _catCore,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_fiberOpticImmune",
+    "CHECKBOX",
+    ["Fiber-Optic Drones Immune to RF", "Fiber-optic guided drones (e.g. KVN or drones marked via MDU module) emit no RF signal and cannot be detected."],
+    _catCore,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_keepAiFueled",
+    "CHECKBOX",
+    ["Keep AI Drones Fueled (Unlimited AI Battery)", "Prevents AI-flown drones (such as Crocus FPVs) from running out of fuel/battery after ~14 min. Jammed and player-controlled drones still drain normally."],
+    _catCore,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_extraDroneClasses",
+    "EDITBOX",
+    ["Extra Drone Classnames", "Comma-separated list of additional vehicle classnames to treat as RF drones."],
+    _catCore,
+    "",
+    1,
+    {
+        params ["_value"];
+        mdu_core_extraParsed = [_value] call MDU_fnc_parseClassList;
+    }
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_blacklistClasses",
+    "EDITBOX",
+    ["Ignored Drone Classnames", "Comma-separated list of vehicle classnames that the detector should always ignore."],
+    _catCore,
+    "",
+    1,
+    {
+        params ["_value"];
+        mdu_core_blacklistParsed = [_value] call MDU_fnc_parseClassList;
+    }
+] call CBA_fnc_addSetting;
+
+// ============================================================================
+// 2. DETECTOR RADAR & CAMERA SETTINGS
+// ============================================================================
+[
+    "mdu_detector_requireItem",
+    "CHECKBOX",
+    ["Require MDU Drone Detector Item", "Players must carry the MDU Drone Detector item in their uniform, vest, or backpack to use the radar and audio alerts."],
+    _catUI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_maxRange",
+    "SLIDER",
+    ["Max Detection Range (m)", "Maximum RF detection distance in meters for the MDU Drone Detector."],
+    _catUI,
+    [250, 2000, 1000, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_allowHostileFilter",
+    "CHECKBOX",
+    ["Allow Hostile-Only Filter", "Allow players to toggle the FLT button between ALL RF signals and HOSTILE-only signals."],
+    _catUI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_allowCameraIntercept",
+    "CHECKBOX",
+    ["Allow Live Camera Intercept (PiP)", "Allow players to intercept and view live drone camera feeds via the CAM button (requires Arma PiP enabled)."],
+    _catUI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_rightCtrlOnly",
+    "CHECKBOX",
+    ["Right-Ctrl Guard (Protect Stance Adjust)", "When Ctrl keybinds are used, ignore Left Ctrl so Arma stance adjust (Left Ctrl + W/A/S/D) never triggers the detector."],
+    _catUI,
+    true,
+    0
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_hudCorner",
+    "LIST",
+    ["Radar HUD Screen Position", "Choose which corner of the screen displays the compact MW2-style drone radar."],
+    _catUI,
+    [["BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_RIGHT", "TOP_LEFT"], ["Bottom Right", "Bottom Left", "Top Right", "Top Left"], 0],
+    0,
+    {
+        if (hasInterface && {!isNil "MDU_fnc_rebuildHudIfOpen"}) then {
+            call MDU_fnc_rebuildHudIfOpen;
+        };
+    }
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_hudScale",
+    "SLIDER",
+    ["Radar HUD Scale", "Visual size multiplier of the MDU Drone Detector display."],
+    _catUI,
+    [0.75, 1.5, 1.0, 2],
+    0,
+    {
+        if (hasInterface && {!isNil "MDU_fnc_rebuildHudIfOpen"}) then {
+            call MDU_fnc_rebuildHudIfOpen;
+        };
+    }
+] call CBA_fnc_addSetting;
+
+// ============================================================================
+// 3. 3D AUDIO & CONTACT SPECTRUM DEVICE SETTINGS
+// ============================================================================
+[
+    "mdu_detector_audioVolume",
+    "SLIDER",
+    ["3D Beep Volume", "Volume multiplier for 3D detector alert & proximity beeps heard by you and nearby teammates."],
+    _catAud,
+    [0.2, 5.0, 2.2, 1],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_audioDistance",
+    "SLIDER",
+    ["3D Beep Audible Distance (m)", "Maximum distance in meters at which teammates can hear your detector beeping."],
+    _catAud,
+    [5, 50, 22, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_spectrumEnabled",
+    "CHECKBOX",
+    ["Enable Contact Spectrum Device Scanning", "Show live directional RF peaks for drones & UGVs on the Contact Spectrum Device (hgun_esd_01_F) 3D screen."],
+    _catAud,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_spectrumRange",
+    "SLIDER",
+    ["Spectrum Device Max Range (m)", "Maximum range at which the Experimental Antenna displays drone RF spikes."],
+    _catAud,
+    [250, 2000, 1200, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_overrideContactEM",
+    "CHECKBOX",
+    ["Also Use Vanilla Contact Spectrum Device for MDU", "MDU EW Spectrum Gun (MDU_EW_Gun) ALWAYS works cleanly without breaking Contact DLC. Enable this if vanilla Contact hgun_esd_01_F should also act as an MDU EW Gun on non-Contact missions."],
+    _catAud,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+// ============================================================================
+// 4. JAMMER BACKPACK & DIRECTIONAL ANTI-DRONE GUN SETTINGS
+// ============================================================================
+private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
+
+[
+    "mdu_jammer_enabled",
+    "CHECKBOX",
+    ["Enable Jammer System", "Master toggle for MDU Jammer Backpacks, Static/Vehicle Jammers, and Directional Anti-Drone Gun."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_lowRange",
+    "SLIDER",
+    ["Jammer Backpack: LOW Range (m)", "Effective jamming bubble radius on LOW power mode (lowest battery drain)."],
+    _catJam,
+    [20, 150, 50, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_medRange",
+    "SLIDER",
+    ["Jammer Backpack: MED Range (m)", "Effective jamming bubble radius on MEDIUM power mode (balanced battery drain)."],
+    _catJam,
+    [40, 250, 100, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_highRange",
+    "SLIDER",
+    ["Jammer Backpack: HIGH / Overdrive Range (m)", "Effective jamming bubble radius on HIGH / OVERDRIVE power mode (~1 min battery at default 3x drain)."],
+    _catJam,
+    [80, 400, 200, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_batteryMinutesMed",
+    "SLIDER",
+    ["Battery Duration at MED Power (min)", "Minutes one UAV battery lasts on MED power (LOW = 0.5x drain / ~6 min, HIGH Overdrive = 3.0x drain / ~1 min)."],
+    _catJam,
+    [0.5, 20, 3.0, 1],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_affectFriendly",
+    "CHECKBOX",
+    ["Jammer Affects Friendly RF Drones", "Realistic broadband RF jamming: friendly UAVs/UGVs inside the active jamming bubble also lose control."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_gunRange",
+    "SLIDER",
+    ["Anti-Drone Gun Standard Range (m)", "Standard (STD) directional EMP/RF jamming range in meters (ECO = 50%, BOOST = 150%; default 200/400/600m)."],
+    _catJam,
+    [100, 800, 400, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_gunCone",
+    "SLIDER",
+    ["Anti-Drone Gun Beam Cone (deg)", "Half-angle width of the directional jamming cone when transmitting with the Spectrum Device."],
+    _catJam,
+    [5, 35, 20, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_gunTimeToJam",
+    "SLIDER",
+    ["Anti-Drone Gun Time to Disable (s)", "Seconds of continuous RF beam needed to knock a drone or UGV out of control."],
+    _catJam,
+    [0.5, 8.0, 2.2, 1],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_requireJammerAntenna",
+    "CHECKBOX",
+    ["Anti-Drone Gun Requires Jammer Antenna", "When enabled, directional jamming requires muzzle_antenna_03_f (SD Jammer Antenna). Disable to allow any Spectrum Device antenna."],
+    _catJam,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_defaultEffect",
+    "LIST",
+    ["Default Jammed Drone Effect", "Default behavior when a flying drone is jammed: lose control & fall (CRASH) or detonate mid-air (OVERLOAD)."],
+    _catJam,
+    [["CRASH", "OVERLOAD"], ["Lose Control & Fall (Crash)", "Detonate Mid-Air (Overload)"], 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_allowOverloadToggle",
+    "CHECKBOX",
+    ["Allow Players to Toggle Crash / Air-Explode", "Shows a scroll-wheel & ACE action letting players switch their Jammer / EMP Gun between Fall (CRASH) and Air-Explode (OVERLOAD)."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_reloadThreshold",
+    "SLIDER",
+    ["Max Battery % Allowed to Reload", "Prevents accidentally wasting a fresh battery: devices can only be reloaded when charge is below this percentage (default 50%)."],
+    _catJam,
+    [10, 99, 50, 0],
+    1
+] call CBA_fnc_addSetting;
+
+// ============================================================================
+// 5. DRONE HIJACKING (OPTIONAL MODULE)
+// ============================================================================
+private _catHij = ["Maxwa's Drone Utilities", "5. Drone Hijacking"];
+
+[
+    "mdu_hijack_enabled",
+    "CHECKBOX",
+    ["Enable Drone Hijacking", "Allows players to capture enemy RF drones/UGVs via Spectrum Device or UAV Terminal (manual flight + map waypoints)."],
+    _catHij,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_hijack_range",
+    "SLIDER",
+    ["Hijack Standard Range (m)", "Standard (STD) distance in meters from which a player can hijack an enemy RF drone or UGV (ECO = 50%, BOOST = 150%; default 200/400/600m)."],
+    _catHij,
+    [100, 800, 400, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_hijack_duration",
+    "SLIDER",
+    ["Hijack Lock Duration (s)", "Seconds of sustained RF capture needed to override an enemy drone's control link."],
+    _catHij,
+    [1.0, 15.0, 3.2, 1],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_hijack_requireTerminal",
+    "CHECKBOX",
+    ["Require UAV Terminal for Non-ESD Hijack", "Require a BLUFOR/OPFOR/IND UAV Terminal to hijack without the Contact Spectrum Device."],
+    _catHij,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_hijack_autoConnect",
+    "CHECKBOX",
+    ["Auto-Connect Terminal After Hijack", "Automatically link the hijacked drone to the player's UAV Terminal if they carry one."],
+    _catHij,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+// ============================================================================
+// 6. DRONE AI & AI UAV OPERATOR SETTINGS
+// ============================================================================
+private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
+
+[
+    "mdu_ai_lodDistance",
+    "SLIDER",
+    ["Drone AI Active Physics LOD (m)", "Only run high-frequency obstacle/steering AI for drones within this distance of any player (preserves server FPS)."],
+    _catAI,
+    [250, 1500, 650, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_dropperCooldown",
+    "SLIDER",
+    ["Grenade Dropper Reload Delay (s)", "Seconds between consecutive grenade drops by a Tura/Dropper drone."],
+    _catAI,
+    [2, 30, 7, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_scoutAlertRange",
+    "SLIDER",
+    ["Scout Drone Relay Radius (m)", "Radius within which a Scout drone automatically relays spotted targets to friendly Blitz/Stalker/Dropper drones."],
+    _catAI,
+    [150, 2000, 800, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_debugChat",
+    "CHECKBOX",
+    ["Drone AI Debug Notifications", "Show diagnostic chat messages for MDU Drone AI & UAV Operator state changes (useful while testing in Eden)."],
+    _catAI,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+// Ensure parsed caches exist immediately
+if (isNil "mdu_core_extraParsed") then {mdu_core_extraParsed = [];};
+if (isNil "mdu_core_blacklistParsed") then {mdu_core_blacklistParsed = [];};

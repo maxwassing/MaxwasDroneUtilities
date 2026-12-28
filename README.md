@@ -27,3 +27,6 @@ python tests/audit_mod.py
 python tests/smoke_test_server.py
 ```
 *(Sluit Arma 3 eerst af voordat je `build.py` draait zodat `.pbo`-bestanden in `addons\` niet gelockt zijn.)*
+
+## Takenlijst / Ideeën voor later
+* **Counter-UAS Radar / EMP-voertuig:** mobiel voertuig (bijv. MRAP, truck of APC met radar-dish) dat naast passieve drone-detectie een krachtige **EMP-blast** (met cooldown en eigen 3D-schokgolf/geluid) kan afvuren om hele drone-swarms tegelijk uit de lucht te halen.

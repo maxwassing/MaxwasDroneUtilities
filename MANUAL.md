@@ -80,7 +80,7 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 ## 5. Drone AI, Swarm/Training Spawner & `fenAIS` Integration
 
 ### 7 AI Playstyles (`mdu_ai.pbo`)
-* **`DROPPER`** — Grenade/IED dropper AI (Western Sahara **Tura**, Pelican, Darter): climbs to ~45 m, calculates ballistic lead, drops real ordnance (`G_40mm_HE` / `MiniGrenade` / `HandGrenade`), switches to `SCOUT` when winchester.
+* **`DROPPER`** — Grenade/IED dropper AI (Western Sahara **Tura** `*_UAV_02_IED_lxWS`, Pelican, Darter): climbs to ~45 m and calculates ballistic lead. On drones equipped with real onboard pylon ordnance (such as the Western Sahara Tura's 4× `Bomb_40mm_HE_lxWS`), physically activates and drops real onboard pylon bombs, genuinely expending its magazines (`4 → 3 → 2 → 1 → 0`) before switching to `SCOUT` orbit (falls back to scripted grenades only on unarmed quadcopters like the vanilla Darter).
 * **`BLITZ`** — High-speed direct kamikaze intercept (Crocus FPV).
 * **`STALKER`** — Low-altitude harassing FPV that orbits cover, performs fake feint lunges, and commits when targets sprint in the open.
 * **`SKIRMISH`** — Armed gun-drone combat AI (Western Sahara armed **AP-5 Bustard** `O_UAV_02_lxWS`, **MQ-12 Falcon** `O_T_UAV_03_F`): orbits at 65–135 m standoff / 26–40 m altitude, firing controlled 4-round bursts.

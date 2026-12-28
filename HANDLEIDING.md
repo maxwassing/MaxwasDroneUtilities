@@ -98,7 +98,7 @@ Pak meerdere antennes in je vest/rugzak en wissel tijdens het spelen razendsnel 
 * **`FALL` vs `BOOM`:** schakel via scrollwiel tussen een stille dode crash (`FALL`, schakelt ook Crocus' warhead uit) of directe mid-air vuurbal (`BOOM`). Deze stand geldt direct voor **zowel je Jammer-rugzak als je MDU EW Gun**.
 
 ### D. Drone AI, Gun-Drones & UAV Operator (`mdu_ai.pbo`)
-* **`DROPPER`:** grenade-dropper AI (o.a. Western Sahara **Tura** `O_Tura_UAV_02_IED_lxWS`, Pelican, Darter) — klimt ~45 m, berekent voorloop en dropt echte granaten (`G_40mm_HE` / `MiniGrenade` / `HandGrenade`).
+* **`DROPPER`:** grenade-dropper AI (o.a. Western Sahara **Tura** `*_UAV_02_IED_lxWS`, Pelican, Darter) — klimt ~45 m en berekent voorloop. Op drones met echte eigen bommen/pylons (zoals de Western Sahara Tura met 4× `Bomb_40mm_HE_lxWS`) activeert en dropt de AI fysiek de echte eigen bommen waarbij de echte magazijnen echt opraken (`4 → 3 → 2 → 1 → 0`) voordat hij overstapt op `SCOUT`-orbit (valt alleen op onbewapende drones zoals de vanilla Darter terug op losse granaten).
 * **`BLITZ`:** snelle, directe kamikaze-aanval (Crocus FPV).
 * **`STALKER`:** treiterende laagvlieger die rond dekking cirkelt, schijnbewegingen maakt en pas vol duikt bij vrij zicht.
 * **`SKIRMISH`:** gevechts-AI voor **bewapende gun-drones** (zoals Western Sahara gewapende **AP-5 Bustard** `O_UAV_02_lxWS` en **MQ-12 Falcon** `O_T_UAV_03_F`) — houdt 65–135 m tactische afstand op 26–40 m hoogte, straft/flankt zijwaarts rond spelers en vuurt gecontroleerde 4-schots salvo's (`fireAtTarget`).

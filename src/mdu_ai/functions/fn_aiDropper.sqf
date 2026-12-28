@@ -41,7 +41,7 @@ private _isStopped = {
 while {!(call _isStopped) && {!_switchedToScout}} do {
     // LOD check: sleep lightly if no players are near (protects server FPS)
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0;
+    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 18) mod 360;

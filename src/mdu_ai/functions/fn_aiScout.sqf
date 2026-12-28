@@ -30,6 +30,7 @@ private _isStopped = {
 };
 
 while {!(call _isStopped)} do {
+    private _nearPlayer = true;
     // Fixed-wing UAVs use native Arma flight model (doMove + flyInHeight)
     if (_isFixedWing) then {
         _orbitAng = (_orbitAng + 35 * _orbitDir) mod 360;
@@ -42,7 +43,7 @@ while {!(call _isStopped)} do {
         (driver _drone) doMove _wp;
     } else {
         private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-        private _nearPlayer = (allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0;
+        _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
         if (!_nearPlayer) then {
             _orbitAng = (_orbitAng + 18 * _orbitDir) mod 360;
             private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _scoutAlt];
@@ -97,7 +98,7 @@ while {!(call _isStopped)} do {
         };
     };
 
-    sleep (if (_isFixedWing) then {3.0} else {0.15});
+    sleep (if (_isFixedWing) then {3.0} else {if (!_nearPlayer) then {2.0} else {0.15}});
 };
 
 if (!isNull _drone) then {_drone setVariable ["mdu_ai_running", false, true];};

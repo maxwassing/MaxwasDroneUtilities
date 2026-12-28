@@ -60,8 +60,10 @@ private _isStopped = {
 };
 
 while {!(call _isStopped)} do {
-    private _lodDist = (missionNamespace getVariable ["mdu_ai_lodDistance", 650]) max 900;
-    private _nearActivity = (allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0 ||
+    private _rawLod = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
+    private _lodDist = _rawLod max 900;
+    private _nearActivity = (_rawLod <= 0) ||
+        {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0} ||
         {(allUnitsUAV findIf {alive _x && {_x != _drone} && {(_x distance2D _drone) <= _detectRange}}) >= 0};
 
     if (!_nearActivity) then {
@@ -105,37 +107,45 @@ while {!(call _isStopped)} do {
                 [_drone, _goalASL, 24, 0.25, true] call MDU_fnc_aiSteerTo;
 
                 private _vis = [_drone, "FIRE", _target] checkVisibility [_dASL, _tASL];
-                if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.15} && {_dist <= 320} && {(diag_tickTime - _lastBurst) >= 1.8}) then {
-                    _lastBurst = diag_tickTime;
+                private _gunner = gunner _drone;
+                private _hasTurret = !isNull _gunner;
+                if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_dist <= 350}) then {
                     if (!isNull _grp) then {_grp reveal [_target, 4];};
-                    _drone setDir (_drone getDir (ASLToAGL _leadGun));
-
-                    private _gunner = effectiveCommander _drone;
-                    if (!isNull _gunner) then {
+                    if (_hasTurret) then {
                         _gunner doWatch (ASLToAGL _leadGun);
                         _gunner doTarget _target;
+                        if (_vis > 0.12) then {_gunner doFire _target;};
                     };
+                };
 
-                    private _wpn = _allWpns select 0;
-                    for "_s" from 1 to 5 do {
-                        if (call _isStopped) exitWith {};
-                        if (!isNull _target && {alive _target}) then {
-                            _drone fireAtTarget [_target, _wpn];
+                if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.15} && {_dist <= 320} && {(diag_tickTime - _lastBurst) >= 1.8}) then {
+                    _lastBurst = diag_tickTime;
+                    if (!_hasTurret) then {
+                        private _sv = velocity _drone;
+                        _drone setDir (_drone getDir (ASLToAGL _leadGun));
+                        _drone setVelocity _sv;
+
+                        private _wpn = _allWpns select 0;
+                        for "_s" from 1 to 5 do {
+                            if (call _isStopped) exitWith {};
+                            if (!isNull _target && {alive _target}) then {
+                                _drone fireAtTarget [_target, _wpn];
+                            };
+                            if (_s < 5) then {sleep 0.09;};
                         };
-                        if (_s < 5) then {sleep 0.09;};
                     };
                 };
                 sleep 0.10;
             } else {
                 // High-speed 3D velocity-lead ram-interceptor (Crocus / FPV air-to-air!)
-                private _maxSpd = 36;
+                private _maxSpd = if (_dist < 18) then {26} else {36};
                 private _closing = ((_maxSpd * 0.85) + ((vectorMagnitude _tVel) * 0.35)) max 20;
-                private _tLead = ((_dist / _closing) min 1.8) max 0.05;
+                private _tLead = ((_dist / _closing) min 1.5) max 0.04;
                 private _interceptASL = _tASL vectorAdd (_tVel vectorMultiply _tLead);
                 private _minSafeZ = (getTerrainHeightASL _interceptASL) + 4.0;
                 _interceptASL set [2, (_interceptASL select 2) max _minSafeZ];
 
-                private _proxDist = if (_target isKindOf "Air") then {4.6} else {2.8};
+                private _proxDist = if (_target isKindOf "Air") then {6.5} else {3.5};
                 if (_dist <= _proxDist) then {
                     if !(_drone getVariable ["mdu_trainingSafe", false]) then {
                         [_drone, _target] call _detonateAir;
@@ -145,9 +155,9 @@ while {!(call _isStopped)} do {
                     };
                     sleep 0.20;
                 } else {
-                    private _avoidObs = (_dist > 22);
-                    [_drone, _interceptASL, _maxSpd, 0.38, _avoidObs] call MDU_fnc_aiSteerTo;
-                    sleep 0.05;
+                    private _avoidObs = (_dist > 20);
+                    [_drone, _interceptASL, _maxSpd, if (_dist < 18) then {0.55} else {0.40}, _avoidObs] call MDU_fnc_aiSteerTo;
+                    sleep (if (_dist < 18) then {0.03} else {0.05});
                 };
             };
         };

@@ -39,7 +39,8 @@ while {!(call _isStopped)} do {
         };
         private _dist = _ugv distance2D _tgt;
         // Armed UGV keeps standoff ~65m; unarmed UGV closes in to scout/harass
-        private _hasWeapon = (count (weapons _ugv)) > 0;
+        private _ugvWpns = ((weapons _ugv) + (_ugv weaponsTurret [0])) - ["Laserdesignator_mounted", "CMFlareLauncher"];
+        private _hasWeapon = (count _ugvWpns) > 0;
         private _standoff = if (_hasWeapon) then {65} else {25};
 
         if (_dist > _standoff) then {

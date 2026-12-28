@@ -97,8 +97,14 @@ private _bestScore = 1e9;
             };
 
             if (_dist <= _effMax) then {
-                private _vis = [_drone, "VIEW", _cand] checkVisibility [_dPos vectorAdd [0, 0, -0.3], _cPos vectorAdd [0, 0, if (_isUavCand) then {0.2} else {1.0}]];
-                if (_vis > 0.08 || {_dist < 55} || {_allowAirDrones && {_dist < (_range * 0.75)} && {!terrainIntersectASL [_dPos, _cPos]}}) then {
+                private _eyeFrom = if (_drone isKindOf "Air") then {_dPos vectorAdd [0, 0, -0.45]} else {_dPos vectorAdd [0, 0, 1.5]};
+                private _eyeTo = _cPos vectorAdd [0, 0, if (_isUavCand) then {0.25} else {1.1}];
+                private _vis = [_drone, "VIEW", _cand] checkVisibility [_eyeFrom, _eyeTo];
+                private _losClear = (_vis > 0.08) || {_dist < 55} || {
+                    !terrainIntersectASL [_eyeFrom, _eyeTo] &&
+                    {!(lineIntersects [_eyeFrom, _eyeTo, _drone, _cand])}
+                };
+                if (_losClear) then {
                     private _score = _dist;
                     // Droppers prefer slow/stationary targets in cover
                     if (_preferStatic && {abs (speed _cand) < 4}) then {

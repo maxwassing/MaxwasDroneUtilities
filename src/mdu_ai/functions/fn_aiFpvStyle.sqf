@@ -39,13 +39,29 @@ private _warhead = if (_typeL find "_at" >= 0 || {_typeL find "rpg" >= 0}) then 
 
 private _detonate = {
     params ["_uav", "_ammo"];
-    if (isNull _uav || {!alive _uav}) exitWith {};
+    if (isNull _uav || {_uav getVariable ["mdu_fpv_detonated", false]}) exitWith {};
+    _uav setVariable ["mdu_fpv_detonated", true, true];
     private _pos = getPosASL _uav;
     private _boom = createVehicle [_ammo, ASLToAGL _pos, [], 0, "CAN_COLLIDE"];
     _boom setPosASL _pos;
     _boom setDamage 1;
-    _uav setDamage 1;
+    if (alive _uav) then {_uav setDamage 1;};
 };
+
+// Realistic FPV contact warhead: if diving into target and crashing on ground within 6m, detonate warhead on impact!
+_drone setVariable ["mdu_fpv_warhead", _warhead];
+_drone addEventHandler ["Killed", {
+    params ["_uav"];
+    if (_uav getVariable ["mdu_jammed", false] || {_uav getVariable ["mdu_trainingSafe", false]} || {_uav getVariable ["mdu_fpv_detonated", false]}) exitWith {};
+    if (_uav getVariable ["mdu_fpv_committing", false]) then {
+        _uav setVariable ["mdu_fpv_detonated", true, true];
+        private _p = getPosASL _uav;
+        private _w = _uav getVariable ["mdu_fpv_warhead", "DemoCharge_Remote_Ammo"];
+        private _boom = createVehicle [_w, ASLToAGL _p, [], 0, "CAN_COLLIDE"];
+        _boom setPosASL _p;
+        _boom setDamage 1;
+    };
+}];
 
 private _isStopped = {
     isNull _drone ||
@@ -58,7 +74,7 @@ private _isStopped = {
 
 while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0;
+    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 22 * _orbitDir) mod 360;
@@ -126,22 +142,27 @@ while {!(call _isStopped)} do {
                 sleep 0.08;
             } else {
                 // TERMINAL INTERCEPT / BLITZ DIVE!
-                private _detDist = if (_target isKindOf "CAManBase") then {2.6} else {4.2};
+                _drone setVariable ["mdu_fpv_committing", true];
+                private _detDist = if (_target isKindOf "CAManBase") then {3.5} else {5.0};
                 if (_dist <= _detDist) then {
                     if !(_drone getVariable ["mdu_trainingSafe", false]) then {
                         [_drone, _warhead] call _detonate;
                     } else {
                         // Safe training drone: pull back up into orbit without harming player
                         _committing = false;
+                        _drone setVariable ["mdu_fpv_committing", false];
                         _stalkStart = diag_tickTime;
                     };
                     sleep 0.20;
                 } else {
-                    // Predictive lead during final dive
-                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_maxAttackSpeed max 15)) min 0.65));
-                    private _avoidObs = (_dist > 18); // Disable obstacle hop on final 18m terminal dive!
-                    [_drone, _tLead, _maxAttackSpeed, 0.36, _avoidObs] call MDU_fnc_aiSteerTo;
-                    sleep 0.05;
+                    // Predictive lead during final dive + keep aim above terrain so drone never noses into dirt short of target
+                    private _diveSpd = if (_dist < 16) then {(_maxAttackSpeed min 24)} else {_maxAttackSpeed};
+                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 15)) min 0.60));
+                    private _minZ = (getTerrainHeightASL _tLead) + 0.95;
+                    _tLead set [2, (_tLead select 2) max _minZ];
+                    private _avoidObs = (_dist > 16);
+                    [_drone, _tLead, _diveSpd, if (_dist < 16) then {0.55} else {0.38}, _avoidObs] call MDU_fnc_aiSteerTo;
+                    sleep (if (_dist < 16) then {0.03} else {0.05});
                 };
             };
         };

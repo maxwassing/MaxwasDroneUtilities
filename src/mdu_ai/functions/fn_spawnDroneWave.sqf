@@ -38,7 +38,7 @@ private _pickDroneClass = {
         case "CROCUS_AT":    {["O_Crocus_AT"]};
         case "CROCUS_EMBER": {["O_Crocus_Ember"]};
         case "TURA":         {["O_Tura_UAV_02_IED_lxWS", "I_Tura_UAV_02_IED_lxWS", "O_UAV_01_F"]};
-        case "GUN_BUSTARD":  {["O_UAV_02_lxWS", "I_UAV_02_lxWS", "O_T_UAV_03_F", "O_UAV_01_F"]};
+        case "GUN_BUSTARD":  {["O_UAV_02_lxWS", "I_UAV_02_lxWS", "B_T_UAV_03_dynamicLoadout_F", "O_UAV_01_F"]};
         case "DARTER":       {if (_s == west) then {["B_UAV_01_F"]} else {["O_UAV_01_F"]}};
         default              {["O_Crocus_AP", "O_Crocus_AT", "O_Tura_UAV_02_IED_lxWS", "O_UAV_02_lxWS", "O_UAV_01_F"]};
     };

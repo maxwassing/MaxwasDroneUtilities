@@ -41,7 +41,7 @@ private _isStopped = {
 
 while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0;
+    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 20 * _orbitDir) mod 360;
@@ -76,33 +76,50 @@ while {!(call _isStopped)} do {
             private _gASL = (getTerrainHeightASL _goalPos) max (_tASL select 2);
             [_drone, [_goalPos select 0, _goalPos select 1, _gASL + _skirmishAlt], 15, 0.22, true] call MDU_fnc_aiSteerTo;
 
-            // Aim nose toward target and fire controlled tactical bursts when clear LOS
+            // Continuously track target and pick proper firing method:
+            //   - Turreted gun-drones (turret [0] has real weapon): orbit + accurate gunner doFire
+            //   - Fixed/pilot-weapon gun-drones (e.g. Western Sahara Bustard, Falcon pylons):
+            //     use brief nose-on gun-run approach + fireAtTarget burst!
             private _dist = (getPosASL _drone) distance _tASL;
             private _vis = [_drone, "FIRE", _target] checkVisibility [getPosASL _drone, _tASL vectorAdd [0, 0, 1.0]];
+            private _gunner = gunner _drone;
+            private _turretWpns = (_drone weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"];
+            private _pilotWpns = (weapons _drone) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"];
+            private _hasRealTurret = (!isNull _gunner) && {count _turretWpns > 0};
 
-            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.20} && {_dist <= 240} && {(diag_tickTime - _lastBurst) >= 2.2}) then {
-                _lastBurst = diag_tickTime;
+            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_dist <= 300}) then {
                 if (!isNull _grp) then {_grp reveal [_target, 4];};
-
-                // Face target briefly for fixed-mount gun drones
-                _drone setDir (_drone getDir _target);
-
-                private _gunner = effectiveCommander _drone;
-                if (!isNull _gunner) then {
+                if (_hasRealTurret) then {
                     _gunner doWatch _target;
                     _gunner doTarget _target;
+                    if (_vis > 0.15) then {
+                        _gunner doFire _target;
+                    };
                 };
+            };
 
-                // Fire valid 4-round weapon burst (works on Western Sahara Bustard, Falcon, & turret UAVs)
-                private _allWpns = ((weapons _drone) + (_drone weaponsTurret [0])) - ["Laserdesignator_mounted", "CMFlareLauncher"];
-                if (count _allWpns > 0) then {
-                    private _wpn = _allWpns select 0;
-                    for "_s" from 1 to 4 do {
+            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.15} && {_dist <= 280} && {(diag_tickTime - _lastBurst) >= 2.4}) then {
+                _lastBurst = diag_tickTime;
+
+                private _fireList = if (_hasRealTurret) then {_turretWpns} else {_pilotWpns + _turretWpns};
+                if (!_hasRealTurret && {count _fireList > 0}) then {
+                    private _wpn = _fireList select 0;
+                    private _drv = driver _drone;
+                    if (!isNull _drv) then {
+                        _drv doWatch _target;
+                        _drv doTarget _target;
+                    };
+                    // Brief nose alignment toward target without cancelling velocity
+                    private _sv = velocity _drone;
+                    _drone setDir (_drone getDir _target);
+                    _drone setVelocity _sv;
+
+                    for "_s" from 1 to 5 do {
                         if (call _isStopped) exitWith {};
                         if (!isNull _target && {alive _target}) then {
                             _drone fireAtTarget [_target, _wpn];
                         };
-                        if (_s < 4) then {sleep 0.11;};
+                        if (_s < 5) then {sleep 0.10;};
                     };
                 };
 

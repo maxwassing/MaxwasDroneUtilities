@@ -22,3 +22,4 @@ Genereert automatisch alle 12 `.wav`-geluiden, voert een statische audit uit en 
 ## Roadmap / Ideeën voor volgende iteraties
 * **Variërende drone-detectierange (~300–400 m):** drones onderling iets laten variëren in zicht-/detectiebereik i.p.v. één vaste waarde.
 * **Hogere anti-air / interceptor drones:** drones op grotere hoogte die specifiek andere drones en vliegtuigen opzoeken en accurater aangrijpen.
+* **Unieke 3D-geluiden per MDU EW Gun antenne & vermogenstand:** krachtiger/onderscheidend EMP-puls geluid (zwaarder op `BOOST` 600 m), eigen digitaal handshake/modem-geluid tijdens `Hijack`, en subtiel scan/lock-geluid op de `Scanner`.

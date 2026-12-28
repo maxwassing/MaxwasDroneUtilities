@@ -220,6 +220,14 @@ def generate_sounds() -> None:
         click_samples.append(val)
     write_wav(det_dir / "mdu_ui_click.wav", click_samples)
 
+    # 6) Scanner RF video-lock ping (clean directional lock chime)
+    scan_lock = (
+        tone_burst(0.055, 1480.0, 1760.0, amp=0.70, harm2=0.18, harm3=0.06, attack_s=0.002, release_s=0.012)
+        + silence(0.022)
+        + tone_burst(0.085, 2240.0, 2320.0, amp=0.74, harm2=0.14, harm3=0.05, attack_s=0.002, release_s=0.025)
+    )
+    write_wav(det_dir / "mdu_scan_lock.wav", scan_lock)
+
     # =========================================================================
     # MDU JAMMER & ANTI-DRONE GUN SOUNDS
     # =========================================================================
@@ -253,19 +261,47 @@ def generate_sounds() -> None:
         hum_samples.append(val)
     write_wav(jam_dir / "mdu_jammer_hum.wav", hum_samples)
 
-    # Anti-Drone Gun directional EMP / RF beam pulse
-    emp_n = int(round(0.22 * SAMPLE_RATE))
+    # Anti-Drone Gun directional EMP / magnetron RF pulse (deep 115Hz sub-punch + biting RF sweep)
+    emp_n = int(round(0.24 * SAMPLE_RATE))
     emp_samples = []
     phase = 0.0
+    sub_phase = 0.0
     for i in range(emp_n):
         t = i / SAMPLE_RATE
         frac = i / max(1, emp_n - 1)
-        freq = 920.0 - 680.0 * frac + 90.0 * math.sin(2.0 * math.pi * 45.0 * t)
+        freq = 1080.0 - 760.0 * (frac ** 0.85) + 125.0 * math.sin(2.0 * math.pi * 52.0 * t)
+        sub_f = 135.0 - 55.0 * frac
         phase += 2.0 * math.pi * freq / SAMPLE_RATE
-        env = (1.0 if t > 0.004 else t / 0.004) * math.exp(-3.2 * frac)
-        buzz = math.tanh((math.sin(phase) + 0.5 * math.sin(3.0 * phase) + 0.3 * math.sin(2.0 * math.pi * 75.0 * t)) * 2.5)
-        emp_samples.append(buzz * 0.84 * env)
+        sub_phase += 2.0 * math.pi * sub_f / SAMPLE_RATE
+        env = (1.0 if t > 0.003 else t / 0.003) * math.exp(-2.8 * frac)
+        core = (
+            math.sin(phase)
+            + 0.48 * math.sin(3.0 * phase)
+            + 0.22 * math.sin(5.0 * phase)
+            + 0.65 * math.sin(sub_phase)
+        )
+        buzz = math.tanh(core * 2.4)
+        emp_samples.append(buzz * 0.86 * env)
     write_wav(jam_dir / "mdu_emp_pulse.wav", emp_samples)
+
+    # Mechanical bayonet antenna swap clack + brief electronic readiness chirp
+    swap_n = int(round(0.045 * SAMPLE_RATE))
+    swap_clack = []
+    for i in range(swap_n):
+        t = i / SAMPLE_RATE
+        env = math.exp(-t * 95.0)
+        val = (
+            0.55 * math.sin(2.0 * math.pi * 620.0 * t)
+            + 0.35 * math.sin(2.0 * math.pi * 1850.0 * t)
+            + 0.25 * math.sin(2.0 * math.pi * 3400.0 * t)
+        ) * env * 0.78
+        swap_clack.append(val)
+    swap_samples = (
+        swap_clack
+        + silence(0.045)
+        + piezo_burst(0.028, 920.0, 1280.0, amp=0.62, grit=2.1)
+    )
+    write_wav(jam_dir / "mdu_antenna_swap.wav", swap_samples)
 
     # Blocking empty-battery error buzzer (low descending double BUZZ-BUZZ, 430 -> 285 Hz)
     empty_buzz = (
@@ -288,6 +324,14 @@ def generate_sounds() -> None:
         + piezo_burst(0.110, 2880.0, 2940.0, amp=0.85, grit=2.2)
     )
     write_wav(hij_dir / "mdu_hijack_ok.wav", hij_ok)
+
+    # Hijack Antenna digital FSK data-link handshake burst (distinct modem/packet chirp in 3D)
+    fsk_freqs = [1320.0, 1980.0, 1480.0, 2260.0, 1620.0, 2440.0, 1980.0]
+    hij_tx = []
+    for idx, f_hz in enumerate(fsk_freqs):
+        hij_tx += piezo_burst(0.026, f_hz, f_hz + (40.0 if idx % 2 else -30.0), amp=0.68, grit=2.1)
+        hij_tx += silence(0.008)
+    write_wav(hij_dir / "mdu_hijack_tx.wav", hij_tx)
 
     # =========================================================================
     # MDU AI GRENADE DROP SOUND (Servo click + faint falling whistle)
@@ -633,7 +677,7 @@ def verify_pbo(pbo_path: Path, expected_prefix: str) -> tuple[bool, str]:
 def main() -> int:
     print("=== Maxwa's Drone Utilities (MDU) Build Pipeline ===")
     generate_sounds()
-    print("[1/4] Synthesized 12 tactical/industrial .wav audio files.")
+    print("[1/4] Synthesized 15 tactical/industrial .wav audio files.")
 
     addon_dirs = sorted([d for d in SRC_DIR.iterdir() if d.is_dir() and d.name.startswith("mdu_")])
     if not addon_dirs:

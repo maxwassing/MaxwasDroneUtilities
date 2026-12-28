@@ -83,7 +83,8 @@ private _spawnOne = {
     if (_isTraining && {_useStyle == "AUTO"}) then {_useStyle = "SCOUT";};
 
     private _cASL = AGLToASL [_tgtCenter select 0, _tgtCenter select 1, 0];
-    [_d, _useStyle, [_cASL, if (_isTraining) then {160} else {180}, if (_isTraining) then {260} else {500}, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    private _baseDet = missionNamespace getVariable ["mdu_ai_detectRangeBase", 350];
+    [_d, _useStyle, [_cASL, if (_isTraining) then {160} else {180}, if (_isTraining) then {260} else {_baseDet}, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
     _d
 };
 
@@ -109,21 +110,24 @@ if (toUpper _mode == "TRAINING") exitWith {
         if (!_respawn) exitWith {};
 
         // Keep replenishing training drones 15s after they get jammed, hijacked, or destroyed
+        // (pauses automatically when no players are within 1500m to save persistent server resources!)
         while {true} do {
             sleep 15;
-            _active = _active select {
-                !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {!(_x getVariable ["mdu_hijacked", false])}
-            };
-            while {(count _active) < _count} do {
-                private _ang = random 360;
-                private _rad = 150 + (random 130);
-                private _alt = 40 + (random 35);
-                private _p = [(_cPos select 0) + (sin _ang) * _rad, (_cPos select 1) + (cos _ang) * _rad, _alt];
-                private _cls = [_preset, _custom, _s] call _fnPick;
-                private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true] call _fnSpawn;
-                if (isNull _d) exitWith {};
-                _active pushBack _d;
-                sleep 1.0;
+            if ((allPlayers findIf {alive _x && {(_x distance2D _cPos) <= 1500}}) >= 0) then {
+                _active = _active select {
+                    !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {!(_x getVariable ["mdu_hijacked", false])}
+                };
+                while {(count _active) < _count} do {
+                    private _ang = random 360;
+                    private _rad = 150 + (random 130);
+                    private _alt = 40 + (random 35);
+                    private _p = [(_cPos select 0) + (sin _ang) * _rad, (_cPos select 1) + (cos _ang) * _rad, _alt];
+                    private _cls = [_preset, _custom, _s] call _fnPick;
+                    private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true] call _fnSpawn;
+                    if (isNull _d) exitWith {};
+                    _active pushBack _d;
+                    sleep 1.0;
+                };
             };
         };
     };

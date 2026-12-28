@@ -1,6 +1,7 @@
 # Generated build artifacts & synthesized audio (rebuilt via `python build.py`)
 addons/
 build/
+tests/_server_tmp/
 *.pbo
 src/**/sounds/*.wav
 

@@ -24,6 +24,11 @@ class CfgSounds {
         sound[] = {"mdu_hijack\sounds\mdu_hijack_ok.wav", 1.4, 1, 18};
         titles[] = {};
     };
+    class MDU_Hijack_Tx {
+        name = "MDU EW Gun Hijack Data Handshake";
+        sound[] = {"mdu_hijack\sounds\mdu_hijack_tx.wav", 1.15, 1, 18};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {

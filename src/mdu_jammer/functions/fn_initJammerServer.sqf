@@ -23,6 +23,7 @@ if (isNil "mdu_jammer_staticSources") then {
         // 1) Collect all active jammer sources: [object, posASL, radius, side]
         private _sources = [];
 
+        // Collect active player Jammer Backpacks (allPlayers is 5-10x lighter than allUnits on large clan servers!)
         {
             if (!isNull _x && {alive _x}) then {
                 private _st = _x getVariable ["mdu_jammerState", [false, 0, 0]];
@@ -33,7 +34,7 @@ if (isNil "mdu_jammer_staticSources") then {
                     };
                 };
             };
-        } forEach allUnits;
+        } forEach allPlayers;
 
         // Prune dead/null static or vehicle jammers and collect active ones
         mdu_jammer_staticSources = mdu_jammer_staticSources select {!isNull _x && {alive _x}};
@@ -101,7 +102,7 @@ if (isNil "mdu_jammer_staticSources") then {
 
                 private _meter = _drone getVariable ["mdu_jamMeter", 0];
                 if (_maxStrength > 0) then {
-                    _meter = _meter + (_maxStrength * 0.33);
+                    _meter = _meter + (_maxStrength * 0.40);
                     _drone setVariable ["mdu_jamMeter", _meter];
                     if (_meter >= 1.0) then {
                         private _defEff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"];
@@ -110,11 +111,11 @@ if (isNil "mdu_jammer_staticSources") then {
                     };
                 } else {
                     if (_meter > 0) then {
-                        _drone setVariable ["mdu_jamMeter", (_meter - 0.15) max 0];
+                        _drone setVariable ["mdu_jamMeter", (_meter - 0.18) max 0];
                     };
                 };
             };
         } forEach _candidates;
     },
-    0.33
+    0.40
 ] call CBA_fnc_addPerFrameHandler;

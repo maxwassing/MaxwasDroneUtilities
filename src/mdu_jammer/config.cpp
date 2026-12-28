@@ -84,7 +84,7 @@ class CfgWeapons {
         class WeaponSlotsInfo;
     };
     class hgun_esd_01_base_F: Pistol_Base_F {
-        class WeaponSlotsInfo: WeaponSlotsInfo {
+        class WeaponSlotsInfo {
             class MuzzleSlot;
             class MuzzleSlot2;
             class MuzzleSlot3;
@@ -97,7 +97,7 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU EW Spectrum Gun";
         baseWeapon = "MDU_EW_Gun";
-        descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, or Hijack antennas (scroll-wheel swap, R to reload battery <50%).";
+        descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, or Hijack antennas (scroll-wheel swap, R to reload battery below 50%).";
         class WeaponSlotsInfo: WeaponSlotsInfo {
             class MuzzleSlot: MuzzleSlot {
                 compatibleItems[] = {"MDU_Antenna_Hijack", "muzzle_antenna_01_f"};
@@ -122,7 +122,7 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Black)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload <50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
         mass = 80;
         maximumLoad = 120;
     };
@@ -130,7 +130,7 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Woodland)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload <50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
         mass = 80;
         maximumLoad = 120;
     };
@@ -138,7 +138,7 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (MTP)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload <50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
         mass = 80;
         maximumLoad = 120;
     };
@@ -146,7 +146,7 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Geometric)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload <50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
         mass = 80;
         maximumLoad = 120;
     };
@@ -244,7 +244,12 @@ class CfgSounds {
     };
     class MDU_EMP_Pulse {
         name = "MDU Anti-Drone Gun RF Pulse";
-        sound[] = {"mdu_jammer\sounds\mdu_emp_pulse.wav", 1.4, 1, 20};
+        sound[] = {"mdu_jammer\sounds\mdu_emp_pulse.wav", 1.4, 1, 22};
+        titles[] = {};
+    };
+    class MDU_Antenna_Swap {
+        name = "MDU EW Gun Antenna Swap";
+        sound[] = {"mdu_jammer\sounds\mdu_antenna_swap.wav", 1.0, 1, 10};
         titles[] = {};
     };
     class MDU_Battery_Empty {

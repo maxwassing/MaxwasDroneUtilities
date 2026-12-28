@@ -1,13 +1,14 @@
 /*
  * Author: Maxwa
  * Finds the best hostile target for an MDU AI drone, factoring in Scout relays,
- * target type filter, and optional preference for stationary/in-cover targets (for droppers).
+ * target type filter ("ALL", "INFANTRY", "VEHICLES", "AIR", "DRONES"),
+ * stationary/cover stealth modifiers, and optional preference for stationary targets (for droppers).
  *
  * Arguments:
  * 0: Drone <OBJECT>
  * 1: Drone Side <SIDE>
  * 2: Detection Range <NUMBER>
- * 3: Target Filter ("ALL", "INFANTRY", "VEHICLES", "AIR") <STRING>
+ * 3: Target Filter ("ALL", "INFANTRY", "VEHICLES", "AIR", "DRONES") <STRING>
  * 4: Prefer Stationary Targets <BOOL>
  *
  * Return Value:
@@ -24,50 +25,98 @@ params [
 
 if (isNull _drone || {!alive _drone}) exitWith {objNull};
 
+private _filterU = toUpper _filter;
+private _allowAirDrones = _filterU in ["AIR", "DRONES"];
+
 // Check if a friendly Scout drone recently relayed a target to this drone
 private _relayed = _drone getVariable ["mdu_ai_relayedTarget", [objNull, -999]];
 _relayed params ["_rTgt", "_rTime"];
-if (!isNull _rTgt && {alive _rTgt} && {(diag_tickTime - _rTime) < 25} && {(_drone distance _rTgt) <= (_range * 1.8)}) exitWith {
+if (
+    !isNull _rTgt &&
+    {alive _rTgt} &&
+    {(diag_tickTime - _rTime) < 25} &&
+    {(_drone distance _rTgt) <= (_range * 1.8)} &&
+    {!(_filterU == "DRONES") || {unitIsUAV _rTgt || {[_rTgt] call MDU_fnc_isDrone}}} &&
+    {!(_filterU == "AIR") || {_rTgt isKindOf "Air"}}
+) exitWith {
     _rTgt
 };
 
 private _dPos = getPosASL _drone;
-private _types = switch (toUpper _filter) do {
+private _types = switch (_filterU) do {
     case "INFANTRY": {["CAManBase"]};
     case "VEHICLES": {["LandVehicle", "Ship"]};
     case "AIR":      {["Air"]};
+    case "DRONES":   {["Air"]};
     default          {["CAManBase", "LandVehicle", "Air"]};
 };
 
 private _near = (ASLToAGL _dPos) nearEntities [_types, _range];
+
+// For AIR / DRONES filters, union with allUnitsUAV so high-altitude UAVs are never missed
+if (_allowAirDrones) then {
+    {
+        if (!isNull _x && {alive _x} && {_x != _drone} && {_x isKindOf "Air"} && {(_dPos distance (getPosASL _x)) <= _range}) then {
+            _near pushBackUnique _x;
+        };
+    } forEach allUnitsUAV;
+};
+
 private _best = objNull;
 private _bestScore = 1e9;
 
 {
     private _cand = _x;
+    private _isUavCand = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
+    private _passesType = if (_filterU == "DRONES") then {
+        _isUavCand
+    } else {
+        if (_allowAirDrones) then {true} else {!_isUavCand}
+    };
+
     if (
         !isNull _cand &&
         {alive _cand} &&
         {_cand != _drone} &&
         {!(_cand isKindOf "HeadlessClient_F")} &&
-        {!(unitIsUAV _cand)} &&
-        {[_droneSide, side group _cand] call BIS_fnc_sideIsEnemy}
+        {_passesType}
     ) then {
-        private _dist = _dPos distance (getPosASL _cand);
-        private _vis = [_drone, "VIEW", _cand] checkVisibility [_dPos vectorAdd [0, 0, -0.3], (getPosASL _cand) vectorAdd [0, 0, 1.0]];
-        if (_vis > 0.08 || {_dist < 55}) then {
-            private _score = _dist;
-            // Droppers prefer slow/stationary targets in cover
-            if (_preferStatic && {abs (speed _cand) < 4}) then {
-                _score = _score * 0.65;
+        private _cSide = side group _cand;
+        if (_cSide isEqualTo sideUnknown || {_cSide isEqualTo civilian}) then {
+            _cSide = [east, west, independent, civilian] param [getNumber (configOf _cand >> "side"), sideUnknown];
+        };
+
+        if ([_droneSide, _cSide] call BIS_fnc_sideIsEnemy) then {
+            private _cPos = getPosASL _cand;
+            private _dist = _dPos distance _cPos;
+
+            // Ground stealth: stationary crouched/prone infantry are harder to spot at max range
+            private _effMax = _range;
+            if (_cand isKindOf "CAManBase" && {abs (speed _cand) < 2.2} && {(stance _cand) in ["CROUCH", "PRONE"]}) then {
+                _effMax = _range * 0.84;
             };
-            // Slight priority for player targets
-            if (isPlayer _cand) then {
-                _score = _score * 0.85;
-            };
-            if (_score < _bestScore) then {
-                _bestScore = _score;
-                _best = _cand;
+
+            if (_dist <= _effMax) then {
+                private _vis = [_drone, "VIEW", _cand] checkVisibility [_dPos vectorAdd [0, 0, -0.3], _cPos vectorAdd [0, 0, if (_isUavCand) then {0.2} else {1.0}]];
+                if (_vis > 0.08 || {_dist < 55} || {_allowAirDrones && {_dist < (_range * 0.75)} && {!terrainIntersectASL [_dPos, _cPos]}}) then {
+                    private _score = _dist;
+                    // Droppers prefer slow/stationary targets in cover
+                    if (_preferStatic && {abs (speed _cand) < 4}) then {
+                        _score = _score * 0.65;
+                    };
+                    // Interceptors prioritize enemy drones/aircraft actively airborne
+                    if (_allowAirDrones && {_isUavCand}) then {
+                        _score = _score * 0.82;
+                    };
+                    // Slight priority for player targets
+                    if (isPlayer _cand) then {
+                        _score = _score * 0.85;
+                    };
+                    if (_score < _bestScore) then {
+                        _bestScore = _score;
+                        _best = _cand;
+                    };
+                };
             };
         };
     };

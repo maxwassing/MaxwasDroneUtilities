@@ -427,6 +427,24 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_ai_detectRangeBase",
+    "SLIDER",
+    ["Drone AI Base Detection Range (m)", "Average target spot range for AI drones (default 350m; combined with variance below for ~280-420m organic variation)."],
+    _catAI,
+    [150, 800, 350, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_detectVariancePct",
+    "SLIDER",
+    ["Drone AI Detection Range Variance (%)", "Random per-drone +/- percentage variance on detection range so individual drones spot targets at naturally different distances (default +/-20%)."],
+    _catAI,
+    [0, 40, 20, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_ai_debugChat",
     "CHECKBOX",
     ["Drone AI Debug Notifications", "Show diagnostic chat messages for MDU Drone AI & UAV Operator state changes (useful while testing in Eden)."],

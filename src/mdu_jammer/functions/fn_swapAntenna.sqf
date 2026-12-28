@@ -75,7 +75,7 @@ playSound "MDU_UI_Click";
         if (_newAnt in (items player)) then {
             player removeItem _newAnt;
             player addHandgunItem _newAnt;
-            playSound "MDU_UI_Click";
+            playSound3D ["mdu_jammer\sounds\mdu_antenna_swap.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.18], 1.05, 1.0, 10];
 
             private _dispName = getText (configFile >> "CfgWeapons" >> _newAnt >> "displayName");
             private _role = [_newAnt] call MDU_fnc_getAntennaRole;

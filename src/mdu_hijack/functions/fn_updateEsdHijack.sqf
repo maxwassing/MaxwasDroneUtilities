@@ -36,7 +36,7 @@ if (_esdBat <= 0.1) exitWith {
         };
     };
 };
-([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult"];
+([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 mdu_jam_esdCharge = (_esdBat - (3.0 * _drainMult * 0.15)) max 0;
 
 missionNamespace setVariable ["#EM_Transmit", true];
@@ -90,9 +90,12 @@ if (isNull _bestDrone) then {
     ];
 
     private _now = diag_tickTime;
-    if (_now - mdu_hijack_lastSound >= 0.40) then {
+    private _txInt = [0.52, 0.44, 0.36] select _pwrIdx;
+    if (_now - mdu_hijack_lastSound >= _txInt) then {
         mdu_hijack_lastSound = _now;
-        playSound "MDU_UI_Click";
+        private _txPitch = 0.90 + (0.45 * mdu_hijack_esdProgress);
+        private _txVol = [0.95, 1.15, 1.40] select _pwrIdx;
+        playSound3D ["mdu_hijack\sounds\mdu_hijack_tx.wav", player, false, _eyePos vectorAdd [0, 0, -0.15], _txVol, _txPitch, 18];
     };
 
     if (mdu_hijack_esdProgress >= 1.0) then {

@@ -1,7 +1,8 @@
 # Maxwa's Drone Utilities (`MDU`) — Handboek, Controls & Variabelen
 
 > **Locatie modmap:** `c:\Users\maxwa\OneDrive\Documenten\AI\arma\MaxwasDroneUtilities`  
-> **Laatst bijgewerkt:** Eigen `MDU EW Spectrum Gun` + 3 benoemde MDU-antennes (scrollwiel-wissel + `Page Up / Page Down` bereik & energieverbruik), geünificeerde EW HUD onder de radar, `R` / `Right Ctrl + R` herladen, native **`fenAIS` integratie** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`), ingebouwde oneindige AI-drone accu, `SKIRMISH` gun-drone AI en de **Drone Swarm / Training Spawner**.
+> **Voor spelers & Arma3Sync:** **Geen Python nodig!** Alle 15 geluiden, UI, items en scripts zitten kant-en-klaar ingepakt in de 6 `.pbo`-bestanden in `addons\`. Gewoon `@MaxwasDroneUtilities` in Arma3Sync of de Arma 3 Launcher laden en spelen.  
+> **Laatst bijgewerkt:** Unieke 3D-geluiden per MDU EW Gun antenne & vermogenstand, 300–400 m variërende drone-detectierange, nieuwe **`INTERCEPTOR`** anti-drone/anti-air AI, 0 RPT-warnings/errors en Dedicated Server stabiliteit geverifieerd op `arma3server_x64.exe`.
 
 ---
 
@@ -64,7 +65,7 @@ Pak meerdere antennes in je vest/rugzak en wissel tijdens het spelen razendsnel 
 | **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** *(Anti-Drone Gun)* | **200 / 400 / 600 m** | Vuurt gerichte EMP/RF-pulsen in een 20° kegel (~2,2 s lock). Drone valt dood (`FALL`) of knalt uit elkaar (`BOOM`). Accuverbruik: **0,5×** (`ECO`, ~40s), **1,0×** (`STD`, ~20s), **2,25×** (`BOOST`, ~9s). |
 | **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** *(Command-Link Kapen)* | **200 / 400 / 600 m** | Kaapt vijandelijke RF-drones en UGV's (~3,2 s lock). Stopt vijandelijke AI, zet de drone op jouw kant en koppelt hem aan je **UAV Terminal** (handmatig vliegen + map-waypoints!). Accuverbruik schaalt mee (`0,5×` / `1,0×` / `2,25×`). |
 
-*(Wissel het bereik/vermogen op elk moment met je normale Arma range/zeroing knoppen **`Page Up` / `Page Down`** — je ziet het actuele bereik direct in de cyaan balk onder de radar, bijv. `EMP 600+|BOOM`! De oudere vanilla Contact antennes `muzzle_antenna_01/02/03_f` blijven ook ondersteund.)*
+*(Wissel het bereik/vermogen op elk moment met je normale Arma range/zeroing knoppen **`Page Up` / `Page Down`** — je ziet het actuele bereik direct in de cyaan balk onder de radar, bijv. `EMP 600+|BOOM`! Elke antenne heeft zijn eigen 3D-geluid: EMP-pulsen worden sneller, luider en zwaarder op `BOOST` 600 m, `Hijack` geeft een oplopend digitaal handshake/modem-geluid, `Scanner` geeft een RF video-lock ping, en antenne wisselen geeft een mechanisch klik/schroefgeluid. De oudere vanilla Contact antennes `muzzle_antenna_01/02/03_f` blijven ook ondersteund.)*
 
 ---
 
@@ -100,7 +101,9 @@ Pak meerdere antennes in je vest/rugzak en wissel tijdens het spelen razendsnel 
 * **`DROPPER`:** grenade-dropper AI (o.a. Western Sahara **Tura** `O_Tura_UAV_02_IED_lxWS`, Pelican, Darter) — klimt ~45 m, berekent voorloop en dropt echte granaten (`G_40mm_HE` / `MiniGrenade` / `HandGrenade`).
 * **`BLITZ`:** snelle, directe kamikaze-aanval (Crocus FPV).
 * **`STALKER`:** treiterende laagvlieger die rond dekking cirkelt, schijnbewegingen maakt en pas vol duikt bij vrij zicht.
-* **`SKIRMISH` *(NIEUW!)*:** gevechts-AI voor **bewapende gun-drones** (zoals Western Sahara gewapende **AP-5 Bustard** `O_UAV_02_lxWS` en **MQ-12 Falcon** `O_T_UAV_03_F`) — houdt 65–135 m tactische afstand op 26–40 m hoogte, straft/flankt zijwaarts rond spelers en vuurt gecontroleerde 4-schots salvo's (`fireAtTarget`).
+* **`SKIRMISH`:** gevechts-AI voor **bewapende gun-drones** (zoals Western Sahara gewapende **AP-5 Bustard** `O_UAV_02_lxWS` en **MQ-12 Falcon** `O_T_UAV_03_F`) — houdt 65–135 m tactische afstand op 26–40 m hoogte, straft/flankt zijwaarts rond spelers en vuurt gecontroleerde 4-schots salvo's (`fireAtTarget`).
+* **`INTERCEPTOR` *(NIEUW!)*:** hoge **Anti-Drone / Anti-Air** jager (patrouilleert op **85–130 m** hoogte met vergroot lucht-detectiebereik van ~500–650 m). Jaagt specifiek op vijandelijke drones, helikopters en vliegtuigen met echte **3D-voorloop interceptie**: snelle ram-intercept met nabijheidsdetonatie op FPV's, of gecontroleerde 5-schots luchtsalvo's op bewapende gun-drones!
+* **Realistische variërende detectierange:** elke AI-drone krijgt automatisch een eigen gevarieerde detectieafstand rond ~300–400 m (standaard `350 m ±20%`, aanpasbaar via CBA); gehurkte/liggende stilstaande infanterie wordt minder ver opgemerkt dan rennende spelers.
 * **`SCOUT`:** hoge verkenner die gespotte doelen automatisch doorseint naar vriendelijke drones & UAV Operators binnen 800 m.
 * **`UGV_HUNTER`:** patrouille- en flank-AI voor rijdende Stomper / ED-1D UGV's.
 * **`AI UAV Operator`:** AI-soldaat die vanuit dekking drones lanceert totdat hij wordt uitgeschakeld.
@@ -114,7 +117,7 @@ Te vinden onder categorie **Maxwa's Drone Utilities**:
 2. **`MDU: Set Fiber-Optic (RF Immune)`** — maak een drone immuun voor RF-detectie, jammen en kapen.
 3. **`MDU: Configure Custom RF Drone`** — registreer elk voertuig als RF-drone met eigen categorie/frequentie.
 4. **`MDU: Vehicle / Static RF Jammer`** — maak elke pickup, APC, toren of kaartpositie tot een actief RF-jammerveld.
-5. **`MDU: Assign Drone AI`** — koppel `DROPPER`, `BLITZ`, `STALKER`, `SKIRMISH`, `SCOUT` of `UGV_HUNTER` aan elke geplaatste drone/UGV.
+5. **`MDU: Assign Drone AI`** — koppel `DROPPER`, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT` of `UGV_HUNTER` aan elke geplaatste drone/UGV (incl. target-filter `Hostile Drones Only`).
 6. **`MDU: AI UAV Operator`** — maak elke AI-soldaat tot drone-operator (Crocus AP/AT/Ember, Tura, gewapende AP-5 Bustard, Darter of eigen classname).
 7. **`MDU: Drone Swarm / Training Spawner` *(NIEUW!)*:**
    * **`SWARM`-modus:** spawnt 1 of meerdere aanvalsgolven standaard op **≥ 1150 m** afstand (buiten de 1 km radar!) uit een gekozen windrichting (`N/NE/E/...` of `RANDOM`) richting de module. Werkt direct in Zeus óf gekoppeld aan een **Trigger** in Eden!
@@ -175,6 +178,8 @@ Via **Esc → Options → Addon Options → Maxwa's Drone Utilities** (in Eden, 
 | CBA Variabele | Standaard | Wat het regelt |
 |---|---|---|
 | `mdu_ai_lodDistance` | `650` m | Actieve stuur-fysica LOD rondom spelers (spaart server-FPS) |
+| `mdu_ai_detectRangeBase` | `350` m | Gemiddelde detectierange van AI-drones (`150–800 m`) |
+| `mdu_ai_detectVariancePct` | `20` % | Willekeurige `±%` variatie per individuele drone (`0–40%`, bijv. `~280–420 m`) |
 | `mdu_ai_dropperCooldown` | `7` s | Wachttijd tussen granaatdrops bij `DROPPER`-drones |
 | `mdu_ai_scoutAlertRange` | `800` m | Straal waarbinnen `SCOUT`-drones doelen doorseinen |
 | `mdu_ai_debugChat` | `false` | Debug-meldingen voor AI-testen in Eden |

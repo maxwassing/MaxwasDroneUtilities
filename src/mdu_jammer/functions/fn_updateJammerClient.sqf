@@ -6,6 +6,22 @@
 
 if (isNull player) exitWith {};
 
+// Safety guard: never leave LMB transmit stuck if player went unconscious, opened map/menu/Zeus, or holstered EW gun
+if (
+    mdu_jam_esdFireDown && {
+        !alive player ||
+        {lifeState player == "INCAPACITATED"} ||
+        {player getVariable ["ACE_isUnconscious", false]} ||
+        {visibleMap} ||
+        {dialog} ||
+        {!isNull (findDisplay 49)} ||
+        {!isNull (findDisplay 312)} ||
+        {!([currentWeapon player] call MDU_fnc_isEwGun)}
+    }
+) then {
+    mdu_jam_esdFireDown = false;
+};
+
 private _canRun = (alive player) &&
     {missionNamespace getVariable ["mdu_jammer_enabled", true]} &&
     {[player] call MDU_fnc_hasJammerBag} &&

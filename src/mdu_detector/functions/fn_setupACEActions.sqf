@@ -50,13 +50,11 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     } forEach _actions;
 } else {
     [
-        {!isNull player},
+        "unit",
         {
-            [player] call MDU_fnc_addVanillaAction;
-            player addEventHandler ["Respawn", {
-                params ["_newUnit"];
-                [_newUnit] call MDU_fnc_addVanillaAction;
-            }];
-        }
-    ] call CBA_fnc_waitUntilAndExecute;
+            params ["_newUnit"];
+            [_newUnit] call MDU_fnc_addVanillaAction;
+        },
+        true
+    ] call CBA_fnc_addPlayerEventHandler;
 };

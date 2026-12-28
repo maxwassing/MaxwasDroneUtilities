@@ -40,15 +40,6 @@ if (!_holdingESD) exitWith {
     "bin_fnc_updatePlayerAntenna_script",
     "bin_fnc_updateSignalDurations_script"
 ];
-if (!mdu_det_spectrumActive) then {
-    if (!isNil "bin_fnc_setSpectrumAnalyzer") then {
-        ["", "bin_playerr", false] call bin_fnc_setSpectrumAnalyzer;
-    };
-    if (!isNil "bin_fnc_deleteAntenna") then {
-        "bin_playerr" call bin_fnc_deleteAntenna;
-        "bin_playert" call bin_fnc_deleteAntenna;
-    };
-};
 ("bin_rscSpectrumAnalyzer" call BIS_fnc_rscLayer) cutText ["", "PLAIN"];
 
 // Determine active role from attached MDU / Contact antenna
@@ -62,6 +53,11 @@ if (_role == "SCANNER" && {_pwrIdx == 2}) then {
     private _curBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
     if (_curBat > 0.1) then {
         mdu_jam_esdCharge = (_curBat - (0.8 * 0.10)) max 0;
+        private _lastScanHum = missionNamespace getVariable ["mdu_det_lastScanHum", 0];
+        if ((diag_tickTime - _lastScanHum) >= 2.8) then {
+            mdu_det_lastScanHum = diag_tickTime;
+            playSound3D ["mdu_detector\sounds\mdu_scan_lock.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.15], 0.38, 0.72, 9];
+        };
     } else {
         mdu_jam_gunPowerIdx = 1;
         _pwrIdx = 1;
@@ -194,7 +190,7 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
                     };
                 };
                 [true] call MDU_fnc_updateCamera;
-                playSound "MDU_UI_Click";
+                playSound3D ["mdu_detector\sounds\mdu_scan_lock.wav", player, false, _eyePos vectorAdd [0, 0, -0.15], 1.05, 1.0, 14];
             };
         } else {
             if (_role == "SCANNER" || {_role == "BARE"}) then {

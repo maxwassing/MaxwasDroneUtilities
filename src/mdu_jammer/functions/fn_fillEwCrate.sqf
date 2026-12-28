@@ -8,6 +8,8 @@
 params [["_box", objNull, [objNull]]];
 
 if (!isServer || {isNull _box}) exitWith {};
+if (_box getVariable ["mdu_crateFilled", false]) exitWith {};
+_box setVariable ["mdu_crateFilled", true, true];
 
 if (isClass (configFile >> "CfgWeapons" >> "ACE_UAVBattery")) then {
     _box addItemCargoGlobal ["ACE_UAVBattery", 16];

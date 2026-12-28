@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""
+Maxwa's Drone Utilities (MDU) - Real Arma 3 Dedicated Server Headless VR Smoke Test.
+
+Runs `arma3server_x64.exe` on official built-in `MP_ZGM_m13.VR` in a completely isolated
+temporary profile directory inside `tests/_server_tmp/` (NEVER modifies the user's Arma 3
+install or Documents folder!).
+Executes 11 live in-engine SQF assertions (functionality + Dedicated Server FPS & RPT hygiene),
+then parses the real server RPT for 11/11 PASS and 0 MDU warnings/errors.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import build  # reuse pack_pbo cleanly
+
+ARMA3_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Arma 3")
+SERVER_EXE = ARMA3_DIR / "arma3server_x64.exe"
+CBA_DIR = ARMA3_DIR / "!LT_MODS" / "!LT_Modset_Core" / "@LT_CBA_A3"
+TMP_DIR = ROOT / "tests" / "_server_tmp"
+
+SMOKE_CONFIG_CPP = r"""
+class CfgPatches {
+    class mdu_smoketest {
+        name = "MDU Automated VR Smoke Test";
+        author = "Maxwa";
+        units[] = {};
+        weapons[] = {};
+        requiredVersion = 2.06;
+        requiredAddons[] = {"cba_xeh", "mdu_core", "mdu_detector", "mdu_jammer", "mdu_hijack", "mdu_ai", "mdu_modules"};
+    };
+};
+
+class Extended_PostInit_EventHandlers {
+    class mdu_smoketest {
+        init = "if (isServer) then {call compile preprocessFileLineNumbers '\mdu_smoketest\runSmoke.sqf';};";
+    };
+};
+"""
+
+RUN_SMOKE_SQF = r"""
+if (!isServer) exitWith {};
+if (missionNamespace getVariable ["mdu_smoke_started", false]) exitWith {};
+mdu_smoke_started = true;
+
+[] spawn {
+    private _passCount = 0;
+    private _failCount = 0;
+    private _assert = {
+        params ["_name", "_cond", ["_detail", ""]];
+        if (_cond) then {
+            _passCount = _passCount + 1;
+            diag_log format ["[MDU_SMOKE] PASS | %1 | %2", _name, _detail];
+        } else {
+            _failCount = _failCount + 1;
+            diag_log format ["[MDU_SMOKE] FAIL | %1 | %2", _name, _detail];
+        };
+    };
+
+    waitUntil {time > 0.5};
+    sleep 1.0;
+    private _fpsStart = diag_fps;
+    diag_log format ["[MDU_SMOKE] START | world=%1 | fpsStart=%2", worldName, _fpsStart];
+
+    // -------------------------------------------------------------------------
+    // TEST 1: All 6 Addons Loaded + CBA Settings Defaults
+    // -------------------------------------------------------------------------
+    private _addonsOk = (["mdu_core","mdu_detector","mdu_jammer","mdu_hijack","mdu_ai","mdu_modules"] findIf {
+        !(isClass (configFile >> "CfgPatches" >> _x))
+    }) < 0;
+    private _cbaOk = (missionNamespace getVariable ["mdu_core_keepAiFueled", false]) &&
+        {(missionNamespace getVariable ["mdu_jammer_highRange", 0]) == 200} &&
+        {(missionNamespace getVariable ["mdu_jammer_gunRange", 0]) == 400} &&
+        {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
+        {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
+        {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
+    ["T01_Addons_And_CBA", _addonsOk && _cbaOk, format ["addons=%1 cba=%2", _addonsOk, _cbaOk]] call _assert;
+
+    // -------------------------------------------------------------------------
+    // TEST 2: Config Classes (Weapons, Vehicles, Modules, Sounds, Slots)
+    // -------------------------------------------------------------------------
+    private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack"] findIf {
+        !(isClass (configFile >> "CfgWeapons" >> _x))
+    }) < 0;
+    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner"] findIf {
+        !(isClass (configFile >> "CfgVehicles" >> _x))
+    }) < 0;
+    private _sndsOk = (["MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
+        !(isClass (configFile >> "CfgSounds" >> _x))
+    }) < 0;
+    private _slot1 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot" >> "compatibleItems");
+    private _slot2 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot2" >> "compatibleItems");
+    private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
+    private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
+    ["T02_Config_Assets", _wpnsOk && _vehsOk && _sndsOk && _slotsOk, format ["wpns=%1 vehs=%2 snds=%3 slots=%4", _wpnsOk, _vehsOk, _sndsOk, _slotsOk]] call _assert;
+
+    // -------------------------------------------------------------------------
+    // TEST 3: Gun Power Profile (200/400/600m & 600/1200/1800m) + Antenna Role
+    // -------------------------------------------------------------------------
+    mdu_jam_gunPowerIdx = 0; private _p0 = [] call MDU_fnc_getGunPowerProfile;
+    mdu_jam_gunPowerIdx = 1; private _p1 = [] call MDU_fnc_getGunPowerProfile;
+    mdu_jam_gunPowerIdx = 2; private _p2 = [] call MDU_fnc_getGunPowerProfile;
+    private _pwrOk = (_p0 isEqualTo ["ECO", 0.5, 0.5, 0]) && {_p1 isEqualTo ["STD", 1, 1, 1]} && {_p2 isEqualTo ["BOOST", 1.5, 2.25, 2]};
+    private _roleOk = (["MDU_Antenna_Scanner"] call MDU_fnc_getAntennaRole == "SCANNER") &&
+        {(["MDU_Antenna_Jammer"] call MDU_fnc_getAntennaRole == "EMP_GUN")} &&
+        {(["MDU_Antenna_Hijack"] call MDU_fnc_getAntennaRole == "HIJACKER")} &&
+        {(["MDU_EW_Gun"] call MDU_fnc_isEwGun)};
+    ["T03_GunPower_And_Roles", _pwrOk && _roleOk, format ["pwr=%1 roles=%2", _pwrOk, _roleOk]] call _assert;
+
+    // -------------------------------------------------------------------------
+    // TEST 4: Live UAV/UGV Detection + Fiber-Optic Immunity
+    // -------------------------------------------------------------------------
+    private _obsGrp = createGroup [west, true];
+    private _obs = _obsGrp createUnit ["B_Soldier_F", [2000, 2000, 0], [], 0, "NONE"];
+    private _uav1 = createVehicle ["O_UAV_01_F", [2000, 2260, 45], [], 0, "FLY"];
+    createVehicleCrew _uav1;
+    _uav1 setPosATL [2000, 2260, 45];
+    _uav1 engineOn true;
+
+    private _ugv1 = createVehicle ["O_UGV_01_F", [2180, 2000, 0], [], 0, "NONE"];
+    createVehicleCrew _ugv1;
+    _ugv1 engineOn true;
+    sleep 0.4;
+
+    private _scan1 = [_obs, 1000, false] call MDU_fnc_scanDrones;
+    private _foundUav = (_scan1 findIf {(_x select 0) isEqualTo _uav1}) >= 0;
+    private _foundUgv = (_scan1 findIf {(_x select 0) isEqualTo _ugv1}) >= 0;
+    private _catOk = ([_uav1] call MDU_fnc_getDroneCategory == "AIR_UAV") && {([_ugv1] call MDU_fnc_getDroneCategory == "UGV")};
+    ([_uav1] call MDU_fnc_getDroneFrequency) params ["_freq", "_band"];
+    private _freqOk = (_freq >= 390 && {_freq <= 500} && {_band != ""});
+
+    _uav1 setVariable ["mdu_isFiberOptic", true, true];
+    private _scan2 = [_obs, 1000, false] call MDU_fnc_scanDrones;
+    private _fiberHidden = (_scan2 findIf {(_x select 0) isEqualTo _uav1}) < 0;
+
+    ["T04_Detection_And_Fiber", _foundUav && _foundUgv && _catOk && _freqOk && _fiberHidden, format ["uav=%1 ugv=%2 cat=%3 freq=%4 fiberHidden=%5", _foundUav, _foundUgv, _catOk, _freq, _fiberHidden]] call _assert;
+    {deleteVehicle _x;} forEach (crew _uav1 + [_uav1] + crew _ugv1 + [_ugv1]);
+
+    // -------------------------------------------------------------------------
+    // TEST 5: Jamming FALL (CRASH) Mode
+    // -------------------------------------------------------------------------
+    private _dFall = createVehicle ["O_UAV_01_F", [2300, 2300, 60], [], 0, "FLY"];
+    createVehicleCrew _dFall;
+    _dFall setPosATL [2300, 2300, 60];
+    _dFall engineOn true;
+    [_dFall, _obs, "EMP_GUN", "CRASH"] call MDU_fnc_jamDroneLocal;
+    sleep 0.35;
+    private _fallOk = (_dFall getVariable ["mdu_jammed", false]) &&
+        {(_dFall getVariable ["mdu_ai_stop", false])} &&
+        {(_dFall getVariable ["FPV_AI_Drones_disabled", false])} &&
+        {(_dFall getVariable ["DB_fpv_isDetonating", false])} &&
+        {(fuel _dFall == 0)};
+    ["T05_Jam_FALL_Mode", _fallOk, format ["jammed=%1 disarmed=%2 fuel=%3 alive=%4", _dFall getVariable ["mdu_jammed", false], _dFall getVariable ["DB_fpv_isDetonating", false], fuel _dFall, alive _dFall]] call _assert;
+    {deleteVehicle _x;} forEach (crew _dFall + [_dFall]);
+
+    // -------------------------------------------------------------------------
+    // TEST 6: Jamming BOOM (OVERLOAD) Mode
+    // -------------------------------------------------------------------------
+    private _dBoom = createVehicle ["O_UAV_01_F", [2400, 2400, 65], [], 0, "FLY"];
+    createVehicleCrew _dBoom;
+    _dBoom setPosATL [2400, 2400, 65];
+    _dBoom engineOn true;
+    [_dBoom, _obs, "EMP_GUN", "OVERLOAD"] call MDU_fnc_jamDroneLocal;
+    sleep 0.35;
+    private _boomOk = (!alive _dBoom) && {(_dBoom getVariable ["mdu_jammed", false])};
+    ["T06_Jam_BOOM_Mode", _boomOk, format ["alive=%1 jammed=%2", alive _dBoom, _dBoom getVariable ["mdu_jammed", false]]] call _assert;
+
+    // -------------------------------------------------------------------------
+    // TEST 7: Server-Side Drone Hijack
+    // -------------------------------------------------------------------------
+    private _dHij = createVehicle ["O_UAV_01_F", [2100, 2100, 50], [], 0, "FLY"];
+    createVehicleCrew _dHij;
+    _dHij setPosATL [2100, 2100, 50];
+    _dHij engineOn true;
+    [_dHij, _obs] call MDU_fnc_hijackDroneServer;
+    sleep 0.5;
+    private _hijOk = (alive _dHij) && {(side group _dHij == west)} && {(_dHij getVariable ["mdu_hijacked", false])} && {(fuel _dHij >= 0.85)};
+    ["T07_Hijack_Server", _hijOk, format ["alive=%1 side=%2 hijacked=%3 fuel=%4", alive _dHij, side group _dHij, _dHij getVariable ["mdu_hijacked", false], fuel _dHij]] call _assert;
+    {deleteVehicle _x;} forEach (crew _dHij + [_dHij]);
+
+    // -------------------------------------------------------------------------
+    // TEST 8: All 7 Drone AI Playstyles + Varied Detect Range + INTERCEPTOR Air-to-Air
+    // -------------------------------------------------------------------------
+    private _aiDrones = [];
+    private _detRanges = [];
+    private _styles = ["DROPPER", "BLITZ", "STALKER", "SKIRMISH", "SCOUT", "INTERCEPTOR"];
+    {
+        private _pos = [2600 + (_forEachIndex * 40), 2600, 55];
+        private _d = createVehicle ["O_UAV_01_F", _pos, [], 0, "FLY"];
+        createVehicleCrew _d;
+        _d setPosATL _pos;
+        _d engineOn true;
+        [_d, _x, [AGLToASL _pos, 180, 0, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+        _aiDrones pushBack _d;
+        _detRanges pushBack (_d getVariable ["mdu_ai_effDetectRange", 0]);
+    } forEach _styles;
+
+    private _dUgv = createVehicle ["O_UGV_01_F", [2600, 2700, 0], [], 0, "NONE"];
+    createVehicleCrew _dUgv;
+    [_dUgv, "UGV_HUNTER", [AGLToASL [2600, 2700, 0], 180, 0, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    _aiDrones pushBack _dUgv;
+    sleep 0.4;
+
+    private _allRunning = (_aiDrones findIf {!(_x getVariable ["mdu_ai_running", false])}) < 0;
+    private _intDrone = _aiDrones select 5;
+    private _fpvDrone = _aiDrones select 1;
+    private _intDet = _intDrone getVariable ["mdu_ai_effDetectRange", 0];
+    private _stdDet = _fpvDrone getVariable ["mdu_ai_effDetectRange", 0];
+    private _detBoundsOk = (_stdDet >= 270 && {_stdDet <= 430}) && {_intDet >= 440 && {_intDet <= 690}};
+
+    // Verify INTERCEPTOR locks onto hostile BLUFOR UAV while ground FPV ignores it
+    private _bluTgtUav = createVehicle ["B_UAV_01_F", [2800, 2820, 95], [], 0, "FLY"];
+    createVehicleCrew _bluTgtUav;
+    _bluTgtUav setPosATL [2800, 2820, 95];
+    _bluTgtUav engineOn true;
+    sleep 0.25;
+    private _intFound = [_intDrone, east, 600, "DRONES", false] call MDU_fnc_aiFindTarget;
+    private _fpvFound = [_fpvDrone, east, 400, "ALL", false] call MDU_fnc_aiFindTarget;
+    private _airLockOk = (_intFound isEqualTo _bluTgtUav) && {!(_fpvFound isEqualTo _bluTgtUav)};
+
+    ["T08_DroneAI_And_Interceptor", _allRunning && _detBoundsOk && _airLockOk, format ["run=%1 dets=%2 intLock=%3 fpvIgnoresUav=%4", _allRunning, _detRanges, _intFound isEqualTo _bluTgtUav, !(_fpvFound isEqualTo _bluTgtUav)]] call _assert;
+    {private _u = _x; {deleteVehicle _x;} forEach (crew _u + [_u]);} forEach (_aiDrones + [_bluTgtUav]);
+
+    // -------------------------------------------------------------------------
+    // TEST 9: Swarm (>= 1150m) & Safe Training Spawner
+    // -------------------------------------------------------------------------
+    private _beforeUavs = +allUnitsUAV;
+    [[3500, 3500, 0], "TRAINING", east, "DARTER", "", "SCOUT", 1, 2, 30, 1150, "N", false] call MDU_fnc_spawnDroneWave;
+    sleep 1.4;
+    private _trainNew = (allUnitsUAV - _beforeUavs) select {alive _x && {_x getVariable ["mdu_trainingSafe", false]}};
+
+    private _beforeSwarm = +allUnitsUAV;
+    [[3500, 3500, 0], "SWARM", east, "DARTER", "", "BLITZ", 1, 2, 30, 1150, "N", false] call MDU_fnc_spawnDroneWave;
+    sleep 3.0;
+    private _swarmNew = (allUnitsUAV - _beforeSwarm) select {alive _x && {!(_x getVariable ["mdu_trainingSafe", false])}};
+    private _swarmDistOk = (count _swarmNew >= 2) && {(_swarmNew findIf {(_x distance2D [3500, 3500]) < 1000}) < 0};
+    ["T09_Swarm_And_Training_Spawner", (count _trainNew >= 2) && _swarmDistOk, format ["train=%1 swarm=%2 dists=%3", count _trainNew, count _swarmNew, _swarmNew apply {round (_x distance2D [3500, 3500])}]] call _assert;
+    {private _u = _x; {deleteVehicle _x;} forEach (crew _u + [_u]);} forEach (_trainNew + _swarmNew);
+
+    // -------------------------------------------------------------------------
+    // TEST 10: fenAIS Spawn Callback + All-in-One Crate Contents
+    // -------------------------------------------------------------------------
+    private _fenDrone = createVehicle ["O_UAV_01_F", [2200, 2200, 40], [], 0, "CAN_COLLIDE"];
+    createVehicleCrew _fenDrone;
+    _fenDrone setPosATL [2200, 2200, 40];
+    _fenDrone engineOn false;
+    private _fenGrp = group driver _fenDrone;
+    [_fenGrp, "DRONE_AI", ["INTERCEPTOR", 180, 0, 3, "G_40mm_HE", "DRONES"]] call MDU_fnc_fenAisOnSpawnGroup;
+    sleep 0.35;
+    private _fenOk = (_fenDrone getVariable ["mdu_ai_running", false]) && {(_fenDrone getVariable ["mdu_ai_style", ""] == "INTERCEPTOR")};
+
+    private _box = createVehicle ["MDU_Box_EW", [2010, 2010, 0], [], 0, "NONE"];
+    sleep 0.25;
+    private _wCargo = weaponCargo _box;
+    private _iCargo = itemCargo _box;
+    private _bCargo = backpackCargo _box;
+    private _crateOk = ("MDU_EW_Gun" in _wCargo) &&
+        {"MDU_DroneDetector" in _iCargo} &&
+        {"MDU_Battery" in _iCargo} &&
+        {"MDU_Antenna_Scanner" in _iCargo} &&
+        {"MDU_Antenna_Jammer" in _iCargo} &&
+        {"MDU_Antenna_Hijack" in _iCargo} &&
+        {"MDU_Jammer_Bag_Black" in _bCargo};
+
+    ["T10_FenAIS_And_Crate", _fenOk && _crateOk, format ["fenOk=%1 crateOk=%2", _fenOk, _crateOk]] call _assert;
+    {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);
+
+    // -------------------------------------------------------------------------
+    // TEST 11: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // -------------------------------------------------------------------------
+    sleep 1.2;
+    private _fpsEnd = diag_fps;
+    private _fpsOk = _fpsEnd >= 25;
+    ["T11_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+
+    diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
+    diag_log "[MDU_SMOKE] ALL_DONE";
+};
+"""
+
+
+def build_smoke_addon() -> Path:
+    if TMP_DIR.exists():
+        shutil.rmtree(TMP_DIR, ignore_errors=True)
+    TMP_DIR.mkdir(parents=True, exist_ok=True)
+
+    src_smoke = TMP_DIR / "smoke_src"
+    src_smoke.mkdir(parents=True, exist_ok=True)
+    (src_smoke / "$PBOPREFIX$").write_text("mdu_smoketest\n", encoding="utf-8")
+    (src_smoke / "config.cpp").write_text(SMOKE_CONFIG_CPP.strip() + "\n", encoding="utf-8")
+    (src_smoke / "runSmoke.sqf").write_text(RUN_SMOKE_SQF.strip() + "\n", encoding="utf-8")
+
+    mod_dir = TMP_DIR / "@MDU_SmokeTest"
+    addons_dir = mod_dir / "addons"
+    addons_dir.mkdir(parents=True, exist_ok=True)
+    build.pack_pbo(src_smoke, addons_dir / "mdu_smoketest.pbo")
+    return mod_dir
+
+
+def main() -> int:
+    if not SERVER_EXE.exists():
+        print(f"ERROR: Arma 3 server binary not found at {SERVER_EXE}")
+        return 1
+    if not CBA_DIR.exists():
+        print(f"ERROR: CBA mod not found at {CBA_DIR}")
+        return 1
+
+    print("=== MDU Real Arma 3 Dedicated Server VR Smoke Test ===")
+    smoke_mod = build_smoke_addon()
+    prof_dir = TMP_DIR / "profile"
+    prof_dir.mkdir(parents=True, exist_ok=True)
+
+    server_cfg = TMP_DIR / "server.cfg"
+    server_cfg.write_text(
+        'hostname = "MDU Smoke Test";\n'
+        'maxPlayers = 2;\n'
+        'persistent = 1;\n'
+        'verifySignatures = 0;\n'
+        'class Missions {\n'
+        '    class MDU_Test {\n'
+        '        template = "MP_ZGM_m13.VR";\n'
+        '        difficulty = "Regular";\n'
+        '    };\n'
+        '};\n',
+        encoding="utf-8",
+    )
+
+    mod_arg = f"{CBA_DIR};{ROOT};{smoke_mod}"
+    cmd = [
+        str(SERVER_EXE),
+        "-port=2399",
+        f"-config={server_cfg}",
+        f"-profiles={prof_dir}",
+        "-name=mdu_test",
+        f"-mod={mod_arg}",
+        "-autoInit",
+        "-nosound",
+        "-noSplash",
+    ]
+
+    print(f"Launching headless arma3server_x64.exe on MP_ZGM_m13.VR (isolated profile: {prof_dir})...")
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    rpt_file: Path | None = None
+    finished = False
+    t0 = time.time()
+    timeout_s = 60.0
+
+    try:
+        while (time.time() - t0) < timeout_s:
+            rpts = sorted(prof_dir.glob("*.rpt"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if rpts:
+                rpt_file = rpts[0]
+                txt = rpt_file.read_text(encoding="utf-8", errors="ignore")
+                if "[MDU_SMOKE] ALL_DONE" in txt:
+                    finished = True
+                    break
+            if proc.poll() is not None:
+                break
+            time.sleep(1.0)
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        print(f"Server stopped cleanly after {time.time() - t0:.1f}s.")
+
+    if not rpt_file or not rpt_file.exists():
+        print("ERROR: No RPT log generated by arma3server_x64.exe!")
+        return 1
+
+    txt = rpt_file.read_text(encoding="utf-8", errors="ignore")
+    lines = txt.splitlines()
+
+    smoke_lines = [l for l in lines if "[MDU_SMOKE]" in l]
+    print("\n--- In-Engine VR Smoke Test Output ---")
+    for l in smoke_lines:
+        print(" ", l)
+
+    # Audit RPT for ANY MDU warnings, XML errors, or SQF errors!
+    mdu_warnings = []
+    mdu_errors = []
+    for i, l in enumerate(lines):
+        ll = l.lower()
+        if "updating base class" in ll and ("mdu_" in ll or "maxwasdroneutilities" in ll):
+            mdu_warnings.append(l)
+        if ("xml parsing error" in ll or "wrong text element" in ll) and "mdu" in ll:
+            mdu_errors.append(l)
+        if ("error in expression" in ll or "undefined variable" in ll or ("script " in ll and "not found" in ll)):
+            ctx = "\n".join(lines[max(0, i - 1):min(len(lines), i + 4)])
+            if "mdu" in ctx.lower():
+                mdu_errors.append(ctx)
+
+    print("\n--- RPT Hygiene Audit ---")
+    print(f"MDU Config Warnings: {len(mdu_warnings)}")
+    for w in mdu_warnings:
+        print("  WARN:", w)
+    print(f"MDU SQF/XML Errors:  {len(mdu_errors)}")
+    for e in mdu_errors:
+        print("  ERR:\n", e)
+
+    passes = sum(1 for l in smoke_lines if "[MDU_SMOKE] PASS |" in l)
+    fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
+    print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
+
+    if not finished or fails > 0 or passes < 11 or mdu_warnings or mdu_errors:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

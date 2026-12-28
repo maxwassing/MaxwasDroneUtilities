@@ -66,15 +66,19 @@ MDU_fnc_addVanillaJammerActions = {
 };
 
 [
-    {!isNull player},
+    "unit",
     {
-        [player] call MDU_fnc_addScrollJamEffectAction;
-        player addEventHandler ["Respawn", {
-            params ["_newUnit"];
-            [_newUnit] call MDU_fnc_addScrollJamEffectAction;
-        }];
-    }
-] call CBA_fnc_waitUntilAndExecute;
+        params ["_newUnit", "_oldUnit"];
+        if (!isNull _oldUnit) then {
+            _oldUnit setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
+        };
+        mdu_jam_active = false;
+        mdu_jam_esdFireDown = false;
+        mdu_jam_swappingAntenna = false;
+        [_newUnit] call MDU_fnc_addScrollJamEffectAction;
+    },
+    true
+] call CBA_fnc_addPlayerEventHandler;
 
 if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     private _root = [
@@ -107,13 +111,11 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     } forEach _actions;
 } else {
     [
-        {!isNull player},
+        "unit",
         {
-            [player] call MDU_fnc_addVanillaJammerActions;
-            player addEventHandler ["Respawn", {
-                params ["_newUnit"];
-                [_newUnit] call MDU_fnc_addVanillaJammerActions;
-            }];
-        }
-    ] call CBA_fnc_waitUntilAndExecute;
+            params ["_newUnit"];
+            [_newUnit] call MDU_fnc_addVanillaJammerActions;
+        },
+        true
+    ] call CBA_fnc_addPlayerEventHandler;
 };

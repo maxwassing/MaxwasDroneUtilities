@@ -91,6 +91,11 @@ class CfgSounds {
         sound[] = {"mdu_detector\sounds\mdu_ui_click.wav", 0.55, 1, 5};
         titles[] = {};
     };
+    class MDU_Scan_Lock {
+        name = "MDU EW Gun Scanner Lock";
+        sound[] = {"mdu_detector\sounds\mdu_scan_lock.wav", 1.0, 1, 14};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {

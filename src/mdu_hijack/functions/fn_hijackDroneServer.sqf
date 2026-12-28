@@ -40,6 +40,11 @@ private _posASL = getPosASL _drone;
 private _dir = getDir _drone;
 private _hadGunner = (count (allTurrets _drone)) > 0;
 
+// Ensure server owns the drone before local flight/fuel/engine restoration (important with HC / fenAIS!)
+if (!local _drone) then {
+    _drone setOwner 2;
+};
+
 // 2) Remove old enemy AI crew (disconnecting any enemy player terminal first)
 private _oldOp = (UAVControl _drone) param [0, objNull];
 if (!isNull _oldOp && {isPlayer _oldOp} && {_oldOp != _hijacker}) then {
@@ -53,7 +58,7 @@ private _oldGroup = group driver _drone;
     };
 } forEach (crew _drone);
 if (!isNull _oldGroup && {count units _oldGroup == 0}) then {
-    deleteGroup _oldGroup;
+    [_oldGroup] remoteExecCall ["deleteGroup", groupOwner _oldGroup];
 };
 
 // 3) Create matching side UAV AI crew so Arma recognizes full ownership & allows waypoints

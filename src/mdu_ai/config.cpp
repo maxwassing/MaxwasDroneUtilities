@@ -36,6 +36,7 @@ class CfgFunctions {
             class aiFpvStyle {};
             class aiScout {};
             class aiSkirmish {};
+            class aiInterceptor {};
             class aiUgvHunter {};
             class startUAVOperator {};
             class spawnDroneWave {};

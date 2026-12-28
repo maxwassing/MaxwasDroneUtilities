@@ -5,8 +5,8 @@
  *
  * Arguments:
  * 0: Drone / UGV <OBJECT>
- * 1: Playstyle <STRING> ("AUTO", "DROPPER", "BLITZ", "STALKER", "SCOUT", "UGV_HUNTER")
- * 2: Parameters HashMap or Array [_patrolCenter, _patrolRadius, _detectRange, _payloadCount, _dropAmmo, _targetFilter]
+ * 1: Playstyle <STRING> ("AUTO", "DROPPER", "BLITZ", "STALKER", "SKIRMISH", "INTERCEPTOR", "SCOUT", "UGV_HUNTER")
+ * 2: Parameters Array [_patrolCenter, _patrolRadius, _detectRange, _payloadCount, _dropAmmo, _targetFilter]
  */
 
 params [
@@ -49,41 +49,62 @@ if (_styleU == "AUTO") then {
 _opts params [
     ["_patrolCenter", getPosASL _drone, [[]]],
     ["_patrolRadius", 180, [0]],
-    ["_detectRange", 350, [0]],
+    ["_detectRange", 0, [0]],
     ["_payloadCount", 3, [0]],
     ["_dropAmmo", "G_40mm_HE", [""]],
-    ["_targetFilter", "ALL", [""]] // "ALL", "INFANTRY", "VEHICLES", "AIR"
+    ["_targetFilter", "ALL", [""]] // "ALL", "INFANTRY", "VEHICLES", "AIR", "DRONES"
 ];
+
+// Apply realistic per-drone detection range variance (default ~350m +/-20% -> ~280-420m)
+// plus role-based altitude/optics modifiers (higher Scout & Interceptor spot further!)
+private _baseDet = if (_detectRange > 0) then {
+    _detectRange
+} else {
+    missionNamespace getVariable ["mdu_ai_detectRangeBase", 350]
+};
+private _varFrac = ((missionNamespace getVariable ["mdu_ai_detectVariancePct", 20]) max 0 min 45) / 100;
+private _randFactor = (1 - _varFrac) + (random (2 * _varFrac));
+private _roleMult = switch (_styleU) do {
+    case "INTERCEPTOR": {1.60};
+    case "SCOUT":       {1.35};
+    case "SKIRMISH":    {1.12};
+    default             {1.00};
+};
+private _effDetectRange = round ((_baseDet * _randFactor * _roleMult) max 120);
 
 _drone setVariable ["mdu_ai_running", true, true];
 _drone setVariable ["mdu_ai_stop", false, true];
 _drone setVariable ["mdu_ai_style", _styleU, true];
 _drone setVariable ["mdu_ai_side", _uavSide, true];
+_drone setVariable ["mdu_ai_effDetectRange", _effDetectRange, true];
 _drone setVariable ["mdu_ai_home", _patrolCenter, false];
 _drone setVariable ["FPV_AI_Drones_managed", true, true]; // Prevent double-management
 
 if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
-    format ["[MDU AI] Started %1 AI on %2 (%3)", _styleU, typeOf _drone, _uavSide] remoteExec ["systemChat", 0];
+    format ["[MDU AI] Started %1 AI on %2 (%3, detect %4m)", _styleU, typeOf _drone, _uavSide, _effDetectRange] remoteExec ["systemChat", 0];
 };
 
 switch (_styleU) do {
     case "DROPPER": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _detectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiDropper;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiDropper;
     };
     case "BLITZ";
     case "STALKER": {
-        [_drone, _uavSide, _styleU, _patrolCenter, _patrolRadius, _detectRange, _targetFilter] spawn MDU_fnc_aiFpvStyle;
+        [_drone, _uavSide, _styleU, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiFpvStyle;
     };
     case "SCOUT": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout;
     };
     case "SKIRMISH": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _detectRange, _targetFilter] spawn MDU_fnc_aiSkirmish;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiSkirmish;
+    };
+    case "INTERCEPTOR": {
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiInterceptor;
     };
     case "UGV_HUNTER": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _detectRange, _targetFilter] spawn MDU_fnc_aiUgvHunter;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiUgvHunter;
     };
     default {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout;
     };
 };

@@ -301,12 +301,13 @@ class CfgVehicles {
                 defaultValue = """AUTO""";
                 class Values {
                     class Auto    { name = "Auto-Select by Drone Type";                  value = "AUTO"; };
-                    class Dropper  { name = "Grenade Dropper (Tura / Pelican / Darter)";  value = "DROPPER"; };
-                    class Blitz    { name = "Blitz FPV (Fast & Direct Attack)";           value = "BLITZ"; };
-                    class Stalker  { name = "Stalker FPV (Low Harassing & Feints)";       value = "STALKER"; };
-                    class Skirmish { name = "Skirmish Gun-Drone (Bustard / Falcon)";      value = "SKIRMISH"; };
-                    class Scout    { name = "Scout / Spotter (High Orbit + Relay)";       value = "SCOUT"; };
-                    class UGV      { name = "UGV Hunter (Ground Patrol & Flank)";         value = "UGV_HUNTER"; };
+                    class Dropper     { name = "Grenade Dropper (Tura / Pelican / Darter)";    value = "DROPPER"; };
+                    class Blitz       { name = "Blitz FPV (Fast & Direct Attack)";             value = "BLITZ"; };
+                    class Stalker     { name = "Stalker FPV (Low Harassing & Feints)";         value = "STALKER"; };
+                    class Skirmish    { name = "Skirmish Gun-Drone (Bustard / Falcon)";        value = "SKIRMISH"; };
+                    class Interceptor { name = "Interceptor (High-Alt Anti-Drone / Anti-Air)"; value = "INTERCEPTOR"; };
+                    class Scout       { name = "Scout / Spotter (High Orbit + Relay)";         value = "SCOUT"; };
+                    class UGV         { name = "UGV Hunter (Ground Patrol & Flank)";           value = "UGV_HUNTER"; };
                 };
             };
             class PatrolRadius: Edit {
@@ -349,10 +350,11 @@ class CfgVehicles {
                 typeName = "STRING";
                 defaultValue = """ALL""";
                 class Values {
-                    class All { name = "All Hostiles";   value = "ALL"; };
-                    class Inf { name = "Infantry Only";  value = "INFANTRY"; };
-                    class Veh { name = "Vehicles Only";  value = "VEHICLES"; };
-                    class Air { name = "Aircraft Only";  value = "AIR"; };
+                    class All    { name = "All Hostiles";               value = "ALL"; };
+                    class Inf    { name = "Infantry Only";              value = "INFANTRY"; };
+                    class Veh    { name = "Vehicles Only";              value = "VEHICLES"; };
+                    class Air    { name = "Aircraft & Drones (Air)";    value = "AIR"; };
+                    class Drones { name = "Hostile Drones Only";        value = "DRONES"; };
                 };
             };
             class ModuleDescription: ModuleDescription {};
@@ -417,11 +419,12 @@ class CfgVehicles {
                 class Values {
                     class Auto    { name = "Auto-Select by Drone Type";          value = "AUTO"; };
                     class Random  { name = "Random Mix (Blitz/Stalker/Dropper)"; value = "RANDOM"; };
-                    class Blitz    { name = "Blitz FPV (Fast & Direct)";          value = "BLITZ"; };
-                    class Stalker  { name = "Stalker FPV (Harassing Teaser)";     value = "STALKER"; };
-                    class Dropper  { name = "Grenade Dropper";                    value = "DROPPER"; };
-                    class Skirmish { name = "Skirmish Gun-Drone";                 value = "SKIRMISH"; };
-                    class Scout    { name = "Scout / Spotter";                    value = "SCOUT"; };
+                    class Blitz       { name = "Blitz FPV (Fast & Direct)";          value = "BLITZ"; };
+                    class Stalker     { name = "Stalker FPV (Harassing Teaser)";     value = "STALKER"; };
+                    class Dropper     { name = "Grenade Dropper";                    value = "DROPPER"; };
+                    class Skirmish    { name = "Skirmish Gun-Drone";                 value = "SKIRMISH"; };
+                    class Interceptor { name = "Interceptor (Anti-Drone / Anti-Air)"; value = "INTERCEPTOR"; };
+                    class Scout       { name = "Scout / Spotter";                    value = "SCOUT"; };
                 };
             };
             class DroneStock: Edit {
@@ -544,11 +547,12 @@ class CfgVehicles {
                 class Values {
                     class Auto     { name = "Auto-Select by Drone Type";              value = "AUTO"; };
                     class Random   { name = "Random Mix (Blitz/Stalker/Dropper/Scout)"; value = "RANDOM"; };
-                    class Blitz    { name = "Blitz FPV (Fast & Direct)";              value = "BLITZ"; };
-                    class Stalker  { name = "Stalker FPV (Harassing Teaser)";         value = "STALKER"; };
-                    class Dropper  { name = "Grenade Dropper";                        value = "DROPPER"; };
-                    class Skirmish { name = "Skirmish Gun-Drone (Bustard / Falcon)";  value = "SKIRMISH"; };
-                    class Scout    { name = "Scout / Spotter";                        value = "SCOUT"; };
+                    class Blitz       { name = "Blitz FPV (Fast & Direct)";              value = "BLITZ"; };
+                    class Stalker     { name = "Stalker FPV (Harassing Teaser)";         value = "STALKER"; };
+                    class Dropper     { name = "Grenade Dropper";                        value = "DROPPER"; };
+                    class Skirmish    { name = "Skirmish Gun-Drone (Bustard / Falcon)";  value = "SKIRMISH"; };
+                    class Interceptor { name = "Interceptor (Anti-Drone / Anti-Air)";    value = "INTERCEPTOR"; };
+                    class Scout       { name = "Scout / Spotter";                        value = "SCOUT"; };
                 };
             };
             class WaveCount: Edit {

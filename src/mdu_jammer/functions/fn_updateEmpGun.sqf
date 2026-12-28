@@ -51,7 +51,7 @@ if (_now - mdu_jam_lastPulseSound >= _pulseInt) then {
 
 // Find best-aligned active RF drone or UGV inside directional cone
 private _maxRange = (round (((missionNamespace getVariable ["mdu_jammer_gunRange", 400]) * _rangeMult) / 5)) * 5;
-private _coneDeg  = missionNamespace getVariable ["mdu_jammer_gunCone", 20];
+private _coneDeg  = missionNamespace getVariable ["mdu_jammer_gunCone", 10];
 private _minDot   = cos _coneDeg;
 private _aimDir   = player weaponDirection _curWpn;
 if (_aimDir isEqualTo [0, 0, 0]) then {

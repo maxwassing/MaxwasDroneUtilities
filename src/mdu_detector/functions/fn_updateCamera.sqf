@@ -19,22 +19,36 @@ private _destroyCam = {
     mdu_det_camTarget = objNull;
 };
 
-if (!_active || {!mdu_det_powerOn} || {!mdu_det_camOpen} || {count mdu_det_lastContacts == 0}) exitWith {
+if (!_active || {!mdu_det_powerOn} || {!mdu_det_camOpen}) exitWith {
     call _destroyCam;
 };
 
-// Keep locked onto the same drone object even if contacts re-sort by distance
+// Keep locked onto the same drone object even if contacts re-sort OR if locked long-range via Scanner Antenna
 private _foundIdx = -1;
-if (!isNull mdu_det_camTarget && {alive mdu_det_camTarget}) then {
+private _keepScannerLock = false;
+if (!isNull mdu_det_camTarget && {alive mdu_det_camTarget} && {!([mdu_det_camTarget] call MDU_fnc_isFiberOptic)}) then {
     _foundIdx = mdu_det_lastContacts findIf {(_x select 0) isEqualTo mdu_det_camTarget};
+    if (_foundIdx < 0) then {
+        ([] call MDU_fnc_getGunPowerProfile) params ["", "_rMult"];
+        private _lrCap = ((missionNamespace getVariable ["mdu_detector_spectrumRange", 1200]) * _rMult) max (missionNamespace getVariable ["mdu_detector_maxRange", 1000]);
+        if ((player distance mdu_det_camTarget) <= _lrCap) then {
+            _keepScannerLock = true;
+        };
+    };
 };
 
 if (_foundIdx >= 0) then {
     mdu_det_camIndex = _foundIdx;
 } else {
-    private _n = count mdu_det_lastContacts;
-    mdu_det_camIndex = (mdu_det_camIndex max 0) min (_n - 1);
-    mdu_det_camTarget = (mdu_det_lastContacts select mdu_det_camIndex) select 0;
+    if (!_keepScannerLock) then {
+        if (count mdu_det_lastContacts == 0) then {
+            call _destroyCam;
+        } else {
+            private _n = count mdu_det_lastContacts;
+            mdu_det_camIndex = (mdu_det_camIndex max 0) min (_n - 1);
+            mdu_det_camTarget = (mdu_det_lastContacts select mdu_det_camIndex) select 0;
+        };
+    };
 };
 
 private _drone = mdu_det_camTarget;

@@ -16,8 +16,8 @@ Alle sneltoetsen zijn vrij aan te passen via **Esc → Options → Controls → 
 |---|---|
 | **`Right Ctrl + D`** | MW2 Halve-Cirkel Radar HUD tonen / verbergen *(3D-piepjes lopen gewoon door als het scherm dicht is!)* |
 | **`Right Ctrl + S`** | Klikbare modus openen / sluiten *(muiscursor actief voor knoppen `RNG`, `MOD`, `FLT`, `SND`, `PWR`, `CAM`)* |
-| **`Right Ctrl + B`** | 3D-piepjes muten / aanzetten |
-| **`Right Ctrl + A`** | Live 16:9 PiP Camera Intercept (`CAM`) aan / uit |
+| **`Right Ctrl + B`** | 3D-piepvolume wisselen: **`VOL (100%)`** → **`HALF (50%, rustig bij radio)`** → **`UIT (0%)`** |
+| **`Right Ctrl + A`** | Live 16:9 PiP Camera Intercept (`CAM`) aan / uit *(werkt ook zonder antenne op de RD-1 Detector!)* |
 | **`Right Ctrl + Q`** | Vorige camerakanaal (`< CH`), of radar-range omlaag als `CAM` uit staat |
 | **`Right Ctrl + E`** | Volgende camerakanaal (`CH >`), of radar-range omhoog als `CAM` uit staat |
 
@@ -61,9 +61,9 @@ Pak meerdere antennes in je vest/rugzak en wissel tijdens het spelen razendsnel 
 
 | Antenne (Classname) | Rol in MDU | Bereik (`ECO` / `STD` / `BOOST`) | Wat gebeurt er als je Linker Muisknop (LMB) inhoudt? |
 |---|---|---|---|
-| **MDU Scanner Antenna (1200m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** *(Lange-afstand Peiler)* | **600 / 1200 / 1800 m** | Toont richting, ~afstand, type (`FPV`/`DROPPER`/`UGV`) en RF-pieken. **Houd LMB in** op een drone om direct het **live PiP camerabeeld (`CAM`)** op die drone te locken! *(Op `BOOST` 1800 m gebruikt de actieve versterker langzaam accu; op `ECO`/`STD` passief 0% verbruik.)* |
-| **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** *(Anti-Drone Gun)* | **200 / 400 / 600 m** | Vuurt gerichte EMP/RF-pulsen in een 20° kegel (~2,2 s lock). Drone valt dood (`FALL`) of knalt uit elkaar (`BOOM`). Accuverbruik: **0,5×** (`ECO`, ~40s), **1,0×** (`STD`, ~20s), **2,25×** (`BOOST`, ~9s). |
-| **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** *(Command-Link Kapen)* | **200 / 400 / 600 m** | Kaapt vijandelijke RF-drones en UGV's (~3,2 s lock). Stopt vijandelijke AI, zet de drone op jouw kant en koppelt hem aan je **UAV Terminal** (handmatig vliegen + map-waypoints!). Accuverbruik schaalt mee (`0,5×` / `1,0×` / `2,25×`). |
+| **MDU Scanner Antenna (1200m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** *(Lange-afstand Peiler)* | **600 / 1200 / 1800 m** | Toont live **hoogte (`A:65m`)**, **nadering/snelheid (`IN 24m/s` / `OUT` / `HOV` / richting)** en type in je HUD + zet stil een tijdelijke **12 s stip/pijl op de kaart & minimap** van je kant *(zonder notificatie-spam, uit te zetten via CBA)*. **Houd LMB in** op een drone om direct de live PiP `CAM` op die drone te locken (tot 1800 m)! *(Op `BOOST` 1800 m gebruikt de versterker licht accu; op `ECO`/`STD` passief 0% verbruik.)* |
+| **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** *(Anti-Drone Gun)* | **200 / 400 / 600 m** | Vuurt gerichte EMP/RF-pulsen in een **10° halve hoek (20° totale kegel, aanpasbaar via CBA)** (~2,2 s lock). Drone valt dood (`FALL`) of knalt uit elkaar (`BOOM`). Accuverbruik: **0,5×** (`ECO`, ~40s), **1,0×** (`STD`, ~20s), **2,25×** (`BOOST`, ~9s). |
+| **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** *(Command-Link Kapen)* | **200 / 400 / 600 m** | Kaapt vijandelijke RF-drones en UGV's binnen de **10° halve hoek** (~3,2 s lock). Stopt vijandelijke AI, zet de drone op jouw kant en koppelt hem aan je **UAV Terminal** (handmatig vliegen + map-waypoints!). Accuverbruik schaalt mee (`0,5×` / `1,0×` / `2,25×`). |
 
 *(Wissel het bereik/vermogen op elk moment met je normale Arma range/zeroing knoppen **`Page Up` / `Page Down`** — je ziet het actuele bereik direct in de cyaan balk onder de radar, bijv. `EMP 600+|BOOM`! Elke antenne heeft zijn eigen 3D-geluid: EMP-pulsen worden sneller, luider en zwaarder op `BOOST` 600 m, `Hijack` geeft een oplopend digitaal handshake/modem-geluid, `Scanner` geeft een RF video-lock ping, en antenne wisselen geeft een mechanisch klik/schroefgeluid. De oudere vanilla Contact antennes `muzzle_antenna_01/02/03_f` blijven ook ondersteund.)*
 
@@ -155,6 +155,7 @@ Via **Esc → Options → Addon Options → Maxwa's Drone Utilities** (in Eden, 
 | `mdu_detector_spectrumEnabled` | `true` | Schakelt MDU Spectrum Gun RF-scan in |
 | `mdu_detector_spectrumRange` | `1200` m | Max. scanbereik van de Scanner Antenna (`250–2000 m`) |
 | `mdu_detector_overrideContactEM` | `true` | Buiten officiële Contact-missies werkt vanilla `hgun_esd_01_F` ook als MDU Gun (uitzetten = alleen `MDU_EW_Gun` gebruikt MDU) |
+| `mdu_detector_scannerMapMarkers` | `true` | Scanner Antenna zet stil een tijdelijke 12 s stip/pijl op de kaart & minimap van je eigen kant (geen popups) |
 
 ### Categorie 4 & 5: Jammer, Anti-Drone Gun & Hijacking
 | CBA Variabele | Standaard | Wat het regelt |
@@ -164,7 +165,7 @@ Via **Esc → Options → Addon Options → Maxwa's Drone Utilities** (in Eden, 
 | `mdu_jammer_batteryMinutesMed` | `3.0` min | Accuduur op `MED` (`LOW` = 0,5× / ~6 min, `HIGH OVERDRIVE` = 3,0× / ~1 min) |
 | `mdu_jammer_affectFriendly` | `true` | Stoort eigen RF-drones ook in de jammer-bubbel |
 | `mdu_jammer_gunRange` | `400` m | Standaard (`STD`) bereik van de MDU EMP Jammer Antenna (`ECO/STD/BOOST` = `200/400/600 m`) |
-| `mdu_jammer_gunCone` | `20`° | Halve straalhoek van de EMP-bundel (`5–35°`) |
+| `mdu_jammer_gunCone` | `10`° | Halve richthoek (per kant) voor **alle** MDU EW Gun antennes (`4–35°`, standaard `20°` totale kegel) |
 | `mdu_jammer_gunTimeToJam` | `2.2` s | Seconden richten voordat een drone uitvalt (`0.5–8.0 s`) |
 | `mdu_jammer_defaultEffect` | `CRASH` | Standaard jam-effect: `CRASH` (`FALL`) of `OVERLOAD` (`BOOM`) |
 | `mdu_jammer_allowOverloadToggle` | `true` | Sta scrollwiel-wissel `Fall / Air-Explode` toe |

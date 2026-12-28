@@ -12,7 +12,8 @@ mdu_detector_initDone = true;
 // DETECTOR RUNTIME STATE (Client-local)
 // ============================================================================
 mdu_det_powerOn         = true;          // Background scanning & audio active when carrying detector
-mdu_det_audioOn         = true;          // 3D beeps audible (even with HUD closed)
+mdu_det_audioLevel      = 2;             // 2 = FULL (100%), 1 = HALF (50%), 0 = OFF (0%)
+mdu_det_audioOn         = true;          // Synced helper (mdu_det_audioLevel > 0)
 mdu_det_hudOpen         = false;         // Compact corner HUD visible
 mdu_det_hudWasOpen      = false;         // Restored when closing clickable dialog
 mdu_det_camOpen         = false;         // Live PiP camera intercept panel active

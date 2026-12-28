@@ -1,0 +1,173 @@
+# Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
+
+> **For Players & Arma3Sync:** No Python required. All 15 sounds, UI layouts, items, and scripts are packed inside the 6 `.pbo` files in `addons\`. Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+
+---
+
+## 1. Controls Overview
+
+All keybinds can be customized via **Esc → Options → Controls → Configure Addons → Maxwa's Drone Utilities**.  
+> **Right-Ctrl Guard:** By default, `Left Ctrl` is ignored on MDU Ctrl keybinds so Arma's stance adjust (`Left Ctrl + W/A/S/D`) is never interrupted.
+
+### Drone Detector (RD-1)
+| Keybind | Action |
+|---|---|
+| **`Right Ctrl + D`** | Show / hide compact MW2-style semicircle Radar HUD *(3D beeps continue while closed)* |
+| **`Right Ctrl + S`** | Open / close clickable interactive panel (`RNG`, `MOD`, `FLT`, `SND`, `PWR`, `CAM`) |
+| **`Right Ctrl + B`** | Cycle 3D audio beep level: **`FULL (100%)`** → **`HALF (50%, radio-friendly)`** → **`OFF (0%)`** |
+| **`Right Ctrl + A`** | Toggle live 16:9 analog PiP Camera Intercept (`CAM`) — works standalone without any gun antenna |
+| **`Right Ctrl + Q`** | Previous camera channel (`< CH`), or decrease radar range when `CAM` is closed |
+| **`Right Ctrl + E`** | Next camera channel (`CH >`), or increase radar range when `CAM` is closed |
+
+### Jammer Backpack, MDU EW Spectrum Gun & Hijacking
+| Keybind / Action | Function |
+|---|---|
+| **`Right Ctrl + J`** | Toggle **RF Jammer Backpack** ON / OFF *(amber status strip docks directly under radar)* |
+| **`Right Ctrl + U`** | Cycle Jammer Backpack power: **`LOW (50m, ~6 min)`** → **`MED (100m, ~3 min)`** → **`HIGH / OVERDRIVE (200m, ~1 min)`** |
+| **`Right Ctrl + R`** | Reload **Jammer Backpack** battery *(allowed below 50% threshold to prevent waste)* |
+| **Standard `R`** *(holding MDU EW Gun)* | Reload **MDU EW Spectrum Gun** battery *(allowed below 50%; never interferes with rifles)* |
+| **`Page Up` / `Page Down`** *(standard weapon zeroing keys, holding MDU EW Gun)* | Adjust MDU EW Gun range & power: **`ECO` (50% range, 0.5× drain)** → **`STD` (100%, 1.0×)** → **`BOOST` (150%, 2.25×)** |
+| **Scroll Wheel (`MDU Gun \| Swap Antenna`)** | Cycle carried MDU antennas with native hand animation (`GestureChangeAntenna`) & 3D swap audio |
+| **Scroll Wheel (`MDU EW \| Jam Mode`)** | Switch live between **`FALL`** *(dead silent crash)* and **`BOOM`** *(mid-air explosion)* — applies to both Jammer Backpack and EMP Gun |
+| **Left Mouse Button (LMB)** *(holding MDU EW Gun)* | Trigger the mounted antenna's active function (within the directional **`10°` half-angle / `20°` total** aim cone) |
+| **`Right Ctrl + N`** | Direct non-gun RF Hijack via UAV Terminal / Detector *(or manual role override when holding MDU Gun)* |
+
+All actions are also available via **ACE Self-Interaction → Equipment → Drone Detector (RD-1) / RF Jammer / EW** (or vanilla scroll-wheel actions when ACE3 is absent).
+
+---
+
+## 2. All-in-One Crate (`MDU_Box_EW`) & Gear
+
+Found in Eden under *Props → Supplies* and in Zeus:
+* **`MDU All-in-One EW Crate`** (`MDU_Box_EW`):
+  * **8× `MDU Drone Detector (RD-1)`** (`MDU_DroneDetector`) — fits in uniform/vest/backpack (keeps GPS/MicroDAGR slot free)
+  * **4× `MDU EW Spectrum Gun`** (`MDU_EW_Gun`) — dedicated weapon class (leaves Contact DLC 100% intact)
+  * **4× `MDU Scanner Antenna (1200m)`** (`MDU_Antenna_Scanner`)
+  * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
+  * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
+  * **9× MDU RF Jammer Backpacks** (`3× Black`, `2× Woodland`, `2× MTP`, `2× Geometric`)
+  * **16× `MDU EW Power Cell`** (`MDU_Battery`) **+ 16× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 8× `DB_fpv_battery`** *(if ArmaFPV loaded)*
+  * **8× UAV Terminals** (`4× BLUFOR`, `2× OPFOR`, `2× INDFOR`) + **2× `ToolKit`**
+
+---
+
+## 3. `MDU EW Spectrum Gun` — 3 Specialized Antennas
+
+Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 antennas by default (fully configurable from `4°` to `35°` via CBA `mdu_jammer_gunCone`).
+
+| Antenna (Classname) | Role | Range (`ECO` / `STD` / `BOOST`) | Active Behavior, Telemetry & 3D Audio |
+|---|---|---|---|
+| **MDU Scanner Antenna (1200m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** | **600 / 1200 / 1800 m** | Displays live **altitude AGL**, **closing/receding/hover speed & heading**, and drone type in the EW HUD; silently places a temporary **12 s tactical dot/arrow on your side's map & minimap** (zero popup notifications, toggleable via CBA). **Hold LMB** on any drone to lock the live PiP `CAM` feed directly onto that drone (up to 1800 m) with a 3D video-lock ping! *(Passive 0% battery on `ECO`/`STD`; active amplifier on `BOOST` lasts ~2 min and steps back to `STD` at 0%.)* |
+| **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** | **200 / 400 / 600 m** | Fires directional EMP pulses (~2.2 s lock) dropping drones (`FALL` or `BOOM`) and halting UGVs. Battery life: **`ECO` (~40 s)**, **`STD` (~20 s)**, **`BOOST` (~9 s)**. 3D EMP pulse audio scales dynamically in pitch, cadence, and audible range from `ECO` to `BOOST`. |
+| **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** | **200 / 400 / 600 m** | Overrides enemy RF command links (~3.2 s lock), kills enemy AI, swaps drone to your side, and auto-connects your UAV Terminal for manual flight & map waypoints. Emits a distinct 3D digital FSK modem handshake whose pitch climbs toward 100% capture (`ECO` ~66 s / `STD` ~33 s / `BOOST` ~15 s). |
+
+---
+
+## 4. RF Jammer Backpack — Ranges & Battery Durations
+
+| Power Mode | Bubble Radius | Battery Drain | Duration per Battery *(default `MED = 3.0 min`)* |
+|---|---|---|---|
+| **`LOW`** | **50 m** | **0.5×** | **~6 minutes** |
+| **`MED`** *(default)* | **100 m** | **1.0×** | **~3 minutes** |
+| **`HIGH / OVERDRIVE`** | **200 m** | **3.0×** | **~1 minute** |
+
+* Accepts both `ACE_UAVBattery` and `MDU_Battery`.
+* Emits a loud blocking low-tone 3D error buzzer whenever depleted to 0% or used empty.
+* Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun) dock seamlessly directly below the Radar HUD in the same screen corner.
+
+---
+
+## 5. Drone AI, Swarm/Training Spawner & `fenAIS` Integration
+
+### 7 AI Playstyles (`mdu_ai.pbo`)
+* **`DROPPER`** — Grenade/IED dropper AI (Western Sahara **Tura**, Pelican, Darter): climbs to ~45 m, calculates ballistic lead, drops real ordnance (`G_40mm_HE` / `MiniGrenade` / `HandGrenade`), switches to `SCOUT` when winchester.
+* **`BLITZ`** — High-speed direct kamikaze intercept (Crocus FPV).
+* **`STALKER`** — Low-altitude harassing FPV that orbits cover, performs fake feint lunges, and commits when targets sprint in the open.
+* **`SKIRMISH`** — Armed gun-drone combat AI (Western Sahara armed **AP-5 Bustard** `O_UAV_02_lxWS`, **MQ-12 Falcon** `O_T_UAV_03_F`): orbits at 65–135 m standoff / 26–40 m altitude, firing controlled 4-round bursts.
+* **`INTERCEPTOR`** — High-altitude (**85–130 m**) Anti-Drone / Anti-Air hunter (~500–650 m air search): uses true **3D velocity-lead interception** against hostile drones, helicopters, and aircraft (high-speed proximity ram-intercept on FPVs, or 5-round lead air-to-air bursts on armed gun-drones).
+* **`SCOUT`** — High-altitude spotter relaying enemy contacts to friendly AI drones and UAV Operators within 800 m.
+* **`UGV_HUNTER`** — Ground patrol & flank AI for Stomper / ED-1D UGVs.
+* **Realistic Varied Detection Range:** Each AI drone receives an organically varied spot range (`mdu_ai_detectRangeBase = 350 m` ± `mdu_ai_detectVariancePct = 20%` → ~`280–420 m`), and stationary crouched/prone infantry benefit from a subtle ground-stealth reduction.
+
+### 7 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
+1. **`MDU: Give EW / Detector Gear`**
+2. **`MDU: Set Fiber-Optic (RF Immune)`**
+3. **`MDU: Configure Custom RF Drone`**
+4. **`MDU: Vehicle / Static RF Jammer`**
+5. **`MDU: Assign Drone AI`** *(supports `Hostile Drones Only` filter & `INTERCEPTOR`)*
+6. **`MDU: AI UAV Operator`** *(AI soldier launching waves until eliminated)*
+7. **`MDU: Drone Swarm / Training Spawner`**:
+   * **`SWARM` mode:** Spawns inbound attack waves at **≥ 1150 m** (outside the 1 km radar horizon!) from chosen compass bearings.
+   * **`TRAINING` mode:** Spawns safe non-lethal practice drones orbiting the drill area with optional 15 s auto-respawn (automatically pauses when no players are within 1500 m).
+
+### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
+* **Large drone formations via `fenAIS_moduleGroup`:** Sync any MDU entity module (`Assign Drone AI`, `AI UAV Operator`, `Set Fiber-Optic`, `Vehicle/Static Jammer`, `Configure Custom RF Drone`) directly to a **`fenAIS_moduleGroup`** (or to drones inside it). `fenAIS` caches them at mission start (0 FPS cost) and when the `fenAIS_moduleCreateLocation` activates (or respawns after despawn!), MDU automatically powers on rotors and applies the exact module behavior.
+* **Swarm Spawner linked to `fenAIS_moduleCreateLocation`:** Sync **`MDU: Drone Swarm / Training Spawner`** directly to a **`fenAIS_moduleCreateLocation`** — the swarm launches automatically the moment that AIS Location activates!
+
+---
+
+## 6. Complete CBA Addon Options Reference
+
+Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Utilities** or locked per mission/server via `cba_settings.sqf`:
+
+### 1. Core & Detection
+| CBA Variable | Default | Description |
+|---|---|---|
+| `mdu_core_keepAiFueled` | `true` | Keeps non-jammed, non-player-controlled AI UAVs fueled (~prevents 14 min Crocus battery drops) |
+| `mdu_core_detectUGV` | `true` | Detect ground UGVs (Stomper, ED-1D/E) and naval USVs |
+| `mdu_core_detectStaticTurrets` | `false` | Detect autonomous static turrets / SAMs |
+| `mdu_core_detectGroundDrones` | `false` | Detect powered-off parked drones |
+| `mdu_core_fiberOpticImmune` | `true` | Fiber-optic drones (e.g. KVN or module-marked) emit no RF and cannot be detected/jammed/hijacked |
+| `mdu_core_extraDroneClasses` | `""` | Comma-separated extra vehicle classnames to treat as RF drones |
+| `mdu_core_blacklistClasses` | `""` | Comma-separated classnames always ignored by MDU |
+
+### 2 & 3. Detector Radar, Camera, 3D Audio & Spectrum Gun
+| CBA Variable | Default | Description |
+|---|---|---|
+| `mdu_detector_requireItem` | `true` | Require `MDU_DroneDetector` in inventory |
+| `mdu_detector_maxRange` | `1000` m | Maximum RD-1 radar detection range (`250–2000 m`) |
+| `mdu_detector_allowHostileFilter` | `true` | Allow toggling `FLT` between ALL RF and HOSTILE-only |
+| `mdu_detector_allowCameraIntercept` | `true` | Allow on-demand live PiP camera intercept (`CAM`) |
+| `mdu_detector_rightCtrlOnly` | `true` | Ignore `Left Ctrl` so Arma stance adjust is protected |
+| `mdu_detector_hudCorner` | `BOTTOM_RIGHT` | Screen corner for Radar + docked EW strips |
+| `mdu_detector_hudScale` | `1.0` | Visual scale multiplier (`0.75–1.50`) |
+| `mdu_detector_audioVolume` | `2.2` | 3D beep volume multiplier at `FULL (100%)` (`0.2–5.0`) |
+| `mdu_detector_audioDistance` | `22` m | Max 3D audible distance for teammates at `FULL` (`5–50 m`) |
+| `mdu_detector_spectrumEnabled` | `true` | Enable MDU EW Spectrum Gun RF scanning |
+| `mdu_detector_spectrumRange` | `1200` m | Standard (`STD`) Scanner Antenna range (`ECO/STD/BOOST` = `600/1200/1800 m`) |
+| `mdu_detector_overrideContactEM` | `true` | Also allow vanilla `hgun_esd_01_F` as MDU Gun outside official Contact campaign missions |
+| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary 12 s dots on your side's map/minimap when scanning drones |
+
+### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
+| CBA Variable | Default | Description |
+|---|---|---|
+| `mdu_jammer_enabled` | `true` | Master toggle for Jammer system |
+| `mdu_jammer_lowRange` / `medRange` / `highRange` | `50` / `100` / `200` m | Jammer Backpack bubble radii (`LOW / MED / HIGH OVERDRIVE`) |
+| `mdu_jammer_batteryMinutesMed` | `3.0` min | Battery duration on `MED` (`LOW` = ~6 min, `HIGH OVERDRIVE` = ~1 min) |
+| `mdu_jammer_affectFriendly` | `true` | Broadband jamming also disrupts friendly RF drones inside the bubble |
+| `mdu_jammer_gunRange` | `400` m | Standard (`STD`) EMP Jammer Antenna range (`ECO/STD/BOOST` = `200/400/600 m`) |
+| `mdu_jammer_gunCone` | `10`° | Directional aim half-angle (per side) for **all** MDU EW Gun antennas (`4–35°`, default `20°` total cone) |
+| `mdu_jammer_gunTimeToJam` | `2.2` s | Seconds of continuous EMP beam needed to knock down a drone (`0.5–8.0 s`) |
+| `mdu_jammer_defaultEffect` | `CRASH` | Default jam effect: `CRASH` (`FALL`) or `OVERLOAD` (`BOOM`) |
+| `mdu_jammer_allowOverloadToggle` | `true` | Allow players to switch `Fall / Air-Explode` via scroll wheel / ACE |
+| `mdu_jammer_reloadThreshold` | `50` % | Devices can only be reloaded below this charge percentage (`10–99%`) |
+| `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
+| `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
+| `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |
+| `mdu_hijack_requireTerminal` | `false` | Require UAV Terminal for non-gun hijacking |
+| `mdu_hijack_autoConnect` | `true` | Auto-link captured drone to player's UAV Terminal |
+
+### 6. Drone AI & UAV Operator
+| CBA Variable | Default | Description |
+|---|---|---|
+| `mdu_ai_lodDistance` | `650` m | Physics steering LOD radius around players (preserves server FPS) |
+| `mdu_ai_detectRangeBase` | `350` m | Average AI drone ground spot distance (`150–800 m`) |
+| `mdu_ai_detectVariancePct` | `20` % | Per-drone random `±%` spot-range variation (`0–40%`) |
+| `mdu_ai_dropperCooldown` | `7` s | Delay between grenade drops for `DROPPER` drones |
+| `mdu_ai_scoutAlertRange` | `800` m | Relay radius for `SCOUT` spotter drones |
+| `mdu_ai_debugChat` | `false` | Diagnostic chat logs for testing in Eden |
+
+---
+
+## 7. Mission Design Best Practice
+* **Spawn Distance ≥ 1100–1200 m:** Because the RD-1 Detector spots RF drones up to `1000 m` (and the Scanner Antenna up to `1200–1800 m`), spawn enemy drones at least `1150 m` outside the player area (via `fenAIS_moduleCreateLocation` radius `1500 m` or `MDU: Drone Swarm / Training Spawner` default `1150 m`) so contacts fly onto radar naturally instead of popping in.

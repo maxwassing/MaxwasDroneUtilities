@@ -51,7 +51,8 @@ if (_aimDir isEqualTo [0, 0, 0]) then {
 
 private _eyePos = eyePos player;
 private _contacts = [player, _maxRange, true] call MDU_fnc_scanDrones;
-private _minDot = cos 22;
+private _coneDeg = missionNamespace getVariable ["mdu_jammer_gunCone", 10];
+private _minDot = cos _coneDeg;
 private _bestDrone = objNull;
 private _bestDist = 0;
 private _bestDot = _minDot;

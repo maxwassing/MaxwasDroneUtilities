@@ -38,7 +38,7 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     private _actions = [
         ["MDU_Det_HUD",   "Toggle Radar HUD",               {[] call MDU_fnc_toggleHUD;},         {[] call MDU_fnc_hasDetector}],
         ["MDU_Det_Menu",  "Open Clickable Panel",           {[] call MDU_fnc_toggleInteractive;}, {[] call MDU_fnc_hasDetector}],
-        ["MDU_Det_Audio", "Toggle 3D Beeps (Mute/Unmute)",  {[] call MDU_fnc_toggleAudio;},       {[] call MDU_fnc_hasDetector}],
+        ["MDU_Det_Audio", "Cycle 3D Beeps (Full / Half / Off)", {[] call MDU_fnc_toggleAudio;}, {[] call MDU_fnc_hasDetector}],
         ["MDU_Det_Power", "Toggle Detector Power",          {[] call MDU_fnc_togglePower;},       {[] call MDU_fnc_hasDetector}],
         ["MDU_Det_Cam",   "Toggle Live Camera (PiP)",       {[] call MDU_fnc_toggleCam;},         {[] call MDU_fnc_hasDetector && {missionNamespace getVariable ["mdu_detector_allowCameraIntercept", true]}}]
     ];

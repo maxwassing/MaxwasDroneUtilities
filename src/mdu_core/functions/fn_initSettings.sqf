@@ -222,6 +222,15 @@ MDU_fnc_parseClassList = {
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_detector_scannerMapMarkers",
+    "CHECKBOX",
+    ["Scanner Antenna Silent Map / Minimap Dot", "When aiming at a drone with the MDU Scanner Antenna, places a clean temporary dot on your side's map & minimap (no popup notifications)."],
+    _catAud,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 4. JAMMER BACKPACK & DIRECTIONAL ANTI-DRONE GUN SETTINGS
 // ============================================================================
@@ -293,9 +302,9 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 [
     "mdu_jammer_gunCone",
     "SLIDER",
-    ["Anti-Drone Gun Beam Cone (deg)", "Half-angle width of the directional jamming cone when transmitting with the Spectrum Device."],
+    ["EW Spectrum Gun Aim Cone (deg per side)", "Half-angle width (degrees per side) of the directional beam cone for ALL MDU EW Spectrum Gun antennas (EMP Jammer, Hijack, and Scanner). Default 10 deg per side (20 deg total cone)."],
     _catJam,
-    [5, 35, 20, 0],
+    [4, 35, 10, 0],
     1
 ] call CBA_fnc_addSetting;
 

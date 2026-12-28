@@ -78,6 +78,8 @@ mdu_smoke_started = true;
     private _cbaOk = (missionNamespace getVariable ["mdu_core_keepAiFueled", false]) &&
         {(missionNamespace getVariable ["mdu_jammer_highRange", 0]) == 200} &&
         {(missionNamespace getVariable ["mdu_jammer_gunRange", 0]) == 400} &&
+        {(missionNamespace getVariable ["mdu_jammer_gunCone", 0]) == 10} &&
+        {(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
         {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};

@@ -5,7 +5,8 @@
  * hear incoming drone alerts and accelerating proximity/swarm beeps in 3D space.
  */
 
-if (!mdu_det_powerOn || {!mdu_det_audioOn}) exitWith {};
+private _audioLvl = missionNamespace getVariable ["mdu_det_audioLevel", if (mdu_det_audioOn) then {2} else {0}];
+if (!mdu_det_powerOn || {_audioLvl <= 0}) exitWith {};
 
 private _now = diag_tickTime;
 private _contacts = mdu_det_lastContacts;
@@ -18,8 +19,10 @@ mdu_det_knownDrones = mdu_det_knownDrones select {
 
 if (_contacts isEqualTo []) exitWith {};
 
-private _vol = ((missionNamespace getVariable ["mdu_detector_audioVolume", 2.2]) max 0.1) min 5.0;
-private _audDist = (missionNamespace getVariable ["mdu_detector_audioDistance", 22]) max 5;
+private _volScale = if (_audioLvl == 1) then {0.48} else {1.0};
+private _distScale = if (_audioLvl == 1) then {0.55} else {1.0};
+private _vol = (((missionNamespace getVariable ["mdu_detector_audioVolume", 2.2]) max 0.1) min 5.0) * _volScale;
+private _audDist = (((missionNamespace getVariable ["mdu_detector_audioDistance", 22]) max 5) * _distScale) max 4;
 private _soundPos = (eyePos player) vectorAdd [0, 0, -0.25];
 
 // 1) Check for NEW drone contacts entering detection range -> immediate 3D double-beep alert

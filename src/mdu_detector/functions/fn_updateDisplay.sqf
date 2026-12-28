@@ -54,8 +54,15 @@ if (mdu_det_powerOn) then {
 };
 
 if (mdu_det_powerOn) then {
-    _statusRight ctrlSetText (if (mdu_det_audioOn) then {"SND:ON"} else {"SND:MUTE"});
-    _statusRight ctrlSetTextColor (if (mdu_det_audioOn) then {[0.42, 0.96, 0.62, 0.95]} else {[0.95, 0.68, 0.22, 0.90]});
+    private _aLvl = missionNamespace getVariable ["mdu_det_audioLevel", if (mdu_det_audioOn) then {2} else {0}];
+    private _sndTxt = ["SND:OFF", "SND:50%", "SND:100%"] select _aLvl;
+    private _sndCol = [
+        [0.95, 0.42, 0.24, 0.90],
+        [0.45, 0.88, 1.00, 0.95],
+        [0.42, 0.96, 0.62, 0.95]
+    ] select _aLvl;
+    _statusRight ctrlSetText _sndTxt;
+    _statusRight ctrlSetTextColor _sndCol;
 } else {
     _statusRight ctrlSetText "PWR:OFF";
     _statusRight ctrlSetTextColor [0.95, 0.28, 0.25, 0.95];
@@ -70,8 +77,13 @@ if (_isInteractive && {count _btnCtrls > 0}) then {
     };
     private _bSnd = _btnCtrls getOrDefault ["SND", controlNull];
     if (!isNull _bSnd) then {
-        _bSnd ctrlSetText (if (mdu_det_audioOn) then {"SND"} else {"MUTE"});
-        _bSnd ctrlSetBackgroundColor (if (mdu_det_audioOn) then {[0.09, 0.26, 0.16, 0.95]} else {[0.36, 0.22, 0.06, 0.95]});
+        private _aLvlB = missionNamespace getVariable ["mdu_det_audioLevel", if (mdu_det_audioOn) then {2} else {0}];
+        _bSnd ctrlSetText (["OFF", "50%", "100%"] select _aLvlB);
+        _bSnd ctrlSetBackgroundColor ([
+            [0.36, 0.16, 0.08, 0.95],
+            [0.10, 0.26, 0.34, 0.95],
+            [0.09, 0.26, 0.16, 0.95]
+        ] select _aLvlB);
     };
     private _bPwr = _btnCtrls getOrDefault ["PWR", controlNull];
     if (!isNull _bPwr) then {
@@ -300,7 +312,7 @@ if (!mdu_det_powerOn) then {
 if (count _camCtrls > 0) then {
     _camCtrls params ["_camHdr", "_camPic", "_camNoise", "_camOverlay", "_camSigTxt", "_scanBars", "_yFeed", "_camFeedHpx", "_camInteractive"];
 
-    if (!mdu_det_powerOn || {_total == 0} || {isNull mdu_det_camTarget} || {!alive mdu_det_camTarget}) then {
+    if (!mdu_det_powerOn || {isNull mdu_det_camTarget} || {!alive mdu_det_camTarget}) then {
         _camHdr ctrlSetText "VIDEO INTERCEPT | NO LOCK";
         _camNoise ctrlSetBackgroundColor [0.06, 0.08, 0.08, 0.92];
         _camOverlay ctrlShow true;
@@ -309,19 +321,40 @@ if (count _camCtrls > 0) then {
         _camSigTxt ctrlSetText (if (_camInteractive) then {"SIG: 0%"} else {"RCtrl+Q/E: CH | SIG: 0%"});
         {_x ctrlShow false;} forEach _scanBars;
     } else {
-        // Locate locked drone info in contact list
+        // Locate locked drone info in contact list (or compute directly when locked long-range via Scanner Antenna!)
         private _idx = _contacts findIf {(_x select 0) isEqualTo mdu_det_camTarget};
-        if (_idx < 0) then {_idx = 0;};
-        (_contacts select _idx) params ["_cDrone", "_cDist", "_cBrg", "", "_cFreq", "_cBand"];
+        private _cDrone = mdu_det_camTarget;
+        private _cDist = 0;
+        private _cFreq = 433.0;
+        private _cBand = "2.4 GHz";
+        private _refRange = _range max 250;
+
+        if (_idx >= 0) then {
+            (_contacts select _idx) params ["", "_d0", "", "", "_f0", "_b0"];
+            _cDist = _d0;
+            _cFreq = _f0;
+            _cBand = _b0;
+        } else {
+            _cDist = (getPosASL player) distance (getPosASL _cDrone);
+            ([_cDrone] call MDU_fnc_getDroneFrequency) params ["_f0", "_b0"];
+            _cFreq = _f0;
+            _cBand = _b0;
+            _refRange = (missionNamespace getVariable ["mdu_detector_spectrumRange", 1200]) max _refRange;
+        };
 
         // Compute realistic analog signal quality from distance + terrain occlusion
-        private _distLoss = (_cDist / (_range max 250)) min 1;
+        private _distLoss = (_cDist / _refRange) min 1;
         private _occluded = terrainIntersectASL [eyePos player, (getPosASL _cDrone) vectorAdd [0, 0, 0.3]];
         private _sig = (1.0 - (0.58 * _distLoss) - ([0, 0.28] select _occluded)) max 0.08;
         private _sigPct = round (_sig * 100);
         private _noiseAlpha = ((1 - _sig) * 0.58) + (random 0.04);
 
-        _camHdr ctrlSetText format ["CH %1/%2 | %3 MHz [%4]", _idx + 1, _total, _cFreq, _cBand];
+        private _chLabel = if (_idx >= 0) then {
+            format ["CH %1/%2", _idx + 1, _total]
+        } else {
+            format ["LR ~%1m", (round (_cDist / 10)) * 10]
+        };
+        _camHdr ctrlSetText format ["%1 | %2 MHz [%3]", _chLabel, _cFreq, _cBand];
         _camNoise ctrlSetBackgroundColor [0.70, 0.78, 0.75, _noiseAlpha min 0.72];
 
         // Animate analog horizontal interference bars

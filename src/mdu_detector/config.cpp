@@ -124,6 +124,7 @@ class CfgFunctions {
             class updateCamera {};
             class updateAudio {};
             class updateSpectrumDevice {};
+            class updateScannerMarker {};
         };
     };
 };

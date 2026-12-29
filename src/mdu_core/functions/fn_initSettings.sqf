@@ -231,6 +231,15 @@ MDU_fnc_parseClassList = {
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_detector_scannerPingDuration",
+    "SLIDER",
+    ["Scanner RF Ping Lock Duration (s)", "How many seconds a Scanner Antenna active RF Ping stays locked on your EW strip, RD-1 Radar (zero-jitter IFF), and personal minimap dot (default 60s)."],
+    _catAud,
+    [10, 180, 60, 0],
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 4. JAMMER BACKPACK & DIRECTIONAL ANTI-DRONE GUN SETTINGS
 // ============================================================================

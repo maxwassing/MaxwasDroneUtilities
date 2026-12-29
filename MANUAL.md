@@ -142,7 +142,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_spectrumEnabled` | `true` | Enable MDU EW Spectrum Gun RF scanning |
 | `mdu_detector_spectrumRange` | `1600` m | Standard (`STD`) Scanner Antenna range (`ECO/STD/BOOST` = `800/1600/2400 m`, slider `400–3000 m`) |
 | `mdu_detector_overrideContactEM` | `true` | Also allow vanilla `hgun_esd_01_F` as MDU Gun outside official Contact campaign missions |
-| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary 15 s dots on YOUR own map/minimap when scanning or pinging drones (100% client-side) |
+| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary dots on YOUR own map/minimap when scanning or pinging drones (100% client-side) |
+| `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping lock duration (`10–180 s`) on EW strip, RD-1 Radar (zero-jitter IFF), and personal minimap dot |
 
 ### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
 | CBA Variable | Default | Description |

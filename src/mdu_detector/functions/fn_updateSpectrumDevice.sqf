@@ -266,18 +266,19 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
                 };
             };
 
-            // ACTIVE RF PING (LMB click!): locks exact IFF + telemetry for 15s on BOTH standalone EW strip & RD-1 Radar!
+            // ACTIVE RF PING (LMB click!): locks exact IFF + telemetry for CBA-configured duration (default 60s) on standalone EW strip & RD-1 Radar!
             if (_pingReq) then {
                 private _dKey = if (isMultiplayer) then {netId _bDrone} else {str _bDrone};
                 if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _bDrone;};
-                private _expTime = _nowTick + 15.0;
+                private _pingDur = (missionNamespace getVariable ["mdu_detector_scannerPingDuration", 60]) max 5;
+                private _expTime = _nowTick + _pingDur;
                 mdu_det_scnPings set [_dKey, [_bDrone, _expTime, _allyTag, _allyCol, _dispName, _roleTag, _bCat]];
-                missionNamespace setVariable ["mdu_det_lastPing", [_bDrone, _expTime, _allyTag, _allyCol, _dispName, _roleTag, _bCat]];
+                missionNamespace setVariable ["mdu_det_lastPing", [_bDrone, _expTime, _allyTag, _allyCol, _dispName, _roleTag, _bCat, _pingDur]];
                 missionNamespace setVariable ["#EM_Transmit", true];
                 missionNamespace setVariable ["#EM_Progress", 1.0];
                 playSound3D ["mdu_detector\sounds\mdu_scan_lock.wav", player, false, _eyePos vectorAdd [0, 0, -0.15], 1.15, 1.24, 14];
                 if (missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true]) then {
-                    [_bDrone, _bHostile, _bCat, _altM, _dispName, _allyTag] call MDU_fnc_updateScannerMarker;
+                    [_bDrone, _bHostile, _bCat, _altM, _dispName, _allyTag, _pingDur] call MDU_fnc_updateScannerMarker;
                 };
             };
 

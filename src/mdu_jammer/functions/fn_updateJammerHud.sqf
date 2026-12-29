@@ -166,8 +166,8 @@ if (_showEsdCard) then {
     private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
 
     if (_showPingOnly) then {
-        // Player switched back to their shotgun (no RD-1 open) -> keep sleek 15s RF Ping readout live!
-        _lastPing params ["_pDrone", "_pExp", "_pAlly", "_pCol", "_pName", "_pRole"];
+        // Player switched back to their shotgun (no RD-1 open) -> keep sleek RF Ping readout live for configured duration!
+        _lastPing params ["_pDrone", "_pExp", "_pAlly", "_pCol", "_pName", "_pRole", "", ["_pDur", 60]];
         private _rem = ceil ((_pExp - diag_tickTime) max 0);
         private _pDist = ((round (((player distance _pDrone) / 5))) * 5) max 5;
         private _pAlt = round (((getPosATL _pDrone) select 2) max 0);
@@ -182,7 +182,7 @@ if (_showEsdCard) then {
         _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | BRG %3 (%4)", _pDist, _pAlt, _pCard, _pBrg];
         _eTxtSub ctrlSetTextColor [0.86, 0.98, 0.92, 0.96];
 
-        private _fracP = ((_rem / 15.0) max 0.01) min 1;
+        private _fracP = ((_rem / (_pDur max 5)) max 0.01) min 1;
         _eFill ctrlSetPosition [_x0, _slot2Y + ((_esdHpx - 4) * _pxH), (_maxBarW * _fracP) max (1 * _pxW), 4 * _pxH];
         _eFill ctrlSetBackgroundColor _pCol;
         _eFill ctrlCommit 0;

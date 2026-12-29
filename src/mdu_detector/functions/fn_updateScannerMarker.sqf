@@ -19,7 +19,8 @@ params [
     ["_cat", "AIR_UAV", [""]],
     ["_altM", 0, [0]],
     ["_dispName", "", [""]],
-    ["_allyTag", "", [""]]
+    ["_allyTag", "", [""]],
+    ["_ttl", 15, [0]]
 ];
 
 if (!hasInterface || {isNull _drone} || {!alive _drone}) exitWith {};
@@ -79,8 +80,11 @@ private _lbl = if (_cat in ["UGV", "STATIC"]) then {
 };
 _mrk setMarkerTextLocal _lbl;
 
-// Refresh expiry (15s silent TTL)
-mdu_det_scnMarkers set [_mrk, [_drone, diag_tickTime + 15]];
+// Refresh expiry (never shorten an active longer RF Ping TTL during passive scan ticks!)
+private _newExp = diag_tickTime + (_ttl max 5);
+private _prev = mdu_det_scnMarkers getOrDefault [_mrk, [objNull, 0]];
+private _keepExp = _newExp max (_prev select 1);
+mdu_det_scnMarkers set [_mrk, [_drone, _keepExp]];
 
 // Start lightweight auto-cleanup PFH only while at least 1 scanner marker exists
 if !(missionNamespace getVariable ["mdu_det_scnPruneActive", false]) then {

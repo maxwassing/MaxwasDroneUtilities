@@ -111,7 +111,7 @@ private _contacts = [player, _effRange, false] call MDU_fnc_scanDrones;
 if (_contacts isEqualTo []) exitWith {
     missionNamespace setVariable ["#EM_Values", []];
     if !(missionNamespace getVariable ["mdu_jam_esdFireDown", false]) then {
-        missionNamespace setVariable ["mdu_esd_aimInfo", ["Geen RF drones in bereik", 0, false]];
+        missionNamespace setVariable ["mdu_esd_aimInfo", ["No RF drones in range", 0, false]];
     };
 };
 

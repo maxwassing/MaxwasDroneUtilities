@@ -44,12 +44,12 @@ private _col = switch (_next) do {
 };
 
 private _drainInfo = if (_role == "SCANNER") then {
-    if (_next == 2) then {"Actieve booster (accu verbruik)"} else {"Passieve scan (geen accu verbruik)"}
+    if (_next == 2) then {"Active amplifier (uses battery)"} else {"Passive scan (0% battery drain)"}
 } else {
-    format ["Accuverbruik: %1x", _dMult]
+    format ["Battery drain: %1x", _dMult]
 };
 
 hintSilent parseText format [
-    "<t color='%1' size='1.08'>EW GUN BEREIK: %2 (%3m)</t><br/><t size='0.9' color='#CCCCCC'>%4</t>",
+    "<t color='%1' size='1.08'>EW GUN RANGE: %2 (%3m)</t><br/><t size='0.9' color='#CCCCCC'>%4</t>",
     _col, _lbl, _effRange, _drainInfo
 ];

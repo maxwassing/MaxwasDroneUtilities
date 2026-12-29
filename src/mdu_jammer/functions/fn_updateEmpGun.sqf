@@ -27,7 +27,7 @@ if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith
 if (mdu_jam_esdCharge <= 0.1) exitWith {
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
-    missionNamespace setVariable ["mdu_esd_aimInfo", ["ACCU LEEG (0%) — DRUK OP R!", 0, false]];
+    missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
     if ((diag_tickTime - mdu_jam_lastEmptyBuzz) >= 0.95) then {
         mdu_jam_lastEmptyBuzz = diag_tickTime;
         playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.15], 1.6, 1.05, 18];

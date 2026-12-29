@@ -38,12 +38,12 @@ private _chosen = switch (toUpper _target) do {
 if (_chosen == "") exitWith {};
 
 private _curCharge = if (_chosen == "GUN") then {_gunCharge} else {_bagCharge};
-private _devName = if (_chosen == "GUN") then {"Spectrum Gun"} else {"Jammer-rugzak"};
+private _devName = if (_chosen == "GUN") then {"EW Spectrum Gun"} else {"Jammer Backpack"};
 
 if (_curCharge >= _threshold) exitWith {
     playSound "MDU_UI_Click";
     hintSilent parseText format [
-        "<t color='#55EE99'>%1 accu is nog %2%%</t><br/><t size='0.9' color='#CCCCCC'>Herladen kan pas onder %3%% (geen accu verspild).</t>",
+        "<t color='#55EE99'>%1 battery is still at %2%%</t><br/><t size='0.9' color='#CCCCCC'>Reloading is allowed below %3%% (no battery wasted).</t>",
         _devName, round _curCharge, round _threshold
     ];
 };
@@ -51,7 +51,7 @@ if (_curCharge >= _threshold) exitWith {
 private _bat = [player] call MDU_fnc_getBatteryItem;
 if (_bat == "") exitWith {
     playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.25], 1.5, 1.0, 16];
-    hintSilent parseText "<t color='#EE4433' size='1.05'>GEEN RESERVE-ACCU!</t><br/>Pak een ACE_UAVBattery of MDU EW Power Cell.";
+    hintSilent parseText "<t color='#EE4433' size='1.05'>NO SPARE BATTERY!</t><br/>Carry an ACE_UAVBattery or MDU EW Power Cell.";
 };
 
 // Consume 1 battery item
@@ -64,11 +64,11 @@ if (_bat in (items player)) then {
 if (_chosen == "GUN") then {
     mdu_jam_esdCharge = 100;
     playSound3D ["mdu_jammer\sounds\mdu_jammer_on.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.20], 1.1, 1.15, 12];
-    hintSilent parseText "<t color='#55DDFF' size='1.05'>SPECTRUM GUN HERLADEN (100%)</t>";
+    hintSilent parseText "<t color='#55DDFF' size='1.05'>EW SPECTRUM GUN RELOADED (100%)</t>";
 } else {
     if (!isNull _bagObj) then {
         _bagObj setVariable ["mdu_jammerCharge", 100, true];
     };
     playSound3D ["mdu_jammer\sounds\mdu_jammer_on.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.35], 1.1, 1.0, 12];
-    hintSilent parseText "<t color='#55EE99' size='1.05'>JAMMER-RUGZAK HERLADEN (100%)</t>";
+    hintSilent parseText "<t color='#55EE99' size='1.05'>JAMMER BACKPACK RELOADED (100%)</t>";
 };

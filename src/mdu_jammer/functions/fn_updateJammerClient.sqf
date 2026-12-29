@@ -63,7 +63,7 @@ if (_charge <= 0) exitWith {
     mdu_jam_active = false;
     player setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
     playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.35], 1.8, 1.0, 20];
-    hintSilent parseText "<t color='#EE4433' size='1.1'>JAMMER-RUGZAK ACCU LEEG (0%)!</t><br/>Herlaad met RCtrl+R of ACE Self-Interact";
+    hintSilent parseText "<t color='#EE4433' size='1.1'>JAMMER BACKPACK BATTERY EMPTY (0%)!</t><br/>Reload with RCtrl+R or ACE Self-Interact.";
 };
 
 // Subtle 3D industrial RF transformer hum every 3.4s (heard by close teammates)

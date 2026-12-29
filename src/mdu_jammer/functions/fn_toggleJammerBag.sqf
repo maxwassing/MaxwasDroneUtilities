@@ -16,7 +16,7 @@ private _charge = if (!isNull _bagObj) then {_bagObj getVariable ["mdu_jammerCha
 
 if (!mdu_jam_active && {_charge <= 0.1}) exitWith {
     playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.35], 1.6, 1.0, 18];
-    hintSilent parseText "<t color='#EE4433' size='1.1'>JAMMER-RUGZAK ACCU LEEG (0%)!</t><br/>Herlaad met RCtrl+R of ACE Self-Interact (ACE_UAVBattery / MDU Power Cell).";
+    hintSilent parseText "<t color='#EE4433' size='1.1'>JAMMER BACKPACK BATTERY EMPTY (0%)!</t><br/>Reload with RCtrl+R or ACE Self-Interact (ACE_UAVBattery / MDU Power Cell).";
 };
 
 mdu_jam_active = !mdu_jam_active;

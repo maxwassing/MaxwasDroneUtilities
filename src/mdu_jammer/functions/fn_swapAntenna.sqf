@@ -32,7 +32,7 @@ private _carried = [];
 
 if (_carried isEqualTo []) exitWith {
     playSound "MDU_UI_Click";
-    hintSilent parseText "<t color='#FFAA33'>Geen andere MDU-antenne in je inventaris.</t>";
+    hintSilent parseText "<t color='#FFAA33'>No other MDU antenna in your inventory.</t>";
 };
 
 // Pick next antenna in deterministic order (Scanner -> EMP Jammer -> Hijack)
@@ -84,7 +84,7 @@ playSound "MDU_UI_Click";
                 case "HIJACKER": {"#55DDFF"};
                 default          {"#55EE99"};
             };
-            hintSilent parseText format ["<t color='%1' size='1.08'>ANTENNE GEWISSELD</t><br/>%2", _col, _dispName];
+            hintSilent parseText format ["<t color='%1' size='1.08'>ANTENNA SWAPPED</t><br/>%2", _col, _dispName];
         };
     };
 

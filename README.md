@@ -1,55 +1,143 @@
+<div align="center">
+
 # Maxwa's Drone Utilities (`@MaxwasDroneUtilities`)
 
+**Modular Electronic Warfare (EW) & Counter-UAS Mod for Arma 3**
+
+[![Audit & Build CI](https://github.com/maxwassing/MaxwasDroneUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/maxwassing/MaxwasDroneUtilities/actions/workflows/ci.yml)
+![Arma 3](https://img.shields.io/badge/Arma%203-2.06%2B-3b5998?style=flat)
+![CBA_A3](https://img.shields.io/badge/Requires-CBA__A3-2e7d32?style=flat)
+![Footprint](https://img.shields.io/badge/Custom%203D%20Assets-Zero-455a64?style=flat)
 ![AI-Assisted & MP Audited](.github/assets/ai-assisted-badge.svg)
 
-Modular Electronic Warfare (EW) & Counter-UAS utilities mod for **Arma 3**, designed from the ground up for dedicated-server stability, Headless Client (HC) locality safety, zero RPT spam, and conflict-free compatibility with CBA3, ACE3, Contact/Enoch, ArmaFPV (Crocus), Western Sahara (Tura / AP-5 Bustard), KVN Fiber-Optic drones, DUI Squad Radar, and `fenAIS`.
+*Lightweight, asset-free Counter-UAS tools built for Dedicated Servers, Headless Clients, and large-scale clan operations.*
 
-> **Transparency Note:** This mod is developed with AI assistance and explicitly audited against Arma 3 Dedicated Server / Headless Client / JIP **locality rules** (`AL/EG`, strict `CfgRemoteExec` whitelisting without overriding server policy, async `setOwner` handoffs, and automated `arma3server_x64` live verification).
+**[Full Reference Manual (MANUAL.md)](MANUAL.md)** · **[Features](#-key-capabilities)** · **[Modules & fenAIS](#-eden-3den-zeus--fenais-modules)** · **[MP / HC Locality](#-multiplayer-locality--transparency)** · **[Installation](#-installation)**
 
-> **Full Reference Manual:** See **[MANUAL.md](MANUAL.md)** (English) or **[HANDLEIDING.md](HANDLEIDING.md)** (Dutch) for every control, CBA setting, battery duration, crate item, and Eden/Zeus/`fenAIS` workflow.
-
----
-
-## Installation (Players & Arma3Sync)
-
-**Players and servers do NOT need Python.** All 19 synthesized `.wav` audio files, UI layouts, items, and scripts are already packed inside the 6 `.pbo` archives in `addons\`.
-
-1. Load `@MaxwasDroneUtilities` alongside `@CBA_A3` in **Arma3Sync** or the Arma 3 Launcher.
-2. Optional modules (`mdu_jammer.pbo`, `mdu_hijack.pbo`, `mdu_ai.pbo`) can be dropped cleanly if a server only wants the detector (`mdu_core.pbo` + `mdu_detector.pbo`).
+</div>
 
 ---
 
-## Key Features & Modular Architecture (`src/`)
+## Overview
 
-* **`mdu_core`** *(required)* — Shared RF drone/UGV classification, Fiber-Optic immunity, CBA Addon Options, built-in server AI drone battery/fuel keeper (`mdu_core_keepAiFueled`), MP/HC-safe `CfgRemoteExec` helpers, and **100% client-side 3D Drone Acoustic Buzz Enhancer** (0% server CPU, local `say3D` speed-modulated pitch across all mods including JSRS & Fiber-Optic drones).
-* **`mdu_detector`** — Compact rotating MW2-style semicircle drone radar (`ARC` / `360` / `N-UP`), 3-level 3D audio alerts (**Full 100% / Half 50% / Off**, audible to teammates even when HUD is closed), on-demand 16:9 analog PiP live video intercept (`CAM`), and **Static FOB Drone Alarm / Early Warning Siren** (3D C-RAM/Radar klaxon + JIP-safe flashing red warning strobe).
-* **`mdu_jammer`** *(optional)* —
-  * Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun`, leaves vanilla Contact DLC intact) with **3 named MDU antennas** (`MDU Scanner 1200m`, `MDU EMP Jammer 400m`, `MDU Hijack 400m`), scroll-wheel antenna swapping with native hand animation, **10° half-angle directional aim cone** (configurable via CBA), live **`Page Up` / `Page Down`** range & battery scaling (`ECO / STD / BOOST`), and unique 3D sounds per antenna & power level.
-  * **Scanner Antenna upgrades:** live 3D telemetry (altitude AGL, closing/receding speed & heading), point-and-click PiP `CAM` lock up to 1800 m, and clean silent temporary map/minimap dots (zero popup spam, toggleable via CBA).
-  * **RF Jammer Backpacks** (4 antenna-bag camos: `LOW 50m / ~6 min`, `MED 100m / ~3 min`, `HIGH Overdrive 200m / ~1 min`), unified single-corner EW HUD docked directly below the radar, and the **`MDU All-in-One EW Crate`** (`MDU_Box_EW`).
-* **`mdu_hijack`** *(optional)* — MP-safe server-side enemy RF drone & UGV capture (stops enemy AI, swaps crew side, preserves flight, auto-links UAV Terminal for manual flight + map waypoints).
-* **`mdu_ai`** *(optional)* — 7 specialized drone/UGV playstyles (`DROPPER` with real physical onboard pylon bomb release on Western Sahara Tura, `BLITZ`, `STALKER`, `SKIRMISH` armed gun-drone, `INTERCEPTOR` high-altitude 3D-lead anti-drone/anti-air, `SCOUT` target relay, `UGV_HUNTER`), **C-RAM / Anti-Drone Turret AI** (upgrades Praetorian 1C & AA turrets to track `radarTarget=0` Crocus FPVs with safe elevation floor, incoming klaxon & proximity airburst flak), AI UAV Operator, and **Drone Swarm (≥ 1150 m) / Safe Training Spawner**.
-* **`mdu_modules`** — **9 Eden 3DEN & Zeus modules** with **native `fenAIS` integration** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`) and Headless Client locality offloading.
+**Maxwa's Drone Utilities (MDU)** adds realistic, modular Counter-UAS and drone gameplay to Arma 3 **without adding heavy custom 3D models, textures, or physics overhauls**. Every component reuses native Arma 3 / Contact assets and lightweight scripts engineered for zero RPT spam, Dedicated Server performance, and conflict-free compatibility with modern clan modpacks (**CBA3, ACE3, ArmaFPV Crocus, Western Sahara, KVN Fiber-Optic, JSRS 2025, DUI Squad Radar, and `fenAIS`**).
 
 ---
 
-## Building & Automated Verification (Developers)
+## Modular Addon Architecture
 
+Drop optional `.pbo` files cleanly if a community only wants specific subsystems (e.g., Detector-only):
+
+| Addon PBO | Required | Role |
+|---|---|---|
+| `mdu_core.pbo` | **Yes** | RF/UGV/Fiber-Optic classification, CBA Addon Options, AI fuel keeper (`mdu_core_keepAiFueled`), strict `CfgRemoteExec` helpers, and **100% client-side 3D Drone Acoustic Buzz Enhancer** (`say3D`, 0% server CPU). |
+| `mdu_detector.pbo` | **Yes** | **RD-1 Drone Detector** (rotating MW2-style `ARC` / `360` / `N-UP` radar HUD, 3-level 3D teammate-audible beeps, on-demand 16:9 analog PiP `CAM` intercept) + **Static FOB Drone Alarm / Siren**. |
+| `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun`) with 3 named antennas (`Scanner 1200m`, `EMP Jammer 400m`, `Hijack 400m`), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`), docked single-corner EW HUD, and **`MDU All-in-One EW Crate`**. |
+| `mdu_hijack.pbo` | Optional | MP/HC-safe enemy RF drone & UGV capture — kills enemy AI, swaps crew side, preserves flight momentum, and auto-links your UAV Terminal for manual flight & map waypoints. |
+| `mdu_ai.pbo` | Optional | **7 Drone AI playstyles** (`DROPPER` with physical onboard pylon bomb release on Western Sahara Tura, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `UGV_HUNTER`), **C-RAM / Anti-Drone Turret AI**, AI UAV Operator, and **Swarm / Safe Training Spawner**. |
+| `mdu_modules.pbo` | Optional | **9 Eden 3DEN & Zeus Modules** with native **`fenAIS`** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`) integration. |
+
+---
+
+## Key Capabilities
+
+### 1. Detection & Early Warning
+* **RD-1 Drone Detector (`MDU_DroneDetector`):** Rotating MW2-style semicircle radar (plus `360°` & `N-UP` modes), 3 range rings, **Full / Half / Off** heavy industrial 3D proximity beeps heard by nearby teammates even with HUD closed, and on-demand live PiP camera feed (`CAM`).
+* **Client-Side 3D Acoustic Drone Buzz Enhancer:** Runs 100% locally via `say3D` (0% server CPU, zero network traffic). Adds speed-modulated brushless FPV/UAV rotor whine across all mods (including **JSRS 2025** and **RF-immune Fiber-Optic drones**), making listening a true tactical counter. Configurable via CBA (`Off / Subtle / Standard / Loud` + audible range).
+* **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (audible across 350 m) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
+
+### 2. Electronic Warfare (`MDU EW Spectrum Gun` & Jammer Backpacks)
+* **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched. Swap carried antennas via scroll wheel with Arma's native hand animation (`GestureChangeAntenna`), scale range & power live via `Page Up` / `Page Down` (`ECO` / `STD` / `BOOST`), and reload with `R` (`< 50%` charge) using `ACE_UAVBattery` or `MDU_Battery`.
+  * **Scanner Antenna (`600 / 1200 / 1800 m`):** Live 3D telemetry (altitude AGL, closing/receding speed & heading), silent temporary 12 s side-local map/minimap dots (no popup spam), and hold-LMB live PiP `CAM` lock.
+  * **EMP Jammer Antenna (`200 / 400 / 600 m`):** 10° half-angle directional EMP cone (CBA adjustable) with `FALL` (disarmed dead drop) or `BOOM` (mid-air overload) modes.
+  * **Hijack Antenna (`200 / 400 / 600 m`):** Captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
+* **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`):** Unified EW battery & status strips dock cleanly beneath the radar in one screen corner.
+
+### 3. Counter-UAS Turrets & Smart Drone AI
+* **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs up to `900 m` (50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo, sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
+* **7 Autonomous Drone AI Styles:**
+  * `DROPPER` — Physically activates & expends real onboard pylon bombs on Western Sahara **Tura** (`Bomb_40mm_HE_lxWS`, `4 → 0` → switches to `SCOUT`; falls back to scripted grenades on unarmed quadcopters).
+  * `BLITZ` / `STALKER` — Direct kamikaze intercept or low-altitude harassing feint attacks (Crocus FPV).
+  * `SKIRMISH` — Armed gun-drone standoff bursts (armed AP-5 Bustard, MQ-12 Falcon).
+  * `INTERCEPTOR` — High-altitude (`85–130 m`) 3D-lead anti-drone & anti-helicopter hunter.
+  * `SCOUT` — High-altitude spotter relaying enemy coordinates to nearby AI drones & UAV Operators across Server/HC.
+  * `UGV_HUNTER` — Ground patrol, flanking, and turret engagement for armed/unarmed UGVs.
+
+---
+
+## Quick Controls Reference
+
+*(All keybinds are customizable via **CBA Controls → Maxwa's Drone Utilities**. Right Ctrl protection prevents conflicts with Left Ctrl stance adjust.)*
+
+| Keybind | Action |
+|---|---|
+| `Right Ctrl + D` | Open / Close RD-1 Radar HUD |
+| `Right Ctrl + I` | Interactive Mouse Cursor on HUD |
+| `Right Ctrl + B` | Cycle Detector 3D Audio (`FULL 100%` / `HALF 50%` / `OFF`) |
+| `Right Ctrl + A` / `S` / `C` | Detector Power / Range Ring / PiP Live Camera (`CAM`) |
+| `Right Ctrl + J` / `U` / `R` | Jammer Backpack Power / Power Mode (`LOW/MED/HIGH`) / Reload (`< 50%`) |
+| `LMB` *(holding EW Gun)* | Scanner: Lock PiP `CAM` · EMP: Jam Drone · Hijack: Capture Drone |
+| `Page Up` / `Page Down` *(EW Gun)* | Scale EW Gun Range & Drain (`ECO` / `STD` / `BOOST`) |
+| `R` *(holding EW Gun)* | Reload EW Gun Battery (`< 50%`) |
+| Scroll Wheel *(holding EW Gun)* | Swap MDU Antenna · Toggle `FALL / BOOM` Jam Effect |
+
+> See **[MANUAL.md](MANUAL.md)** for the full CBA Addon Options reference, exact battery drain table, crate classnames, and mission-making guide.
+
+---
+
+## Eden 3DEN, Zeus & `fenAIS` Modules
+
+All **9 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Utilities** and in **Zeus**:
+
+| Module | Purpose | `fenAIS` Native |
+|---|---|---|
+| `MDU: Give EW / Detector Gear` | Supply units, vehicles, or crates with RD-1, EW Gun, antennas & Jammer Backpack | — |
+| `MDU: Set Fiber-Optic (RF Immune)` | Make synced drones immune to RF radar, jamming, and hijacking | `fenAIS_moduleGroup` |
+| `MDU: Configure Custom RF Drone` | Register any custom vehicle as an MDU RF drone with custom category/frequency | `fenAIS_moduleGroup` |
+| `MDU: Vehicle / Static RF Jammer` | Turn any vehicle, tower, or position into an active RF jamming bubble | `fenAIS_moduleGroup` |
+| `MDU: Static Drone Alarm / Siren` | Turn any loudspeaker, antenna tower, or vehicle into a FOB early warning alarm | `fenAIS_moduleGroup` |
+| `MDU: Assign Drone AI` | Assign any of the 7 AI playstyles (`DROPPER`, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `UGV_HUNTER`) | `fenAIS_moduleGroup` |
+| `MDU: AI UAV Operator` | Turn AI soldiers into cover-hugging drone operators who launch waves until killed | `fenAIS_moduleGroup` |
+| `MDU: C-RAM / Anti-Drone Turret AI` | Upgrade Praetorian 1C or any AA turret/vehicle with micro-UAV tracking & airburst flak | `fenAIS_moduleGroup` |
+| `MDU: Drone Swarm / Training Spawner` | Launch inbound combat swarms (`≥ 1150 m` outside radar) or safe auto-respawning training drones | `fenAIS_moduleCreateLocation` |
+
+---
+
+## Multiplayer Locality & Transparency
+
+> **AI-Assisted Development:** This project is built with AI assistance and explicitly audited and tested against real Arma 3 Dedicated Server & Headless Client constraints.
+
+* **Strict `CfgRemoteExec` Whitelisting:** Every `remoteExecCall` targets an explicitly registered `MDU_fnc_*` function in `CfgRemoteExec` without overriding global server `mode` or `jip` policies (safe on strict `mode = 1` clan servers). Zero raw engine commands are ever remote-executed.
+* **Headless Client (`HC`) Offloading:** Drone AI (`MDU_fnc_startDroneAI`), UAV Operators (`MDU_fnc_startUAVOperator`), and C-RAM Turret AI (`MDU_fnc_startCramAI`) execute strictly on the machine where the unit is **local** — offloading AI CPU automatically onto Headless Clients and cleanly handing off loops on Zeus/HC ownership transfers.
+* **Async Ownership Safety:** Server-side hijacking awaits async `setOwner 2` completion (`CBA_fnc_waitUntilAndExecute`) before running `AL` restoration commands, and jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
+* **Zero Multi-Client Sound Stacking:** Client-side drone buzz uses strictly local `say3D` (`EL`); server-side FOB alarms play `playSound3D` (`EG`) once from the server; client flashing lights and scanner map dots run locally (`createVehicleLocal` / `createMarkerLocal`) and are 100% JIP-safe.
+* **Automated Live Server Verification:** Tested with a 7-stage static/locality CI audit (`tests/audit_mod.py`) and a real headless `arma3server_x64.exe` 13-test VR smoke suite (`tests/smoke_test_server.py`) checking 0 MDU RPT warnings and 0 SQF errors.
+
+---
+
+## Installation
+
+### Players & Clan Servers (Arma3Sync / Arma 3 Launcher)
+**No Python or external tools are required.** All 19 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 6 `.pbo` archives.
+
+1. Download or build `@MaxwasDroneUtilities` containing `addons/*.pbo` and `mod.cpp`.
+2. Load `@MaxwasDroneUtilities` together with `@CBA_A3` (both server & clients).
+
+### Building & Verifying from Source (Developers)
 ```powershell
-# Synthesize all 19 .wav sounds, audit configs/SQF, and pack all 6 .pbo archives
+# Synthesize all 19 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
 python build.py
 
-# 7-stage static SQF, CfgFunctions, XML-safety, audio, fenAIS escaping, PBO SHA-256 & MP/HC Locality/CfgRemoteExec audit (also runs in GitHub Actions CI)
+# 7-stage static SQF, CfgFunctions, XML-safety, WAV, fenAIS, PBO SHA-256 & MP/HC Locality audit
 python tests/audit_mod.py
 
-# Real headless Arma 3 Dedicated Server VR smoke test (13 live in-engine assertions including Praetorian C-RAM & Static Alarm + 0 RPT warnings check)
+# Real headless Arma 3 Dedicated Server 13-test VR smoke test (requires local Arma 3 + CBA_A3)
 python tests/smoke_test_server.py
 ```
-*(Close Arma 3 before running `build.py` so `.pbo` files in `addons\` are not file-locked.)*
 
 ---
 
-## Roadmap / Future Ideas
+## Roadmap
 
-* **Mobile Counter-UAS Radar / EMP Vehicle:** Armored vehicle or truck equipped with a rotating radar dish capable of passive drone detection and firing a high-power directional or 360° **EMP blast** (with cooldown and 3D shockwave audio) to clear incoming drone swarms.
-* **Impact-Detonation Jamming Mode (Clan Realism Option):** Optional 3rd jam effect alongside `FALL` (safe dead drop) and `BOOM` (mid-air overload) where jammed FPV kamikaze drones fall uncontrolled and detonate realistically upon hard ground impact (or occasionally remain UXO).
+* **Mobile Counter-UAS Radar / EMP Vehicle:** Dedicated vehicle/radar system capable of passive wide-area drone tracking and firing a directional or 360° **EMP shockwave blast** (with cooldown and 3D audio) against incoming swarms.
+* **Impact-Detonation Jamming Mode:** Optional 3rd jam effect alongside `FALL` (disarmed dead drop) and `BOOM` (mid-air overload), where jammed FPV kamikaze drones fall uncontrolled and detonate realistically on hard ground impact (or occasionally remain UXO).

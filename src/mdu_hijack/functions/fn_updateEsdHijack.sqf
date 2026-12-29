@@ -27,7 +27,7 @@ private _esdBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
 if (_esdBat <= 0.1) exitWith {
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
-    missionNamespace setVariable ["mdu_esd_aimInfo", ["ACCU LEEG (0%) — DRUK OP R!", 0, false]];
+    missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
     private _lastB = missionNamespace getVariable ["mdu_jam_lastEmptyBuzz", 0];
     if ((diag_tickTime - _lastB) >= 0.95) then {
         mdu_jam_lastEmptyBuzz = diag_tickTime;

@@ -436,9 +436,11 @@ mdu_smoke_started = true;
     }];
     _flakProj setVelocity [0, 510, 0];
     sleep 0.25;
-    private _pelletOk = ({_x in ["MDU_B_CUAS_Pellet_762", "MDU_B_CUAS_Pellet_Tracer_762"]} count mdu_smoke_pellets) == 6;
+    private _pelletOk = ({_x == "MDU_B_CUAS_Pellet_762"} count mdu_smoke_pellets) == 6;
     private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["B_65x39_Caseless", "MDU_Ammo_65x39_CUAS_Shot"])};
-    private _flakOk = ({_x in ["MDU_B_CUAS_Pellet_12GA", "MDU_B_CUAS_Pellet_Tracer_12GA"]} count mdu_smoke_flakSubs) == 14;
+    private _flakOk = ({_x == "MDU_B_CUAS_Pellet_12GA"} count mdu_smoke_flakSubs) == 14;
+    private _mzfProxyOk = (getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "modelSpecial")) == "";
+    private _redTrOk = ((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0;
 
     // Live 3D optical guidance & 5.5m proximity airburst flak against airborne UAV (even Fiber-Optic!)
     private _cuasTgt = createVehicle ["O_UAV_01_F", [6800, 6940, 65], [], 0, "FLY"];
@@ -455,7 +457,7 @@ mdu_smoke_started = true;
     private _tCuasEnd = diag_tickTime + 5.0;
     waitUntil {sleep 0.1; !alive _cuasTgt || {diag_tickTime > _tCuasEnd}};
     private _cuasKillOk = !alive _cuasTgt;
-    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _flakOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 flak14=%4 cuasKill=%5", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, count mdu_smoke_flakSubs, _cuasKillOk]] call _assert;
+    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _flakOk && _mzfProxyOk && _redTrOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 flak14=%4 mzfClean=%5 redTr=%6 cuasKill=%7", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, count mdu_smoke_flakSubs, _mzfProxyOk, _redTrOk, _cuasKillOk]] call _assert;
     {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj]);
 
     // -------------------------------------------------------------------------

@@ -87,8 +87,8 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
   * Lightweight canisters (`mass = 28`) guide in 3D with proportional velocity-lead homing and detonate via **5.5 m proximity airburst flak** (deadly to drones without destroying buildings or armored vehicles).
 * **Pure-Config Anti-Drone Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):**
   * Integrated natively into Vanilla, GM, WS & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39`, `HunterShotgun_01_12GA`, `gm_magazineWell_12ga_7rnd`, `AA40_12Gauge` + `CBA_*` equivalents) so they work across Vanilla, GM, WS, CUP, NiArms, JCA & NAF weapons.
-  * **Rifle Green Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** 6 high-drag tungsten micro-pellets (~2 green tracer pellets per shot to visually lead drones, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
-  * **12-Gauge C-UAS Tungsten Tracer Buckshot & Airburst Flak Slugs (2Rnd Kozlice, 7Rnd GM HK 512, 20Rnd WS AA-40):** Tight `1.15°` full-choke 12-pellet tungsten tracer buckshot (lethal vs FPVs up to ~95 m) and **Timed Airburst Flak Slugs** (yellow tracer slug bursts mid-air at ~60 m into 14 tungsten flak pellets for `60–130 m`!).
+  * **Rifle Full Red-Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** 6 bright red-tracer tungsten micro-pellets per shot (clearly visible against daylight sky, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
+  * **12-Gauge C-UAS Tungsten Red-Tracer Buckshot & Airburst Flak Slugs (2Rnd Kozlice, 7Rnd GM MZF512, 20Rnd WS AA-40):** Tight `1.15°` full-choke 12-pellet full red-tracer tungsten buckshot (lethal vs FPVs up to ~95 m) and **Timed Airburst Flak Slugs** (bright red tracer slug bursts mid-air at ~60 m into 14 red-tracer tungsten flak pellets for `60–130 m`!).
 
 ---
 

@@ -22,8 +22,6 @@ SRC = ROOT / "src"
 EXPECTED_ADDONS = ["mdu_core", "mdu_detector", "mdu_jammer", "mdu_hijack", "mdu_ai", "mdu_modules"]
 EXPECTED_SOUNDS = [
     "mdu_ai/sounds/mdu_grenade_drop.wav",
-    "mdu_core/sounds/mdu_drone_buzz_fpv.wav",
-    "mdu_core/sounds/mdu_drone_buzz_uav.wav",
     "mdu_detector/sounds/mdu_alarm_cram.wav",
     "mdu_detector/sounds/mdu_alarm_radar.wav",
     "mdu_detector/sounds/mdu_alert_new.wav",
@@ -374,13 +372,6 @@ def check_mp_locality_and_remote_exec() -> None:
     scout_txt = (SRC / "mdu_ai" / "functions" / "fn_aiScout.sqf").read_text(encoding="utf-8")
     if 'setVariable ["mdu_ai_relayedTarget"' in scout_txt and ", true]" not in scout_txt:
         fail("fn_aiScout.sqf mdu_ai_relayedTarget must be globally synced (true) for multi-HC servers!")
-
-    # 6) Verify client-side ambient drone buzz NEVER calls global playSound3D (must use local say3D!)
-    buzz_txt = (SRC / "mdu_core" / "functions" / "fn_initDroneAudioClient.sqf").read_text(encoding="utf-8")
-    if "playSound3D" in strip_sqf_comments_and_strings(buzz_txt):
-        fail("fn_initDroneAudioClient.sqf uses global playSound3D in a per-client loop (would stack across 30 players — must use local say3D)!")
-    if "say3D" not in buzz_txt:
-        fail("fn_initDroneAudioClient.sqf missing local say3D!")
 
     ok(f"Verified {remote_calls} remoteExecCall sites against {len(whitelisted)} CfgRemoteExec entries + {len(must_guard_local)} HC/MP locality guards")
 

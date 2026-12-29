@@ -120,8 +120,6 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | CBA Variable | Default | Description |
 |---|---|---|
 | `mdu_core_keepAiFueled` | `true` | Keeps non-jammed, non-player-controlled AI UAVs fueled (~prevents 14 min Crocus battery drops) |
-| `mdu_core_droneAudioLevel` | `2` (`Standard`) | Client-side 3D drone buzz enhancer (`0=Off`, `1=Subtle`, `2=Standard`, `3=Loud`) — 0% server CPU, local `say3D`, works across JSRS & Fiber-Optic drones |
-| `mdu_core_droneAudioRange` | `220` m | Maximum audible radius (`80–360 m`) for speed-modulated 3D FPV/UAV buzz |
 | `mdu_core_detectUGV` | `true` | Detect ground UGVs (Stomper, ED-1D/E) and naval USVs |
 | `mdu_core_detectStaticTurrets` | `false` | Detect autonomous static turrets / SAMs |
 | `mdu_core_detectGroundDrones` | `false` | Detect powered-off parked drones |

@@ -94,7 +94,7 @@ mdu_smoke_started = true;
     private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
         !(isClass (configFile >> "CfgVehicles" >> _x))
     }) < 0;
-    private _sndsOk = (["MDU_Drone_Buzz_FPV_Med","MDU_Drone_Buzz_UAV_Med","MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
+    private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
         !(isClass (configFile >> "CfgSounds" >> _x))
     }) < 0;
     private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {

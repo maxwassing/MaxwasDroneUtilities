@@ -30,7 +30,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 
 | Addon PBO | Required | Role |
 |---|---|---|
-| `mdu_core.pbo` | **Yes** | RF/UGV/Fiber-Optic classification, CBA Addon Options, AI fuel keeper (`mdu_core_keepAiFueled`), strict `CfgRemoteExec` helpers, and **100% client-side 3D Drone Acoustic Buzz Enhancer** (`say3D`, 0% server CPU). |
+| `mdu_core.pbo` | **Yes** | RF/UGV/Fiber-Optic classification, CBA Addon Options, AI fuel keeper (`mdu_core_keepAiFueled`), and strict `CfgRemoteExec` helpers. |
 | `mdu_detector.pbo` | **Yes** | **RD-1 Drone Detector** (rotating MW2-style `ARC` / `360` / `N-UP` radar HUD, 3-level 3D teammate-audible beeps, on-demand 16:9 analog PiP `CAM` intercept) + **Static FOB Drone Alarm / Siren**. |
 | `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun`) with 3 named antennas (`Scanner 1200m`, `EMP Jammer 400m`, `Hijack 400m`), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`), docked single-corner EW HUD, and **`MDU All-in-One EW Crate`**. |
 | `mdu_hijack.pbo` | Optional | MP/HC-safe enemy RF drone & UGV capture — kills enemy AI, swaps crew side, preserves flight momentum, and auto-links your UAV Terminal for manual flight & map waypoints. |
@@ -43,7 +43,6 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 
 ### 1. Detection & Early Warning
 * **RD-1 Drone Detector (`MDU_DroneDetector`):** Rotating MW2-style semicircle radar (plus `360°` & `N-UP` modes), 3 range rings, **Full / Half / Off** heavy industrial 3D proximity beeps heard by nearby teammates even with HUD closed, and on-demand live PiP camera feed (`CAM`).
-* **Client-Side 3D Acoustic Drone Buzz Enhancer:** Runs 100% locally via `say3D` (0% server CPU, zero network traffic). Adds speed-modulated brushless FPV/UAV rotor whine across all mods (including **JSRS 2025** and **RF-immune Fiber-Optic drones**), making listening a true tactical counter. Configurable via CBA (`Off / Subtle / Standard / Loud` + audible range).
 * **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (realistic **850 m** audible carry with natural rolloff) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
 
 ### 2. Electronic Warfare (`MDU EW Spectrum Gun` & Jammer Backpacks)

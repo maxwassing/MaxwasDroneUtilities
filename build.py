@@ -177,69 +177,6 @@ def heavy_backup_beep(
 
 def generate_sounds() -> None:
     # =========================================================================
-    # MDU CORE CLIENT-SIDE 3D DRONE ACOUSTIC BUZZ ENHANCER (FPV & Multi-Rotor)
-    # =========================================================================
-    core_dir = SRC_DIR / "mdu_core" / "sounds"
-    core_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1) High-pitched brushless FPV racing/kamikaze drone whine (~1.15s smooth loopable envelope)
-    fpv_dur = 1.15
-    fpv_n = int(round(fpv_dur * SAMPLE_RATE))
-    fpv_samples = []
-    p1 = p2 = p3 = p4 = 0.0
-    for i in range(fpv_n):
-        t = i / SAMPLE_RATE
-        # Smooth Hann-edged window so overlapping 1.0s retriggers never click
-        fade = 1.0
-        if t < 0.08:
-            fade = 0.5 * (1.0 - math.cos(math.pi * t / 0.08))
-        elif t > fpv_dur - 0.08:
-            fade = 0.5 * (1.0 - math.cos(math.pi * (fpv_dur - t) / 0.08))
-        # Subtle turbulent prop-wash FM flutter across 4 slightly detuned brushless motors
-        wobble = 1.0 + 0.018 * math.sin(2.0 * math.pi * 6.5 * t) + 0.011 * math.sin(2.0 * math.pi * 17.3 * t)
-        p1 += 2.0 * math.pi * (312.0 * wobble) / SAMPLE_RATE
-        p2 += 2.0 * math.pi * (327.0 * (2.0 - wobble)) / SAMPLE_RATE
-        p3 += 2.0 * math.pi * (638.0 * wobble) / SAMPLE_RATE
-        p4 += 2.0 * math.pi * (1290.0 * wobble) / SAMPLE_RATE
-        raw = (
-            0.34 * math.sin(p1)
-            + 0.30 * math.sin(p2)
-            + 0.36 * math.sin(p3)
-            + 0.24 * math.sin(2.0 * p3)
-            + 0.18 * math.sin(p4)
-            + 0.12 * math.sin(3.0 * p1)
-        )
-        # Mild brushless harmonic grit
-        fpv_samples.append(math.tanh(raw * 1.45) * 0.78 * fade)
-    write_wav(core_dir / "mdu_drone_buzz_fpv.wav", fpv_samples)
-
-    # 2) Deeper quadcopter / dropper multi-rotor hum (~1.15s smooth crossfaded)
-    uav_dur = 1.15
-    uav_n = int(round(uav_dur * SAMPLE_RATE))
-    uav_samples = []
-    q1 = q2 = q3 = 0.0
-    for i in range(uav_n):
-        t = i / SAMPLE_RATE
-        fade = 1.0
-        if t < 0.08:
-            fade = 0.5 * (1.0 - math.cos(math.pi * t / 0.08))
-        elif t > uav_dur - 0.08:
-            fade = 0.5 * (1.0 - math.cos(math.pi * (uav_dur - t) / 0.08))
-        wob = 1.0 + 0.012 * math.sin(2.0 * math.pi * 4.8 * t)
-        q1 += 2.0 * math.pi * (182.0 * wob) / SAMPLE_RATE
-        q2 += 2.0 * math.pi * (191.0 * (2.0 - wob)) / SAMPLE_RATE
-        q3 += 2.0 * math.pi * (374.0 * wob) / SAMPLE_RATE
-        raw = (
-            0.40 * math.sin(q1)
-            + 0.34 * math.sin(q2)
-            + 0.28 * math.sin(q3)
-            + 0.16 * math.sin(2.0 * q3)
-            + 0.10 * math.sin(3.0 * q1)
-        )
-        uav_samples.append(math.tanh(raw * 1.35) * 0.72 * fade)
-    write_wav(core_dir / "mdu_drone_buzz_uav.wav", uav_samples)
-
-    # =========================================================================
     # MDU DETECTOR SOUNDS (Heavy industrial truck backup-alarm style!)
     # =========================================================================
     det_dir = SRC_DIR / "mdu_detector" / "sounds"

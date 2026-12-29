@@ -21,7 +21,6 @@ mdu_det_rangeIdx        = 1;             // 0 = 250m, 1 = 500m, 2 = 1000m
 mdu_det_ranges          = [250, 500, 1000];
 mdu_det_modeIdx         = 0;             // 0 = ARC (MW2 semicircle HDG-UP), 1 = 360 (HDG-UP), 2 = N-UP
 mdu_det_modes           = ["ARC", "360", "N-UP"];
-mdu_det_hostileOnly     = false;         // FLT toggle: false = ALL RF, true = HOSTILE
 mdu_det_camIndex        = 0;             // Active camera channel index
 mdu_det_camTarget       = objNull;       // Currently intercepted drone object
 mdu_det_camera          = objNull;       // Active PiP camera object
@@ -144,22 +143,11 @@ mdu_det_rctrlDown       = false;
                 [false] call MDU_fnc_updateCamera;
             };
         } else {
-            // Respect server/mission CBA cap on max range and hostile filter
+            // Respect server/mission CBA cap on max range (RD-1 detects ALL raw RF signals; use Scanner Antenna for IFF!)
             private _maxCap = missionNamespace getVariable ["mdu_detector_maxRange", 1000];
             private _selRange = (mdu_det_ranges select mdu_det_rangeIdx) min _maxCap;
-            private _allowHostile = missionNamespace getVariable ["mdu_detector_allowHostileFilter", true];
-            if (!_allowHostile && {mdu_det_hostileOnly}) then {
-                mdu_det_hostileOnly = false;
-            };
 
-            // Scan using maxCap for audio early warning when HUD is closed, or selected range when open
-            private _scanRange = if (mdu_det_hudOpen || {!isNull (uiNamespace getVariable ["MDU_Detector_Dialog", displayNull])}) then {
-                _selRange
-            } else {
-                _selRange
-            };
-
-            mdu_det_lastContacts = [player, _scanRange, mdu_det_hostileOnly] call MDU_fnc_scanDrones;
+            mdu_det_lastContacts = [player, _selRange, false] call MDU_fnc_scanDrones;
 
             // Background 3D audio alerts & proximity beeps (heard by teammates!)
             [] call MDU_fnc_updateAudio;

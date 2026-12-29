@@ -40,8 +40,7 @@ if (_heading < 0) then {_heading = _heading + 360;};
 // ============================================================================
 // 1. HEADER, LED & BUTTON STATES
 // ============================================================================
-private _fltTag = if (mdu_det_hostileOnly) then {"HST"} else {"ALL"};
-_hdrRight ctrlSetText format ["%1m | %2 | %3", round _range, _modeName, _fltTag];
+_hdrRight ctrlSetText format ["%1m | %2 | RF", round _range, _modeName];
 (_ringLbls select 0) ctrlSetText format ["%1m", (round ((_range * 0.33) / 5)) * 5];
 (_ringLbls select 1) ctrlSetText format ["%1m", (round ((_range * 0.66) / 5)) * 5];
 (_ringLbls select 2) ctrlSetText format ["%1m", round _range];
@@ -70,11 +69,6 @@ if (mdu_det_powerOn) then {
 
 // Update interactive button highlights if dialog is open
 if (_isInteractive && {count _btnCtrls > 0}) then {
-    private _bFlt = _btnCtrls getOrDefault ["FLT", controlNull];
-    if (!isNull _bFlt) then {
-        _bFlt ctrlSetText (if (mdu_det_hostileOnly) then {"HST"} else {"ALL"});
-        _bFlt ctrlSetBackgroundColor (if (mdu_det_hostileOnly) then {[0.38, 0.18, 0.06, 0.95]} else {[0.07, 0.14, 0.10, 0.92]});
-    };
     private _bSnd = _btnCtrls getOrDefault ["SND", controlNull];
     if (!isNull _bSnd) then {
         private _aLvlB = missionNamespace getVariable ["mdu_det_audioLevel", if (mdu_det_audioOn) then {2} else {0}];

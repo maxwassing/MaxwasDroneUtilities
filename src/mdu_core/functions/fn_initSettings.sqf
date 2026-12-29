@@ -120,15 +120,6 @@ MDU_fnc_parseClassList = {
 ] call CBA_fnc_addSetting;
 
 [
-    "mdu_detector_allowHostileFilter",
-    "CHECKBOX",
-    ["Allow Hostile-Only Filter", "Allow players to toggle the FLT button between ALL RF signals and HOSTILE-only signals."],
-    _catUI,
-    true,
-    1
-] call CBA_fnc_addSetting;
-
-[
     "mdu_detector_allowCameraIntercept",
     "CHECKBOX",
     ["Allow Live Camera Intercept (PiP)", "Allow players to intercept and view live drone camera feeds via the CAM button (requires Arma PiP enabled)."],

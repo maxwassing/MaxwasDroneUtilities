@@ -13,7 +13,7 @@ All keybinds can be customized via **Esc → Options → Controls → Configure 
 | Keybind | Action |
 |---|---|
 | **`Right Ctrl + D`** | Show / hide compact MW2-style semicircle Radar HUD *(3D beeps continue while closed)* |
-| **`Right Ctrl + S`** | Open / close clickable interactive panel (`RNG`, `MOD`, `FLT`, `SND`, `PWR`, `CAM`) |
+| **`Right Ctrl + S`** | Open / close clickable interactive panel (`RNG`, `MOD`, `SND`, `PWR`, `CAM`) |
 | **`Right Ctrl + B`** | Cycle 3D audio beep level: **`FULL (100%)`** → **`HALF (50%, radio-friendly)`** → **`OFF (0%)`** |
 | **`Right Ctrl + A`** | Toggle live 16:9 analog PiP Camera Intercept (`CAM`) — works standalone without any gun antenna |
 | **`Right Ctrl + Q`** | Previous camera channel (`< CH`), or decrease radar range when `CAM` is closed |
@@ -131,8 +131,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | CBA Variable | Default | Description |
 |---|---|---|
 | `mdu_detector_requireItem` | `true` | Require `MDU_DroneDetector` in inventory |
-| `mdu_detector_maxRange` | `1000` m | Maximum RD-1 radar detection range (`250–2000 m`) |
-| `mdu_detector_allowHostileFilter` | `true` | Allow toggling `FLT` between ALL RF and HOSTILE-only |
+| `mdu_detector_maxRange` | `1000` m | Maximum RD-1 radar detection range (`250–2000 m`, raw RF — use Scanner Antenna for IFF!) |
 | `mdu_detector_allowCameraIntercept` | `true` | Allow on-demand live PiP camera intercept (`CAM`) |
 | `mdu_detector_rightCtrlOnly` | `true` | Ignore `Left Ctrl` so Arma stance adjust is protected |
 | `mdu_detector_hudCorner` | `BOTTOM_RIGHT` | Screen corner for Radar + docked EW strips |

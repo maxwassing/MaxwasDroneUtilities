@@ -1,17 +1,17 @@
 /*
  * Author: Maxwa
  * Realistic Multi-Style FPV / Kamikaze Drone AI:
- *   - "BLITZ"   : fast, aggressive, direct intercept & dive with realistic overshoot recovery
+ *   - "BLITZ"   : aggressive direct intercept, overshoot recovery, and BUILDING BREACH STRIKES
+ *                 (if a target hides inside a building, BLITZ dives straight into the exterior wall/roof
+ *                 near their position and detonates — progressively collapsing buildings with Crocus AT!)
  *   - "STALKER" : menacing rotor-physics orbit, low slow "peek-hovers", sweeping fly-by feints,
- *                 and committed terminal dive when target sprints or timer expires!
+ *                 and 32-58s PATIENT COVER LOITERING outside buildings/forests waiting for exposure!
  *
- * Realistic FPV chasing behaviors:
+ * Shared realistic FPV chasing behaviors:
  *   1) Overshoot & Climb-Out Re-Attack: sharp last-second jukes/cover cause realistic overshoot + wide climb-out
  *      instead of impossible millimeter snap-turns (giving shotgunners a fair shooting window!).
- *   2) 32-58s LOS Memory & Building/Forest Cover Loitering: remembers last known position when target hides inside
- *      a building or dense forest, loiters outside perimeter checking angles, and re-commits immediately if exposed.
- *   3) Dynamic Speed Profile & Realistic 22-32 deg Glide-Slope Dive: calm cruise -> progressive terminal dive acceleration.
- *   4) Swarm Coordination: deconflicted target claims + staggered dive timing so drones don't collide mid-air.
+ *   2) Dynamic Speed Profile & Realistic 22-32 deg Glide-Slope Dive: calm cruise -> progressive terminal dive acceleration.
+ *   3) Swarm Coordination: deconflicted target claims + staggered dive timing + 24m Boids anti-chain-reaction spacing.
  */
 
 params [
@@ -47,7 +47,8 @@ private _overshootUntil = -1;
 private _overshootGoalASL = [];
 private _lastKnownASL = [];
 private _losLostAt = -1;
-private _loiterLimit = 32 + (random 26); // 32-58 seconds loitering around buildings / forest cover!
+private _loiterLimit = 32 + (random 26); // STALKER: 32-58 seconds loitering around buildings / forest cover!
+private _breachDelay = 2.5 + (random 2.0); // BLITZ: 2.5-4.5s check before slamming straight into the building wall!
 private _staggerUntil = -1;
 
 // Choose realistic warhead based on drone classname
@@ -166,31 +167,71 @@ while {!(call _isStopped)} do {
                 sleep 0.10;
             } else {
                 // ============================================================
-                // 2. 32-58s LOS MEMORY & BUILDING / FOREST COVER LOITERING
+                // 2. TARGET OUT OF LOS (BUILDING / COVER):
+                //    - STALKER: patient 32-58s menacing perimeter loiter waiting for exposure
+                //    - BLITZ:   impatient BUILDING BREACH — after 2.5-4.5s slams straight into
+                //               the wall/roof at lastKnownASL and detonates to blast/collapse cover!
                 // ============================================================
                 if (!_hasLos && {_losLostAt > 0} && {!(_lastKnownASL isEqualTo [])}) then {
-                    _drone setVariable ["mdu_fpv_committing", false, false];
-                    if ((_now - _losLostAt) >= _loiterLimit) then {
-                        // Target stayed hidden in building/woods for full 32-58s -> look for another exposed target!
-                        _target = objNull;
-                        _losLostAt = -1;
-                        _lastKnownASL = [];
-                        sleep 0.15;
+                    if (!_isStalker) then {
+                        // BLITZ: aggressive building / cover breach!
+                        if ((_now - _losLostAt) < _breachDelay) then {
+                            // Brief 2.5-4.5s angling climb to verify target stayed inside
+                            _drone setVariable ["mdu_fpv_committing", false, false];
+                            private _angPos = _lastKnownASL vectorAdd [(sin _orbitAng) * 28, (cos _orbitAng) * 28, 16];
+                            [_drone, _angPos, 18, 0.16, true] call MDU_fnc_aiSteerTo;
+                            sleep 0.10;
+                        } else {
+                            // Find the exact wall/window/roof impact surface between drone and hiding target
+                            private _wallHits = lineIntersectsSurfaces [_dASL, _lastKnownASL, _drone, _target, true, 1, "GEOM", "VIEW"];
+                            private _impactASL = if !(_wallHits isEqualTo []) then {
+                                (_wallHits select 0) select 0
+                            } else {
+                                _lastKnownASL
+                            };
+                            private _impDist = _dASL distance _impactASL;
+                            _drone setVariable ["mdu_fpv_committing", true, false];
+
+                            if (_impDist <= 4.2) then {
+                                if !(_drone getVariable ["mdu_trainingSafe", false]) then {
+                                    [_drone, _warhead] call _detonate;
+                                } else {
+                                    // Safe training drone pulls up instead of breaching
+                                    _drone setVariable ["mdu_fpv_committing", false, false];
+                                    _losLostAt = -1;
+                                    _target = objNull;
+                                };
+                                sleep 0.20;
+                            } else {
+                                // Dive straight into the wall/roof (disable obstacle hop inside 22m so it actually strikes the wall!)
+                                private _bAvoid = (_impDist > 22);
+                                [_drone, _impactASL, (_maxAttackSpeed min 34), if (_impDist < 18) then {0.42} else {0.30}, _bAvoid] call MDU_fnc_aiSteerTo;
+                                sleep (if (_impDist < 18) then {0.03} else {0.05});
+                            };
+                        };
                     } else {
-                        // Menacingly circle & probe outside the building/forest edge at 11-17m AGL (9-13 m/s)
-                        _orbitAng = (_orbitAng + 1.55 * _orbitDir) mod 360;
-                        private _loitRad = 20 + (6 * sin (_now * 32));
-                        private _loitPos = [
-                            (_lastKnownASL select 0) + (sin _orbitAng) * _loitRad,
-                            (_lastKnownASL select 1) + (cos _orbitAng) * _loitRad,
-                            0
-                        ];
-                        private _lgASL = (getTerrainHeightASL _loitPos) max (_lastKnownASL select 2);
-                        private _loitAlt = _lgASL + 11 + (5 * (0.5 + 0.5 * cos (_now * 24)));
-                        [_drone, [_loitPos select 0, _loitPos select 1, _loitAlt], 11, 0.14, true] call MDU_fnc_aiSteerTo;
-                        // Occasionally reverse orbit to check the other side of the house/treeline
-                        if (random 1 < 0.008) then {_orbitDir = -_orbitDir;};
-                        sleep 0.10;
+                        // STALKER: patient 32-58s menacing cover loitering around doors/windows/treeline
+                        _drone setVariable ["mdu_fpv_committing", false, false];
+                        if ((_now - _losLostAt) >= _loiterLimit) then {
+                            // Target stayed hidden in building/woods for full 32-58s -> look for another exposed target!
+                            _target = objNull;
+                            _losLostAt = -1;
+                            _lastKnownASL = [];
+                            sleep 0.15;
+                        } else {
+                            _orbitAng = (_orbitAng + 1.55 * _orbitDir) mod 360;
+                            private _loitRad = 20 + (6 * sin (_now * 32));
+                            private _loitPos = [
+                                (_lastKnownASL select 0) + (sin _orbitAng) * _loitRad,
+                                (_lastKnownASL select 1) + (cos _orbitAng) * _loitRad,
+                                0
+                            ];
+                            private _lgASL = (getTerrainHeightASL _loitPos) max (_lastKnownASL select 2);
+                            private _loitAlt = _lgASL + 11 + (5 * (0.5 + 0.5 * cos (_now * 24)));
+                            [_drone, [_loitPos select 0, _loitPos select 1, _loitAlt], 11, 0.14, true] call MDU_fnc_aiSteerTo;
+                            if (random 1 < 0.008) then {_orbitDir = -_orbitDir;};
+                            sleep 0.10;
+                        };
                     };
                 } else {
                     // ========================================================

@@ -12,7 +12,6 @@ private _p1Pos = AGLToASL [2000, 2000, 0];
         mdu_det_powerOn = true;
         mdu_det_audioLevel = 2;
         mdu_det_audioOn = true;
-        mdu_det_hostileOnly = false;
         mdu_det_rangeIdx = 2; // 1000m
         true
     }] call skd_fnc_on;

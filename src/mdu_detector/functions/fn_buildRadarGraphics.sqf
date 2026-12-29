@@ -271,7 +271,6 @@ if (_isInteractive) then {
     private _defs = [
         ["RNG", "RNG",  "Cycle radar range (250m / 500m / 1000m)", {[] call MDU_fnc_cycleRange;}],
         ["MOD", "MOD",  "Switch radar display (ARC / 360 / N-UP)", {[] call MDU_fnc_cycleMode;}],
-        ["FLT", "FLT",  "Toggle filter (ALL RF / HOSTILE)",        {[] call MDU_fnc_cycleFilter;}],
         ["SND", "100%", "Cycle 3D audible beeps (Full / Half / Off)", {[] call MDU_fnc_toggleAudio;}],
         ["PWR", "PWR",  "Power detector ON / OFF",                 {[] call MDU_fnc_togglePower;}],
         ["CAM", "CAM",  "Toggle live PiP drone camera intercept",  {[] call MDU_fnc_toggleCam;}],

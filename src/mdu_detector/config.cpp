@@ -128,7 +128,6 @@ class CfgFunctions {
             class cycleChannel {};
             class cycleRange {};
             class cycleMode {};
-            class cycleFilter {};
             class buildRadarGraphics {};
             class updateDisplay {};
             class updateCamera {};

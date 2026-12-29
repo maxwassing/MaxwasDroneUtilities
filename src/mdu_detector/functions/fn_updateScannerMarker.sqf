@@ -1,21 +1,25 @@
 /*
  * Author: Maxwa
- * Places or refreshes a clean, silent, temporary tactical dot on the map & GPS/minimap
- * for friendly clients when a drone is scanned by the MDU Scanner Antenna.
- * Zero popup hints, zero chat spam, auto-deletes cleanly after 12 seconds!
+ * Places or refreshes a clean, silent, temporary tactical dot on YOUR own map & GPS/minimap
+ * (100% client-side — never broadcasts to teammates) when a drone is scanned or pinged
+ * by the MDU Scanner Antenna. Zero popup hints, auto-deletes cleanly after 15 seconds!
  *
  * Arguments:
  * 0: Drone Object <OBJECT>
  * 1: Is Hostile <BOOL>
  * 2: Category ("FPV" | "DROPPER" | "UGV" | "AIR_UAV" | "FIXED_WING" | "STATIC") <STRING>
  * 3: Altitude AGL (m) <NUMBER>
+ * 4: Optional Display Name <STRING>
+ * 5: Optional Alliance Tag ("OPFOR" | "BLUFOR" | "INDEP" | "CIVIL") <STRING>
  */
 
 params [
     ["_drone", objNull, [objNull]],
     ["_isHostile", true, [true]],
     ["_cat", "AIR_UAV", [""]],
-    ["_altM", 0, [0]]
+    ["_altM", 0, [0]],
+    ["_dispName", "", [""]],
+    ["_allyTag", "", [""]]
 ];
 
 if (!hasInterface || {isNull _drone} || {!alive _drone}) exitWith {};
@@ -36,8 +40,8 @@ private _moving = _spd > 2.5;
 
 if (getMarkerType _mrk == "") then {
     createMarkerLocal [_mrk, _pos];
-    _mrk setMarkerSizeLocal [0.55, 0.55];
-    _mrk setMarkerAlphaLocal 0.85;
+    _mrk setMarkerSizeLocal [0.58, 0.58];
+    _mrk setMarkerAlphaLocal 0.88;
 };
 
 _mrk setMarkerPosLocal _pos;
@@ -51,7 +55,14 @@ if (_moving) then {
     _mrk setMarkerDirLocal 0;
 };
 
-_mrk setMarkerColorLocal (if (_isHostile) then {"ColorRed"} else {"ColorGreen"});
+private _mCol = switch (_allyTag) do {
+    case "OPFOR":  {"ColorRed"};
+    case "BLUFOR": {"ColorBlue"};
+    case "INDEP":  {"ColorGreen"};
+    case "CIVIL":  {"ColorWhite"};
+    default        {if (_isHostile) then {"ColorRed"} else {"ColorGreen"}};
+};
+_mrk setMarkerColorLocal _mCol;
 
 private _shortCat = switch (_cat) do {
     case "FPV":        {"FPV"};
@@ -60,15 +71,16 @@ private _shortCat = switch (_cat) do {
     case "FIXED_WING": {"UAV"};
     default            {"UAV"};
 };
+private _nameTxt = if (_dispName != "") then {_dispName} else {_shortCat};
 private _lbl = if (_cat in ["UGV", "STATIC"]) then {
-    _shortCat
+    _nameTxt
 } else {
-    format ["%1 %2m", _shortCat, round _altM]
+    format ["%1 %2m", _nameTxt, round _altM]
 };
 _mrk setMarkerTextLocal _lbl;
 
-// Refresh expiry (12s silent TTL)
-mdu_det_scnMarkers set [_mrk, [_drone, diag_tickTime + 12]];
+// Refresh expiry (15s silent TTL)
+mdu_det_scnMarkers set [_mrk, [_drone, diag_tickTime + 15]];
 
 // Start lightweight auto-cleanup PFH only while at least 1 scanner marker exists
 if !(missionNamespace getVariable ["mdu_det_scnPruneActive", false]) then {

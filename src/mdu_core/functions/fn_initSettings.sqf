@@ -207,9 +207,9 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_spectrumRange",
     "SLIDER",
-    ["Spectrum Device Max Range (m)", "Maximum range at which the Experimental Antenna displays drone RF spikes."],
+    ["Spectrum Device Scanner Standard Range (m)", "Standard (STD) range in meters for the MDU Scanner Antenna (ECO = 50%, BOOST = 150%; default 800 / 1600 / 2400 m)."],
     _catAud,
-    [250, 2000, 1200, 0],
+    [400, 3000, 1600, 0],
     1
 ] call CBA_fnc_addSetting;
 
@@ -225,7 +225,7 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_scannerMapMarkers",
     "CHECKBOX",
-    ["Scanner Antenna Silent Map / Minimap Dot", "When aiming at a drone with the MDU Scanner Antenna, places a clean temporary dot on your side's map & minimap (no popup notifications)."],
+    ["Scanner Antenna Client-Side Map / Minimap Dot", "When scanning or pinging a drone with the MDU Scanner Antenna, places a clean temporary dot on YOUR own map & minimap (client-side only, no popups)."],
     _catAud,
     true,
     1
@@ -357,6 +357,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     "mdu_jammer_gunUnlimitedBattery",
     "CHECKBOX",
     ["EW Spectrum Gun: Unlimited Battery (Optional)", "When enabled, the handheld MDU EW Spectrum Gun does not consume battery while jamming, hijacking, or using Scanner BOOST."],
+    _catJam,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_bagUnlimitedBattery",
+    "CHECKBOX",
+    ["Jammer Backpack: Unlimited Battery (Optional)", "When enabled, equipped MDU RF Jammer Backpacks do not consume battery charge while active."],
     _catJam,
     false,
     1

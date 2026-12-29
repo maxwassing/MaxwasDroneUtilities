@@ -85,10 +85,16 @@ private _eTxtR = ["MDU_RscTextRight", [_x0 + 256 * _pxW, _yEdge, (_wPx - 262) * 
 _eTxtR ctrlSetFontHeight (13.6 * _pxH);
 _eTxtR ctrlSetTextColor [0.46, 0.94, 1.0, 1];
 
+// Extra 2nd telemetry / RF Ping line shown cleanly when using Scanner Antenna (standalone OR with RD-1!)
+private _eTxtSub = ["MDU_RscText", [_x0 + 6 * _pxW, _yEdge, (_wPx - 12) * _pxW, 18 * _pxH]] call _mk;
+_eTxtSub ctrlSetFontHeight (12.8 * _pxH);
+_eTxtSub ctrlSetTextColor [0.72, 0.98, 0.84, 0.96];
+_eTxtSub ctrlShow false;
+
 _display setVariable ["mdu_jamHudCtrls", _all];
 _display setVariable ["mdu_jamHudRefs", [
     [_jBorder, _jBg, _jFill, _jTxtL, _jTxtR],
-    [_eBorder, _eBg, _eFill, _eTxtL, _eTxtR],
+    [_eBorder, _eBg, _eFill, _eTxtL, _eTxtR, _eTxtSub],
     _wPx * _pxW,
     _x0, _yEdge, _pxW, _pxH, _barHpx, _gapPx, _isBottom, _corner, _scale
 ]];

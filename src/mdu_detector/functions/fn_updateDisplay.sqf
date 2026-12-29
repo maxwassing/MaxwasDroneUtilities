@@ -194,6 +194,7 @@ private _contacts = if (mdu_det_powerOn) then {mdu_det_lastContacts} else {[]};
 private _total = count _contacts;
 private _maxBlips = count _blipCtrls;
 private _pulseFast = 0.45 + (0.55 * abs (sin (_now * 380)));
+private _scnPings = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
 
 for "_i" from 0 to (_maxBlips - 1) do {
     (_blipCtrls select _i) params ["_dot", "_halo"];
@@ -201,11 +202,17 @@ for "_i" from 0 to (_maxBlips - 1) do {
     if (_i < _total) then {
         (_contacts select _i) params ["_drone", "_dist", "_bearing", "_cat", "_freqMHz", "_bandLabel", "_isHostile"];
 
-        // Semi-realistic low-frequency RF jitter (larger at far range, tight when close)
+        // Check if this drone was recently IFF-pinged by player's own MDU Scanner Antenna (15s zero-jitter lock!)
+        private _dKey = if (isMultiplayer) then {netId _drone} else {str _drone};
+        if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _drone;};
+        private _pingEntry = _scnPings getOrDefault [_dKey, []];
+        private _isPinged = (count _pingEntry >= 4) && {_now < (_pingEntry select 1)};
+
+        // Semi-realistic low-frequency RF jitter (ELIMINATED when IFF-pinged by Scanner Antenna!)
         private _seed = (_freqMHz * 17.3);
-        private _jitterFactor = ((_dist / _range) min 1) * 0.042;
-        private _angJitter = (sin ((_now * 55) + _seed)) * (6.5 * ((_dist / _range) min 1));
-        private _radJitter = (cos ((_now * 43) + _seed)) * _jitterFactor;
+        private _jitterFactor = if (_isPinged) then {0} else {((_dist / _range) min 1) * 0.042};
+        private _angJitter = if (_isPinged) then {0} else {(sin ((_now * 55) + _seed)) * (6.5 * ((_dist / _range) min 1))};
+        private _radJitter = if (_isPinged) then {0} else {(cos ((_now * 43) + _seed)) * _jitterFactor};
 
         private _rNorm = (((_dist / _range) + _radJitter) max 0.07) min 0.96;
         private _rel = if (_isHeadingUp) then {
@@ -214,14 +221,18 @@ for "_i" from 0 to (_maxBlips - 1) do {
             (((_bearing + _angJitter) + 540) mod 360) - 180
         };
 
-        // Threat color (semi-realistic: distance-based urgency)
-        private _col = if (_dist < 150) then {
-            [1.0, 0.18, 0.15, _pulseFast]
+        // Threat color: Scanner-pinged drones show verified ALLIANCE color (Red/Blue/Green/White)!
+        private _col = if (_isPinged) then {
+            _pingEntry select 3
         } else {
-            if (_dist < (_range * 0.60)) then {
-                [1.0, 0.64, 0.14, 0.95]
+            if (_dist < 150) then {
+                [1.0, 0.18, 0.15, _pulseFast]
             } else {
-                [0.44, 0.98, 0.46, 0.88]
+                if (_dist < (_range * 0.60)) then {
+                    [1.0, 0.64, 0.14, 0.95]
+                } else {
+                    [0.44, 0.98, 0.46, 0.88]
+                }
             }
         };
 
@@ -230,9 +241,13 @@ for "_i" from 0 to (_maxBlips - 1) do {
         private _icon = if (_cat == "UGV" || {_cat == "STATIC"}) then {
             "\a3\ui_f\data\map\markers\military\box_ca.paa"
         } else {
-            "\a3\ui_f\data\map\markers\military\dot_ca.paa"
+            if (_isPinged) then {
+                "\a3\ui_f\data\map\markers\military\diamond_ca.paa"
+            } else {
+                "\a3\ui_f\data\map\markers\military\dot_ca.paa"
+            }
         };
-        private _sizePx = if (_dist < 150) then {13} else {11};
+        private _sizePx = if (_isPinged || {_dist < 150}) then {13} else {11};
 
         if (_isArc && {abs _rel > 95}) then {
             // Drone is BEHIND player in ARC mode -> clamp cleanly onto left/right rear baseline edge
@@ -257,15 +272,19 @@ for "_i" from 0 to (_maxBlips - 1) do {
         _dot ctrlShow true;
         _dot ctrlCommit 0;
 
-        // Highlight active live-camera target in cyan, or urgent close threat with red pulse ring
+        // Highlight active live-camera target in cyan, Scanner IFF-pinged drone in verified emerald/white ring, or urgent close threat in red
         private _isCamLocked = (mdu_det_camOpen && {_drone isEqualTo mdu_det_camTarget});
-        if (_isCamLocked || {_dist < 150}) then {
+        if (_isCamLocked || {_isPinged} || {_dist < 150}) then {
             private _hSize = _sizePx + 9;
             _halo ctrlSetPosition [_bx - (_hSize * 0.5 * _pxW), _by - (_hSize * 0.5 * _pxH), _hSize * _pxW, _hSize * _pxH];
             if (_isCamLocked) then {
                 _halo ctrlSetTextColor [0.22, 0.94, 1.0, 0.95];
             } else {
-                _halo ctrlSetTextColor [1.0, 0.22, 0.18, _pulseFast * 0.75];
+                if (_isPinged) then {
+                    _halo ctrlSetTextColor [0.92, 1.0, 0.96, 0.92];
+                } else {
+                    _halo ctrlSetTextColor [1.0, 0.22, 0.18, _pulseFast * 0.75];
+                };
             };
             _halo ctrlShow true;
             _halo ctrlCommit 0;
@@ -279,28 +298,40 @@ for "_i" from 0 to (_maxBlips - 1) do {
 };
 
 // ============================================================================
-// 4. STATUS TEXT (GLOBAL DISTANCE + CARDINAL DIRECTION)
+// 4. STATUS TEXT (VERIFIED SCANNER PING READOUT OR GLOBAL DISTANCE + CARDINAL)
 // ============================================================================
+private _lastPing = missionNamespace getVariable ["mdu_det_lastPing", []];
+private _hasActivePing = (count _lastPing >= 6) && {!isNull (_lastPing select 0)} && {alive (_lastPing select 0)} && {_now < (_lastPing select 1)};
+
 if (!mdu_det_powerOn) then {
     _statusLeft ctrlSetText "DETECTOR STANDBY (POWER OFF)";
     _statusLeft ctrlSetTextColor [0.85, 0.36, 0.32, 0.90];
 } else {
-    if (_total == 0) then {
-        _statusLeft ctrlSetText "SCANNING... NO RF CONTACTS";
-        _statusLeft ctrlSetTextColor [0.55, 0.85, 0.66, 0.88];
+    if (_hasActivePing) then {
+        _lastPing params ["_pDrone", "", "_pAlly", "_pCol", "_pName"];
+        private _pDist = ((round ((player distance _pDrone) / 5)) * 5) max 5;
+        private _pAlt = round (((getPosATL _pDrone) select 2) max 0);
+        private _pCard = [player getDir _pDrone] call MDU_fnc_getCompassDir;
+        _statusLeft ctrlSetText format ["PING [%1] %2 %3 %4m A:%5m", _pAlly, _pName, _pCard, _pDist, _pAlt];
+        _statusLeft ctrlSetTextColor _pCol;
     } else {
-        (_contacts select 0) params ["", "_nearDist", "_nearBearing"];
-        private _cardinal = [_nearBearing] call MDU_fnc_getCompassDir;
-        // Round distance to nearest 10m for realistic RF estimation
-        private _approxDist = ((round (_nearDist / 10)) * 10) max 10;
-        _statusLeft ctrlSetText format ["SIG: %1 | NEAR: %2 ~%3m", _total, _cardinal, _approxDist];
-        if (_nearDist < 150) then {
-            _statusLeft ctrlSetTextColor [1.0, 0.30, 0.24, 1];
+        if (_total == 0) then {
+            _statusLeft ctrlSetText "SCANNING... NO RF CONTACTS";
+            _statusLeft ctrlSetTextColor [0.55, 0.85, 0.66, 0.88];
         } else {
-            if (_nearDist < (_range * 0.60)) then {
-                _statusLeft ctrlSetTextColor [1.0, 0.72, 0.22, 1];
+            (_contacts select 0) params ["", "_nearDist", "_nearBearing"];
+            private _cardinal = [_nearBearing] call MDU_fnc_getCompassDir;
+            // Round distance to nearest 10m for realistic RF estimation
+            private _approxDist = ((round (_nearDist / 10)) * 10) max 10;
+            _statusLeft ctrlSetText format ["SIG: %1 | NEAR: %2 ~%3m", _total, _cardinal, _approxDist];
+            if (_nearDist < 150) then {
+                _statusLeft ctrlSetTextColor [1.0, 0.30, 0.24, 1];
             } else {
-                _statusLeft ctrlSetTextColor [0.76, 0.98, 0.84, 1];
+                if (_nearDist < (_range * 0.60)) then {
+                    _statusLeft ctrlSetTextColor [1.0, 0.72, 0.22, 1];
+                } else {
+                    _statusLeft ctrlSetTextColor [0.76, 0.98, 0.84, 1];
+                };
             };
         };
     };

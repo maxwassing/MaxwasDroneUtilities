@@ -13,6 +13,8 @@ mdu_jam_powerIdx        = 1;        // 0 = LOW (50m), 1 = MED (100m), 2 = HIGH /
 mdu_jam_effectMode      = missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"];
 mdu_jam_lastHumTime     = 0;
 mdu_jam_esdFireDown     = false;
+mdu_jam_esdFireStart    = 0;
+mdu_det_scnPingReq      = false;
 mdu_jam_esdCharge       = 100;
 mdu_jam_gunPowerIdx     = 1;        // 0 = ECO (55% rng, 0.5x drain), 1 = STD (100%), 2 = BOOST (150% rng, 2.25x drain)
 mdu_jam_esdTarget       = objNull;
@@ -31,6 +33,10 @@ mdu_ew_dockHeightPx     = 0;
             params ["", "_btn"];
             if (_btn == 0 && {!visibleMap} && {!dialog} && {alive player} && {[currentWeapon player] call MDU_fnc_isEwGun}) then {
                 mdu_jam_esdFireDown = true;
+                mdu_jam_esdFireStart = diag_tickTime;
+                if ((missionNamespace getVariable ["mdu_esd_activeRole", "NONE"]) == "SCANNER") then {
+                    mdu_det_scnPingReq = true;
+                };
             };
             false
         }];

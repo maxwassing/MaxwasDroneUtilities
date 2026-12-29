@@ -24,7 +24,7 @@ if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith
 };
 
 // Battery empty -> loud blocking 3D error buzzer whenever trying to fire!
-if (mdu_jam_esdCharge <= 0.1) exitWith {
+if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) && {mdu_jam_esdCharge <= 0.1}) exitWith {
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
     missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];

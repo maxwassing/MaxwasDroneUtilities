@@ -114,6 +114,12 @@ private _bestScore = 1e9;
                     if (_allowAirDrones && {_isUavCand}) then {
                         _score = _score * 0.82;
                     };
+                    // Swarm target deconfliction: discourage stacking multiple drones on the same target!
+                    private _claim = _cand getVariable ["mdu_ai_claimedBy", [objNull, -999]];
+                    _claim params ["_claimer", "_claimT"];
+                    if (!isNull _claimer && {alive _claimer} && {_claimer != _drone} && {(time - _claimT) < 12}) then {
+                        _score = _score + 125;
+                    };
                     // Slight priority for player targets
                     if (isPlayer _cand) then {
                         _score = _score * 0.85;
@@ -127,5 +133,9 @@ private _bestScore = 1e9;
         };
     };
 } forEach _near;
+
+if (!isNull _best) then {
+    _best setVariable ["mdu_ai_claimedBy", [_drone, time], false];
+};
 
 _best

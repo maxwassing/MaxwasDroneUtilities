@@ -122,6 +122,8 @@ mdu_det_rctrlDown       = false;
         if (isNull player || {!alive player}) exitWith {
             mdu_det_lastContacts = [];
             mdu_det_knownDrones = [];
+            mdu_det_scnPings = createHashMap;
+            mdu_det_lastPing = [];
         };
 
         // Safety reset if game lost focus / Zeus opened while Ctrl was held

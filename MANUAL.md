@@ -140,9 +140,9 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_audioVolume` | `2.2` | 3D beep volume multiplier at `FULL (100%)` (`0.2–5.0`) |
 | `mdu_detector_audioDistance` | `22` m | Max 3D audible distance for teammates at `FULL` (`5–50 m`) |
 | `mdu_detector_spectrumEnabled` | `true` | Enable MDU EW Spectrum Gun RF scanning |
-| `mdu_detector_spectrumRange` | `1200` m | Standard (`STD`) Scanner Antenna range (`ECO/STD/BOOST` = `600/1200/1800 m`) |
+| `mdu_detector_spectrumRange` | `1600` m | Standard (`STD`) Scanner Antenna range (`ECO/STD/BOOST` = `800/1600/2400 m`, slider `400–3000 m`) |
 | `mdu_detector_overrideContactEM` | `true` | Also allow vanilla `hgun_esd_01_F` as MDU Gun outside official Contact campaign missions |
-| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary 12 s dots on your side's map/minimap when scanning drones |
+| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary 15 s dots on YOUR own map/minimap when scanning or pinging drones (100% client-side) |
 
 ### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
 | CBA Variable | Default | Description |
@@ -157,7 +157,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_defaultEffect` | `CRASH` | Default jam effect: `CRASH` (`FALL`) or `OVERLOAD` (`BOOM`) |
 | `mdu_jammer_allowOverloadToggle` | `true` | Allow players to switch `Fall / Air-Explode` via scroll wheel / ACE |
 | `mdu_jammer_reloadThreshold` | `50` % | Devices can only be reloaded below this charge percentage (`10–99%`) |
-| `mdu_jammer_gunUnlimitedBattery` | `false` | Optional unlimited battery for handheld MDU EW Spectrum Gun |
+| `mdu_jammer_gunUnlimitedBattery` | `false` | Optional unlimited battery for handheld MDU EW Spectrum Gun (shows green `INF` when enabled) |
+| `mdu_jammer_bagUnlimitedBattery` | `false` | Optional unlimited battery for equipped MDU Jammer Backpacks (shows green `INF` when enabled) |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |

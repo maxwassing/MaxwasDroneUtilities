@@ -1,10 +1,17 @@
 /*
  * Author: Maxwa
- * Multi-style FPV / Kamikaze Drone AI:
- *   - "BLITZ"   : fast, aggressive, direct intercept & dive
- *   - "STALKER" : low-altitude menacing orbit, fake feint lunges, waits for movement/exposure then dives!
+ * Realistic Multi-Style FPV / Kamikaze Drone AI:
+ *   - "BLITZ"   : fast, aggressive, direct intercept & dive with realistic overshoot recovery
+ *   - "STALKER" : menacing rotor-physics orbit, low slow "peek-hovers", sweeping fly-by feints,
+ *                 and committed terminal dive when target sprints or timer expires!
  *
- * Works on Crocus FPV (AP/AT/Ember) as well as vanilla/mod quadcopters.
+ * Realistic FPV chasing behaviors:
+ *   1) Overshoot & Climb-Out Re-Attack: sharp last-second jukes/cover cause realistic overshoot + wide climb-out
+ *      instead of impossible millimeter snap-turns (giving shotgunners a fair shooting window!).
+ *   2) 32-58s LOS Memory & Building/Forest Cover Loitering: remembers last known position when target hides inside
+ *      a building or dense forest, loiters outside perimeter checking angles, and re-commits immediately if exposed.
+ *   3) Dynamic Speed Profile & Realistic 22-32 deg Glide-Slope Dive: calm cruise -> progressive terminal dive acceleration.
+ *   4) Swarm Coordination: deconflicted target claims + staggered dive timing so drones don't collide mid-air.
  */
 
 params [
@@ -19,16 +26,29 @@ params [
 
 private _isStalker = (_style == "STALKER");
 private _cruiseAlt = if (_isStalker) then {26 + (random 10)} else {36 + (random 14)};
-private _maxAttackSpeed = if (_isStalker) then {30} else {40};
+private _maxAttackSpeed = if (_isStalker) then {30} else {38};
 private _orbitAng = random 360;
 private _orbitDir = selectRandom [-1, 1];
+_drone setVariable ["mdu_ai_avoidBias", _orbitDir, false];
+
 private _target = objNull;
 private _stalkStart = -1;
 private _stalkLimit = 22 + (random 14);
 private _feintUntil = -1;
 private _nextFeint = 0;
 private _feintGoalASL = [];
+private _peekUntil = -1;
+private _nextPeek = 0;
+private _peekGoalASL = [];
 private _committing = false;
+
+// Realistic chase state: overshoot climb-out, 32-58s cover loitering, and staggered swarm dives
+private _overshootUntil = -1;
+private _overshootGoalASL = [];
+private _lastKnownASL = [];
+private _losLostAt = -1;
+private _loiterLimit = 32 + (random 26); // 32-58 seconds loitering around buildings / forest cover!
+private _staggerUntil = -1;
 
 // Choose realistic warhead based on drone classname
 private _typeL = toLower (typeOf _drone);
@@ -49,7 +69,7 @@ private _detonate = {
     if (alive _uav) then {_uav setDamage 1;};
 };
 
-// Realistic FPV contact warhead: if diving into target and crashing on ground within 6m, detonate warhead on impact!
+// Realistic FPV contact warhead: if diving into target and crashing on impact, detonate warhead!
 _drone setVariable ["mdu_fpv_warhead", _warhead];
 _drone addEventHandler ["Killed", {
     params ["_uav"];
@@ -95,93 +115,240 @@ while {!(call _isStopped)} do {
         if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.6)}) then {
             _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
             _stalkStart = -1;
+            _losLostAt = -1;
+            _lastKnownASL = [];
+            _overshootUntil = -1;
+            _staggerUntil = -1;
             _committing = !_isStalker;
+            _drone setVariable ["mdu_fpv_committing", false, false];
+            _drone setVariable ["mdu_fpv_target", _target, false];
         };
 
         if (isNull _target) then {
-            // Patrol orbit around center
-            _orbitAng = (_orbitAng + 2.2 * _orbitDir) mod 360;
+            // Calm search cruise orbit (16-20 m/s)
+            _orbitAng = (_orbitAng + 2.0 * _orbitDir) mod 360;
             private _orbPos = [
                 (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.70),
                 (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.70),
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _cruiseAlt], 19, 0.22, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _cruiseAlt], 18, 0.18, true] call MDU_fnc_aiSteerTo;
             sleep 0.10;
         } else {
             private _now = diag_tickTime;
+            private _dASL = getPosASL _drone;
             private _tASL = (getPosASL _target) vectorAdd [0, 0, 1.1];
-            private _dist = (getPosASL _drone) distance _tASL;
+            private _dist = _dASL distance _tASL;
 
-            // STALKER wide, smooth rotor-physics harassing pattern before final dive
-            if (_isStalker && {!_committing}) then {
-                if (_stalkStart < 0) then {
-                    _stalkStart = _now;
-                    _nextFeint = _now + 5.5 + (random 4.5);
+            // Refresh local swarm target claim so teammates spread across the squad
+            _target setVariable ["mdu_ai_claimedBy", [_drone, time], false];
+
+            // Line-of-Sight check (detects target ducking into a building or dense forest!)
+            private _vis = [_drone, "VIEW", _target] checkVisibility [_dASL, _tASL];
+            private _hasLos = (_vis > 0.08) || {_dist < 9.5};
+            if (_hasLos) then {
+                _lastKnownASL = +_tASL;
+                _losLostAt = -1;
+            } else {
+                if (_losLostAt < 0) then {
+                    _losLostAt = _now;
+                    if (_lastKnownASL isEqualTo []) then {_lastKnownASL = +_tASL;};
                 };
+            };
 
-                // Commit to dive if target sprints in the open, stalk timer expires, or target gets very close
-                private _tgtRunning = (abs (speed _target)) > 11.5;
-                if ((_now - _stalkStart) >= _stalkLimit || {_tgtRunning && {(_now - _stalkStart) > 8.5}} || {_dist < 14}) then {
-                    _committing = true;
-                } else {
-                    // Sweeping high-speed fly-by feint pass (smooth 3.4s swoop past target & wide climb-out!)
-                    if (_now >= _nextFeint && {_feintUntil < _now} && {_dist > 35}) then {
-                        _feintUntil = _now + 3.4;
-                        _nextFeint = _now + 9.0 + (random 5.0);
-                        private _toTgt = vectorNormalized (_tASL vectorDiff (getPosASL _drone));
-                        private _side = [-(_toTgt select 1), _toTgt select 0, 0] vectorMultiply (12 * _orbitDir);
-                        // Aim cleanly past the far side of the target so rotor physics flies a smooth curving swoop!
-                        private _passFar = (_tASL vectorAdd (_toTgt vectorMultiply 60)) vectorAdd _side;
-                        private _passG = (getTerrainHeightASL _passFar) max (_tASL select 2);
-                        _feintGoalASL = [_passFar select 0, _passFar select 1, _passG + 11];
-                    };
-
-                    if (_now < _feintUntil && {!(_feintGoalASL isEqualTo [])}) then {
-                        [_drone, _feintGoalASL, 24, 0.16, true] call MDU_fnc_aiSteerTo;
-                    } else {
-                        // Wide, smooth menacing stalking orbit (70-92m radius, natural ~17 deg/s turn rate!)
-                        _orbitAng = (_orbitAng + 1.75 * _orbitDir) mod 360;
-                        private _stalkRad = 78 + (12 * sin (_now * 28));
-                        private _stalkGoal = [
-                            (_tASL select 0) + (sin _orbitAng) * _stalkRad,
-                            (_tASL select 1) + (cos _orbitAng) * _stalkRad,
-                            0
-                        ];
-                        private _gASL = getTerrainHeightASL _stalkGoal;
-                        private _orbAlt = (_gASL max (_tASL select 2)) + 24;
-                        [_drone, [_stalkGoal select 0, _stalkGoal select 1, _orbAlt], 17, 0.14, true] call MDU_fnc_aiSteerTo;
-                    };
-                };
+            // ================================================================
+            // 1. OVERSHOOT & WIDE CLIMB-OUT RE-ATTACK PHASE (fair shotgun window!)
+            // ================================================================
+            if (_now < _overshootUntil && {!(_overshootGoalASL isEqualTo [])}) then {
+                _drone setVariable ["mdu_fpv_committing", false, false];
+                [_drone, _overshootGoalASL, 22, 0.15, true] call MDU_fnc_aiSteerTo;
                 sleep 0.10;
             } else {
-                // TERMINAL INTERCEPT / BLITZ DIVE!
-                _drone setVariable ["mdu_fpv_committing", true];
-                private _detDist = if (_target isKindOf "CAManBase") then {3.5} else {5.0};
-                if (_dist <= _detDist) then {
-                    if !(_drone getVariable ["mdu_trainingSafe", false]) then {
-                        [_drone, _warhead] call _detonate;
+                // ============================================================
+                // 2. 32-58s LOS MEMORY & BUILDING / FOREST COVER LOITERING
+                // ============================================================
+                if (!_hasLos && {_losLostAt > 0} && {!(_lastKnownASL isEqualTo [])}) then {
+                    _drone setVariable ["mdu_fpv_committing", false, false];
+                    if ((_now - _losLostAt) >= _loiterLimit) then {
+                        // Target stayed hidden in building/woods for full 32-58s -> look for another exposed target!
+                        _target = objNull;
+                        _losLostAt = -1;
+                        _lastKnownASL = [];
+                        sleep 0.15;
                     } else {
-                        // Safe training drone: pull back up into orbit without harming player
-                        _committing = false;
-                        _drone setVariable ["mdu_fpv_committing", false];
-                        _stalkStart = diag_tickTime;
+                        // Menacingly circle & probe outside the building/forest edge at 11-17m AGL (9-13 m/s)
+                        _orbitAng = (_orbitAng + 1.55 * _orbitDir) mod 360;
+                        private _loitRad = 20 + (6 * sin (_now * 32));
+                        private _loitPos = [
+                            (_lastKnownASL select 0) + (sin _orbitAng) * _loitRad,
+                            (_lastKnownASL select 1) + (cos _orbitAng) * _loitRad,
+                            0
+                        ];
+                        private _lgASL = (getTerrainHeightASL _loitPos) max (_lastKnownASL select 2);
+                        private _loitAlt = _lgASL + 11 + (5 * (0.5 + 0.5 * cos (_now * 24)));
+                        [_drone, [_loitPos select 0, _loitPos select 1, _loitAlt], 11, 0.14, true] call MDU_fnc_aiSteerTo;
+                        // Occasionally reverse orbit to check the other side of the house/treeline
+                        if (random 1 < 0.008) then {_orbitDir = -_orbitDir;};
+                        sleep 0.10;
                     };
-                    sleep 0.20;
                 } else {
-                    // Predictive lead during final dive + keep aim above terrain so drone never noses into dirt short of target
-                    private _diveSpd = if (_dist < 16) then {(_maxAttackSpeed min 24)} else {_maxAttackSpeed};
-                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 15)) min 0.60));
-                    private _minZ = (getTerrainHeightASL _tLead) + 0.95;
-                    _tLead set [2, (_tLead select 2) max _minZ];
-                    private _avoidObs = (_dist > 16);
-                    [_drone, _tLead, _diveSpd, if (_dist < 16) then {0.55} else {0.38}, _avoidObs] call MDU_fnc_aiSteerTo;
-                    sleep (if (_dist < 16) then {0.03} else {0.05});
+                    // ========================================================
+                    // 3. STALKER WIDE ROTOR-PHYSICS ORBIT, PEEK-HOVER & FEINTS
+                    // ========================================================
+                    if (_isStalker && {!_committing}) then {
+                        if (_stalkStart < 0) then {
+                            _stalkStart = _now;
+                            _nextFeint = _now + 5.5 + (random 4.5);
+                            _nextPeek  = _now + 3.0 + (random 3.5);
+                        };
+
+                        private _tgtRunning = (abs (speed _target)) > 11.5;
+                        if ((_now - _stalkStart) >= _stalkLimit || {_tgtRunning && {(_now - _stalkStart) > 8.5}} || {_dist < 14}) then {
+                            _committing = true;
+                        } else {
+                            // Sweeping 3.4s high-speed tangential fly-by feint pass
+                            if (_now >= _nextFeint && {_feintUntil < _now} && {_peekUntil < _now} && {_dist > 35}) then {
+                                _feintUntil = _now + 3.4;
+                                _nextFeint = _now + 9.0 + (random 5.0);
+                                private _toTgt = vectorNormalized (_tASL vectorDiff _dASL);
+                                private _sideV = [-(_toTgt select 1), _toTgt select 0, 0] vectorMultiply (13 * _orbitDir);
+                                private _passFar = (_tASL vectorAdd (_toTgt vectorMultiply 62)) vectorAdd _sideV;
+                                private _passG = (getTerrainHeightASL _passFar) max (_tASL select 2);
+                                _feintGoalASL = [_passFar select 0, _passFar select 1, _passG + 11];
+                            };
+
+                            // Occasional 2.4s low slow "peek-hover" (~7 m/s at 13m AGL) as if pilot checks behind cover
+                            if (_now >= _nextPeek && {_peekUntil < _now} && {_feintUntil < _now} && {_dist > 26} && {_dist < 110}) then {
+                                _peekUntil = _now + 2.4;
+                                _nextPeek = _now + 8.5 + (random 5.5);
+                                private _pG = (getTerrainHeightASL _dASL) max (_tASL select 2);
+                                _peekGoalASL = [_dASL select 0, _dASL select 1, _pG + 13];
+                            };
+
+                            if (_now < _feintUntil && {!(_feintGoalASL isEqualTo [])}) then {
+                                [_drone, _feintGoalASL, 24, 0.16, true] call MDU_fnc_aiSteerTo;
+                            } else {
+                                if (_now < _peekUntil && {!(_peekGoalASL isEqualTo [])}) then {
+                                    [_drone, _peekGoalASL, 7, 0.14, true] call MDU_fnc_aiSteerTo;
+                                } else {
+                                    // Wide, smooth menacing stalking orbit (70-92m radius, 15-18 m/s)
+                                    _orbitAng = (_orbitAng + 1.75 * _orbitDir) mod 360;
+                                    private _stalkRad = 78 + (12 * sin (_now * 28));
+                                    private _stalkGoal = [
+                                        (_tASL select 0) + (sin _orbitAng) * _stalkRad,
+                                        (_tASL select 1) + (cos _orbitAng) * _stalkRad,
+                                        0
+                                    ];
+                                    private _gASL = getTerrainHeightASL _stalkGoal;
+                                    private _orbAlt = (_gASL max (_tASL select 2)) + 24;
+                                    [_drone, [_stalkGoal select 0, _stalkGoal select 1, _orbAlt], 16.5, 0.14, true] call MDU_fnc_aiSteerTo;
+                                };
+                            };
+                        };
+                        sleep 0.10;
+                    } else {
+                        // ====================================================
+                        // 4. STAGGERED SWARM DIVE CHECK (don't collide mid-air!)
+                        // ====================================================
+                        if (_dist > 36 && {_now >= _staggerUntil}) then {
+                            private _allyDiving = (allUnitsUAV findIf {
+                                !isNull _x &&
+                                {alive _x} &&
+                                {_x != _drone} &&
+                                {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
+                                {_x getVariable ["mdu_fpv_committing", false]} &&
+                                {(_x getVariable ["mdu_fpv_target", objNull]) isEqualTo _target} &&
+                                {(_x distance _target) < 42}
+                            }) >= 0;
+                            if (_allyDiving) then {
+                                _staggerUntil = _now + 2.5 + (random 2.0);
+                            };
+                        };
+
+                        if (_now < _staggerUntil) then {
+                            _drone setVariable ["mdu_fpv_committing", false, false];
+                            _orbitAng = (_orbitAng + 2.0 * _orbitDir) mod 360;
+                            private _holdPos = [
+                                (_tASL select 0) + (sin _orbitAng) * 58,
+                                (_tASL select 1) + (cos _orbitAng) * 58,
+                                0
+                            ];
+                            private _hgASL = (getTerrainHeightASL _holdPos) max (_tASL select 2);
+                            [_drone, [_holdPos select 0, _holdPos select 1, _hgASL + 28], 17, 0.16, true] call MDU_fnc_aiSteerTo;
+                            sleep 0.10;
+                        } else {
+                            // ================================================
+                            // 5. TERMINAL INTERCEPT / DYNAMIC SPEED DIVE!
+                            // ================================================
+                            _drone setVariable ["mdu_fpv_committing", true, false];
+                            private _detDist = if (_target isKindOf "CAManBase") then {3.5} else {5.0};
+
+                            if (_dist <= _detDist) then {
+                                if !(_drone getVariable ["mdu_trainingSafe", false]) then {
+                                    [_drone, _warhead] call _detonate;
+                                } else {
+                                    // Safe training drone: pull up smoothly into climb-out without harming player
+                                    _committing = false;
+                                    _drone setVariable ["mdu_fpv_committing", false, false];
+                                    _stalkStart = _now;
+                                    _overshootUntil = _now + 3.0;
+                                    private _pullPos = _dASL vectorAdd [0, 0, 26];
+                                    _overshootGoalASL = _pullPos;
+                                };
+                                sleep 0.20;
+                            } else {
+                                // Check for realistic high-speed OVERSHOOT (target juked sideways >56 deg off-nose at close range!)
+                                private _curVel = velocity _drone;
+                                private _curSpd = vectorMagnitude _curVel;
+                                private _toTgtUnit = vectorNormalized (_tASL vectorDiff _dASL);
+                                private _velDot = if (_curSpd > 2) then {(vectorNormalized _curVel) vectorDotProduct _toTgtUnit} else {1};
+
+                                if (_dist < 17 && {_dist > (_detDist + 1.5)} && {_curSpd > 10.5} && {_velDot < 0.55}) then {
+                                    // Missed the sharp juke -> overshoot past target, climb to 26-32m AGL, arc back around!
+                                    _overshootUntil = _now + 3.6;
+                                    private _fwd = vectorNormalized [_curVel select 0, _curVel select 1, 0];
+                                    if (vectorMagnitude _fwd < 0.1) then {_fwd = [_toTgtUnit select 0, _toTgtUnit select 1, 0];};
+                                    private _sideArc = [-(_fwd select 1), _fwd select 0, 0] vectorMultiply (26 * _orbitDir);
+                                    private _climbXY = (_dASL vectorAdd (_fwd vectorMultiply 52)) vectorAdd _sideArc;
+                                    private _cG = (getTerrainHeightASL _climbXY) max (_tASL select 2);
+                                    _overshootGoalASL = [_climbXY select 0, _climbXY select 1, _cG + 26 + (random 6)];
+                                    _drone setVariable ["mdu_fpv_committing", false, false];
+                                    [_drone, _overshootGoalASL, 22, 0.16, true] call MDU_fnc_aiSteerTo;
+                                    sleep 0.10;
+                                } else {
+                                    // Dynamic speed profile: calm approach >95m -> progressive terminal acceleration on a natural 22-32 deg glide slope!
+                                    private _diveSpd = if (_dist > 95) then {
+                                        20
+                                    } else {
+                                        if (_dist < 15) then {
+                                            (_maxAttackSpeed min 26)
+                                        } else {
+                                            private _ramp = 1 - (((_dist - 15) / 80) min 1);
+                                            20 + ((_maxAttackSpeed - 20) * _ramp)
+                                        }
+                                    };
+
+                                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 15)) min 0.58));
+                                    // Natural 22-30 deg dive glide-slope above target until the final 14m impact sprint
+                                    private _glideOffset = if (_dist > 14) then {((_dist - 14) * 0.36) min 28} else {0};
+                                    private _minZ = ((getTerrainHeightASL _tLead) + 0.95) max ((_tLead select 2) + _glideOffset);
+                                    _tLead set [2, (_tLead select 2) max _minZ];
+
+                                    private _avoidObs = (_dist > 14);
+                                    [_drone, _tLead, _diveSpd, if (_dist < 15) then {0.42} else {0.32}, _avoidObs] call MDU_fnc_aiSteerTo;
+                                    sleep (if (_dist < 15) then {0.03} else {0.05});
+                                };
+                            };
+                        };
+                    };
                 };
             };
         };
     };
 };
 
-if (!isNull _drone) then {_drone setVariable ["mdu_ai_running", false, true];};
+if (!isNull _drone) then {
+    _drone setVariable ["mdu_fpv_committing", false, false];
+    _drone setVariable ["mdu_ai_running", false, true];
+};

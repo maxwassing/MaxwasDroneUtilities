@@ -46,8 +46,8 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 * **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (realistic **850 m** audible carry with natural rolloff) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
 
 ### 2. Electronic Warfare (`MDU EW Spectrum Gun` & Jammer Backpacks)
-* **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched. Swap carried antennas via scroll wheel with Arma's native hand animation (`GestureChangeAntenna`), scale range & power live via `Page Up` / `Page Down` (`ECO` / `STD` / `BOOST`), and reload with `R` (`< 50%` charge) using `ACE_UAVBattery` or `MDU_Battery`.
-  * **Scanner Antenna (`600 / 1200 / 1800 m`):** Live 3D telemetry (altitude AGL, closing/receding speed & heading), silent temporary 12 s side-local map/minimap dots (no popup spam), and hold-LMB live PiP `CAM` lock.
+* **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched. Swap carried antennas via scroll wheel with Arma's native hand animation (`GestureChangeAntenna`), scale range & power live via `Page Up` / `Page Down` (`ECO` / `STD` / `BOOST`), and reload with `R` (`< 50%` charge) using `ACE_UAVBattery` or `MDU_Battery` (both EW Gun & Jammer Backpack default to realistic battery drain, with optional CBA Unlimited Battery toggles showing `INF`).
+  * **Scanner Antenna (`800 / 1600 / 2400 m`):** Built for "early drone warfare" spotters (works standalone without RD-1!). Live 2-line telemetry card displays color-coded **Alliance (`OPFOR/BLUFOR/INDEP/CIVIL`) + Exact Drone Name & Role** (`Crocus AP (FPV)`, `Roshanak AP-5 (GUN)`, `IED UAV (DRP)`), **Distance, Altitude AGL, Bearing & Inbound Speed**. Tap `LMB` for a client-side **15 s Active RF Ping** (stays visible in the corner even after switching back to your shotgun, drops a local minimap dot, and upgrades your **RD-1 Radar** with zero-jitter IFF diamond lock + altitude/type readout!). Hold `LMB` (`≥ 0.55 s`) to intercept live PiP `CAM`.
   * **EMP Jammer Antenna (`200 / 400 / 600 m`):** 10° half-angle directional EMP cone (CBA adjustable) with `FALL` (disarmed dead drop) or `BOOM` (mid-air overload) modes.
   * **Hijack Antenna (`200 / 400 / 600 m`):** Captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`):** Unified EW battery & status strips dock cleanly beneath the radar in one screen corner.
@@ -56,7 +56,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 * **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs at configurable range (**`1000 m` default**, 50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo (with optional **Unlimited Ammo** per module or via CBA), sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
 * **7 Autonomous Drone AI Styles:**
   * `DROPPER` — Physically activates & expends real onboard pylon bombs on Western Sahara **Tura** (`Bomb_40mm_HE_lxWS`, `4 → 0` → switches to `SCOUT`; falls back to scripted grenades on unarmed quadcopters).
-  * `BLITZ` / `STALKER` — Direct kamikaze intercept or low-altitude harassing feint attacks (Crocus FPV).
+  * `BLITZ` / `STALKER` — Realistic FPV hunting with **5-ray 3D forest/building obstacle slalom**, **overshoot & climb-out re-attack** on sharp jukes (fair shotgun window!), **32–58 s LOS memory & cover loitering**, dynamic speed & `22°–32°` dive angle, Stalker low peek-hovers & fly-by feints, and **24 m Boids anti-chain-reaction swarm separation + target deconfliction**.
   * `SKIRMISH` — Armed gun-drone standoff bursts (armed AP-5 Bustard, MQ-12 Falcon).
   * `INTERCEPTOR` — High-altitude (`85–130 m`) 3D-lead anti-drone & anti-helicopter hunter.
   * `SCOUT` — High-altitude spotter relaying enemy coordinates to nearby AI drones & UAV Operators across Server/HC.
@@ -144,5 +144,6 @@ shakedown run --setup dedicated-ws
 
 ## Roadmap
 
+* **Team / Squad Scanner Datalink (Optional):** Share active Scanner Antenna RF Pings with friendly teammates' RD-1 Radars & minimaps (configurable via CBA) for coordinated spotter-to-shotgunner drone defense.
 * **Mobile Counter-UAS Radar / EMP Vehicle:** Dedicated vehicle/radar system capable of passive wide-area drone tracking and firing a directional or 360° **EMP shockwave blast** (with cooldown and 3D audio) against incoming swarms.
 * **Impact-Detonation Jamming Mode:** Optional 3rd jam effect alongside `FALL` (disarmed dead drop) and `BOOM` (mid-air overload), where jammed FPV kamikaze drones fall uncontrolled and detonate realistically on hard ground impact (or occasionally remain UXO).

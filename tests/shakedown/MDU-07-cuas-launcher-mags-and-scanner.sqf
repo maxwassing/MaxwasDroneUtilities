@@ -1,0 +1,148 @@
+// @check MDU-07 C-UAS Optical Launcher (HC/MP airburst kill), Red-Tracer Buckshot/Mix/12GA MZF512+AA40 wells, Crate & 60s Scanner RF Ping
+// @tags smoke cuas weapons scanner mp
+// @timeout 120
+
+private _lib = call skd_lib_mdu;
+private _p1Pos = AGLToASL [2600, 2000, 0];
+
+["place p1 and verify C-UAS Optical Launcher HUD + 3D airburst kill on Fiber-Optic UAV", {
+    ["p1", _p1Pos, 0] call skd_fnc_place;
+    ["p1", {
+        removeBackpack player;
+        player addBackpack "B_Carryall_oli";
+        player addMagazine "MDU_Mag_CUAS_Micro";
+        player addMagazine "MDU_Mag_CUAS_Micro";
+        player addWeapon "MDU_Launcher_CUAS";
+        player selectWeapon "MDU_Launcher_CUAS";
+        true
+    }] call skd_fnc_on;
+
+    ["p1", { (currentWeapon player) == "MDU_Launcher_CUAS" }, "==", true, "p1 holds MDU_Launcher_CUAS", 8] call skd_fnc_expectOn;
+    ["p1", { !isNull (uiNamespace getVariable ["MDU_Jammer_HUD", displayNull]) }, "==", true, "C-UAS Optical HUD card renders on p1", 6] call skd_fnc_expectOn;
+
+    // Spawn RF-immune Fiber-Optic UAV 140m north (transfer to hc1 if HC exists in this setup!)
+    private _fo = ["O_UAV_01_F", AGLToASL [2600, 2140, 55], east, true] call (_lib get "spawnAirDrone");
+    [{
+        params ["_list"];
+        [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
+    }, [[_fo]]] call skd_fnc_cleanup;
+
+    if (isMultiplayer && {(count (entities "HeadlessClient_F")) > 0}) then {
+        private _hcId = ["hc1", { clientOwner }] call skd_fnc_on;
+        ["server", { !isNull (driver (_this select 0)) }, "FO driver seated", 5, [_fo]] call skd_fnc_waitUntil;
+        (group driver _fo) setGroupOwner _hcId;
+        ["hc1", { local (_this select 0) }, "==", true, "Fiber-Optic UAV local on hc1", 10, [_fo]] call skd_fnc_expectOn;
+    };
+
+    // Launch guided MDU_Ammo_CUAS_Micro from p1 (client-local 3D guidance -> MP/HC airburst kill!)
+    ["p1", {
+        params ["_tgt"];
+        private _p0 = (eyePos player) vectorAdd [0, 3, 1.5];
+        private _proj = createVehicle ["MDU_Ammo_CUAS_Micro", ASLToAGL _p0, [], 0, "CAN_COLLIDE"];
+        _proj setPosASL _p0;
+        _proj setVelocity [0, 75, 22];
+        [_proj, _tgt] call MDU_fnc_guideCuasMissile;
+        true
+    }, [_fo]] call skd_fnc_on;
+
+    ["all", { !alive (_this select 0) }, "==", true, "every machine sees Fiber-Optic UAV killed by C-UAS optical airburst", 10, [_fo]] call skd_fnc_expectEach;
+}] call skd_fnc_step;
+
+["verify all 4 rifle calibers, 12GA shotguns (Kozlice + GM MZF512 + WS AA-40), red tracers & MDU_Box_EW", {
+    private _res = ["p1", {
+        private _akOk = ("MDU_30Rnd_762x39_CUAS_Shot" in (compatibleMagazines "arifle_AKM_F")) && {"MDU_30Rnd_762x39_CUAS_Mix" in (compatibleMagazines "arifle_AKM_F")};
+        private _ak74Ok = ("MDU_30Rnd_545x39_CUAS_Shot" in (compatibleMagazines "arifle_AKS_F")) && {"MDU_30Rnd_545x39_CUAS_Mix" in (compatibleMagazines "arifle_AKS_F")};
+        private _stOk = ("MDU_30Rnd_556x45_CUAS_Shot" in (compatibleMagazines "arifle_SPAR_01_blk_F")) && {"MDU_30Rnd_556x45_CUAS_Mix" in (compatibleMagazines "arifle_SPAR_01_blk_F")};
+        private _mxOk = ("MDU_30Rnd_65x39_CUAS_Shot" in (compatibleMagazines "arifle_MX_Black_F")) && {"MDU_30Rnd_65x39_CUAS_Mix" in (compatibleMagazines "arifle_MX_Black_F")};
+        private _sgOk = ("MDU_2Rnd_12GA_CUAS_Tungsten" in (compatibleMagazines "sgun_HunterShotgun_01_F")) && {"MDU_2Rnd_12GA_CUAS_Flak" in (compatibleMagazines "sgun_HunterShotgun_01_F")};
+
+        private _hasGm = isClass (configFile >> "CfgWeapons" >> "gm_hk512_ris_wud");
+        private _gmOk = (!_hasGm) || {
+            ("MDU_7Rnd_12GA_CUAS_Tungsten" in (compatibleMagazines "gm_hk512_ris_wud")) &&
+            {"MDU_7Rnd_12GA_CUAS_Flak" in (compatibleMagazines "gm_hk512_ris_wud")} &&
+            {"optic_ACO_grn" in (compatibleItems "gm_hk512_ris_wud")} &&
+            {(getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "modelSpecial")) == ""}
+        };
+
+        private _hasWs = isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS");
+        private _wsOk = (!_hasWs) || {
+            ("MDU_20Rnd_12GA_CUAS_Tungsten" in (compatibleMagazines "sgun_aa40_lxWS")) &&
+            {"MDU_20Rnd_12GA_CUAS_Flak" in (compatibleMagazines "sgun_aa40_lxWS")}
+        };
+
+        private _redOk = ((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0;
+        [_akOk && _ak74Ok && _stOk && _mxOk && _sgOk, _gmOk, _wsOk, _redOk, _hasGm, _hasWs]
+    }] call skd_fnc_on;
+
+    _res params ["_baseWellsOk", "_gmOk", "_wsOk", "_redOk", "_hasGm", "_hasWs"];
+    ["gm_loaded", _hasGm] call skd_fnc_evidence;
+    ["ws_loaded", _hasWs] call skd_fnc_evidence;
+    [_baseWellsOk, "==", true, "All 4 rifle calibers + Kozlice 12GA accept MDU Buckshot/Mix/Flak"] call skd_fnc_expect;
+    [_gmOk, "==", true, "GM MZF512 RIS accepts 7Rnd MDU 12GA (clean modelSpecial) & optic_ACO_grn"] call skd_fnc_expect;
+    [_wsOk, "==", true, "WS AA-40 accepts 20Rnd MDU 12GA Tungsten & Airburst Flak"] call skd_fnc_expect;
+    [_redOk, "==", true, "100% red tracer configured on C-UAS pellets"] call skd_fnc_expect;
+
+    // Live crate check on server (1200+ mags + optional ACE/GM/WS auto-fill via fn_fillEwCrate!)
+    private _box = createVehicle ["MDU_Box_EW", [2612, 2005, 0], [], 0, "NONE"];
+    [{
+        params ["_b"];
+        if (!isNull _b) then {deleteVehicle _b;};
+    }, [_box]] call skd_fnc_cleanup;
+
+    ["server", { (count (magazineCargo (_this select 0))) >= 1200 }, "==", true, "MDU_Box_EW holds full 1200+ magazines without truncation", 6, [_box]] call skd_fnc_expectOn;
+}] call skd_fnc_step;
+
+["verify Scanner Antenna 60s RF Ping runs strictly client-side on p1", {
+    // 320m north at 20m AGL (locked flyInHeight) -> +3.5 deg elevation (cleanly inside 10-deg horizontal aim cone!)
+    private _rf = ["O_UAV_01_F", AGLToASL [2600, 2320, 20], east, false] call (_lib get "spawnAirDrone");
+    _rf flyInHeight [20, true];
+    [{
+        params ["_list"];
+        [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
+    }, [[_rf]]] call skd_fnc_cleanup;
+
+    ["p1", {
+        params ["_tgt"];
+        player removeWeapon "MDU_Launcher_CUAS";
+        player addWeapon "MDU_EW_Gun";
+        player addHandgunItem "MDU_Antenna_Scanner";
+        player selectWeapon "MDU_EW_Gun";
+        player setDir (player getDir _tgt);
+        mdu_det_lastPing = [];
+        true
+    }, [_rf]] call skd_fnc_on;
+
+    ["p1", {
+        params ["_tgt"];
+        player setDir (player getDir _tgt);
+        private _wd = vectorNormalized (player weaponDirection "MDU_EW_Gun");
+        private _td = vectorNormalized ((getPosASL _tgt) vectorDiff (eyePos player));
+        (currentWeapon player) == "MDU_EW_Gun" &&
+        {(missionNamespace getVariable ["mdu_esd_activeRole", ""]) == "SCANNER"} &&
+        {(_wd vectorDotProduct _td) > (cos 8)}
+    }, "p1 EW Gun with Scanner Antenna aimed cleanly at RF target", 10, [_rf]] call skd_fnc_waitUntil;
+
+    // Trigger RF Ping now that the pistol barrel is genuinely aimed inside the 10-deg cone (same instant call path as MouseButtonDown!)
+    ["p1", {
+        params ["_tgt"];
+        player setDir (player getDir _tgt);
+        missionNamespace setVariable ["mdu_det_scnPingReq", true];
+        [] call MDU_fnc_updateSpectrumDevice;
+        true
+    }, [_rf]] call skd_fnc_on;
+
+    ["p1", { (count (missionNamespace getVariable ["mdu_det_lastPing", []])) >= 6 }, "==", true, "p1 Scanner RF Ping locked target telemetry", 8] call skd_fnc_expectOn;
+    ["p1", { ((missionNamespace getVariable ["mdu_det_lastPing", []]) param [7, 0]) == 60 }, "==", true, "Scanner RF Ping duration matches 60s CBA default", 5] call skd_fnc_expectOn;
+
+    if (isMultiplayer && {(count allPlayers) >= 2}) then {
+        ["p2", { (count (missionNamespace getVariable ["mdu_det_lastPing", []])) == 0 }, "==", true, "p2 did NOT receive p1 private client-side RF Ping", 5] call skd_fnc_expectOn;
+    };
+}] call skd_fnc_step;
+
+[{
+    removeBackpack player;
+    player removeWeapon "MDU_Launcher_CUAS";
+    player removeWeapon "MDU_EW_Gun";
+    player removeItem "MDU_Antenna_Scanner";
+    mdu_det_lastPing = [];
+}, [], "p1"] call skd_fnc_cleanup;

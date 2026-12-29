@@ -41,6 +41,7 @@ mdu_cuas_lastTone       = 0;
                 mdu_jam_esdFireStart = diag_tickTime;
                 if ((missionNamespace getVariable ["mdu_esd_activeRole", "NONE"]) == "SCANNER") then {
                     mdu_det_scnPingReq = true;
+                    [] call MDU_fnc_updateSpectrumDevice;
                 };
             };
             false

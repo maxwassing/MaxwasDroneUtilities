@@ -268,25 +268,34 @@ mdu_smoke_started = true;
 
     private _box = createVehicle ["MDU_Box_EW", [2010, 2010, 0], [], 0, "NONE"];
     sleep 0.25;
-    private _wCargo = weaponCargo _box;
-    private _mCargo = magazineCargo _box;
-    private _iCargo = itemCargo _box;
-    private _bCargo = backpackCargo _box;
-    private _crateOk = ("MDU_EW_Gun" in _wCargo) &&
-        {"MDU_Launcher_CUAS" in _wCargo} &&
-        {"MDU_Mag_CUAS_Micro" in _mCargo} &&
-        {"MDU_30Rnd_762x39_CUAS_Shot" in _mCargo} &&
-        {"MDU_30Rnd_762x39_CUAS_Mix" in _mCargo} &&
-        {"MDU_30Rnd_556x45_CUAS_Shot" in _mCargo} &&
-        {"MDU_30Rnd_556x45_CUAS_Mix" in _mCargo} &&
-        {"MDU_DroneDetector" in _iCargo} &&
-        {"MDU_Battery" in _iCargo} &&
-        {"MDU_Antenna_Scanner" in _iCargo} &&
-        {"MDU_Antenna_Jammer" in _iCargo} &&
-        {"MDU_Antenna_Hijack" in _iCargo} &&
-        {"MDU_Jammer_Bag_Black" in _bCargo};
+    private _wCargo = (weaponCargo _box) apply {toLower _x};
+    private _mCargo = (magazineCargo _box) apply {toLower _x};
+    private _iCargo = (itemCargo _box) apply {toLower _x};
+    private _bCargo = (backpackCargo _box) apply {toLower _x};
+    private _crateOk = ("mdu_ew_gun" in _wCargo) &&
+        {"mdu_launcher_cuas" in _wCargo} &&
+        {"arifle_ak12_f" in _wCargo} &&
+        {"arifle_aks_f" in _wCargo} &&
+        {"arifle_spar_01_blk_f" in _wCargo} &&
+        {"arifle_mx_black_f" in _wCargo} &&
+        {"sgun_huntershotgun_01_f" in _wCargo} &&
+        {({_x == "mdu_mag_cuas_micro"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_556x45_cuas_shot"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_556x45_cuas_mix"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_65x39_cuas_shot"} count _mCargo) >= 100} &&
+        {"optic_aco_grn" in _iCargo} &&
+        {"optic_holosight_blk_f" in _iCargo} &&
+        {"mdu_dronedetector" in _iCargo} &&
+        {({_x == "mdu_battery"} count _iCargo) >= 100} &&
+        {"mdu_antenna_scanner" in _iCargo} &&
+        {"mdu_antenna_jammer" in _iCargo} &&
+        {"mdu_antenna_hijack" in _iCargo} &&
+        {"mdu_jammer_bag_black" in _bCargo};
 
-    ["T10_FenAIS_And_Crate", _fenOk && _crateOk, format ["fenOk=%1 crateOk=%2", _fenOk, _crateOk]] call _assert;
+    ["T10_FenAIS_And_Crate", _fenOk && _crateOk, format ["fenOk=%1 crateOk=%2 w=%3 m=%4 i=%5 b=%6", _fenOk, _crateOk, count _wCargo, count _mCargo, count _iCargo, count _bCargo]] call _assert;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);
 
     // -------------------------------------------------------------------------

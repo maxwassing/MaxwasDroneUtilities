@@ -45,9 +45,11 @@ Found in Eden under *Props → Supplies* and in Zeus:
   * **4× `MDU Scanner Antenna (1600m)`** (`MDU_Antenna_Scanner`)
   * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
   * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
-  * **2× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **10× `MDU C-UAS Micro-Interceptor (30-1000m)`** (`MDU_Mag_CUAS_Micro`)
-  * **2× `AKM 7.62 mm`** (`arifle_AKM_F`) + **48× C-UAS Anti-Drone Rifle Magazines** (`10× 7.62 Shot`, `6× 7.62 Mix`, `8× 5.45 Shot`, `10× 5.56 STANAG Shot`, `6× 5.56 STANAG Mix`, `8× 6.5 MX Shot`)
-  * **9× MDU RF Jammer Backpacks** (`3× Black`, `2× Woodland`, `2× MTP`, `2× Geometric`)
+  * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× `MDU C-UAS Micro-Missile (30-1000m)`** (`MDU_Mag_CUAS_Micro`)
+  * **Complete Compatible Rifle & Shotgun Rack:** `2× AKM`, `2× AK-12`, `2× AKS-74U`, `2× SPAR-16 (HK416 5.56)`, `2× MX 6.5 Black`, `2× Kozlice 12G` *(+ `2× AA-40 12G` auto-shotgun & `100×` buckshot drums when Western Sahara is loaded)*
+  * **100× of EVERY C-UAS Magazine & Battery:** `100×` each of `MDU 7.62mm Buckshot` / `50/50 Mix`, `MDU 5.45mm Buckshot`, `MDU 5.56mm Buckshot` / `50/50 Mix`, `MDU 6.5mm Buckshot`, `100× 12G Pellets`, `100× MDU_Battery` *(+ `100× ACE_UAVBattery` & `40× DB_fpv_battery` if loaded)*
+  * **Green & Anti-Drone Optics:** `8× ACO (Green)` (`optic_Aco_grn`), `4× Mk17 Holosight`, `4× ERCO`
+  * **9× MDU RF Jammer Backpacks** (`3× Black`, `2× Woodland`, `2× MTP`, `2× Geometric`) + `2× Carryall`
   * **16× `MDU EW Power Cell`** (`MDU_Battery`) **+ 16× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 8× `DB_fpv_battery`** *(if ArmaFPV loaded)*
   * **8× UAV Terminals** (`4× BLUFOR`, `2× OPFOR`, `2× INDFOR`) + **2× `ToolKit`**
 

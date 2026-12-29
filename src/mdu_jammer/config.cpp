@@ -139,8 +139,8 @@ class CfgMagazines {
     class MDU_Mag_CUAS_Micro: Titan_AA {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU C-UAS Micro-Interceptor (30-1000m)";
-        displayNameShort = "C-UAS Micro";
+        displayName = "MDU C-UAS Micro-Missile (30-1000m)";
+        displayNameShort = "MDU Missile";
         descriptionShort = "Lightweight optical-guided micro-interceptor canister for MDU C-UAS Launcher. Proximity airburst flak kills micro-UAVs, Crocus FPVs, Tura, AP-5 and Fiber-Optic drones (30-1000m).";
         ammo = "MDU_Ammo_CUAS_Micro";
         mass = 28;
@@ -151,9 +151,9 @@ class CfgMagazines {
     class MDU_30Rnd_762x39_CUAS_Shot: 30Rnd_762x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "7.62mm 30Rnd C-UAS Anti-Drone Shot";
-        displayNameShort = "C-UAS Shot";
-        descriptionShort = "30Rnd 7.62x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs; reduced armor penetration at long range).";
+        displayName = "MDU 7.62mm Buckshot Mag (AK-47/AKM/AK-12)";
+        displayNameShort = "MDU Buckshot";
+        descriptionShort = "30Rnd 7.62x39mm anti-drone buckshot cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs; reduced armor penetration at long range).";
         ammo = "MDU_Ammo_762x39_CUAS_Shot";
         initSpeed = 630;
         tracersEvery = 3;
@@ -162,9 +162,9 @@ class CfgMagazines {
     class MDU_30Rnd_762x39_CUAS_Mix: 30Rnd_762x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "7.62mm 30Rnd C-UAS Mixed (FMJ/Shot)";
-        displayNameShort = "C-UAS Mix";
-        descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone cartridges (100% native engine ballistics, 0 scripts).";
+        displayName = "MDU 7.62mm 50/50 FMJ+Buckshot Mag (AK-47/AK-12)";
+        displayNameShort = "MDU 50/50 Mix";
+        descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone buckshot cartridges (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_762x39_CUAS_Mix";
         initSpeed = 670;
         tracersEvery = 4;
@@ -174,9 +174,9 @@ class CfgMagazines {
     class MDU_30Rnd_545x39_CUAS_Shot: 30Rnd_545x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "5.45mm 30Rnd C-UAS Anti-Drone Shot";
-        displayNameShort = "C-UAS Shot";
-        descriptionShort = "30Rnd 5.45x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
+        displayName = "MDU 5.45mm Buckshot Mag (AK-74/AKS-74U)";
+        displayNameShort = "MDU Buckshot";
+        descriptionShort = "30Rnd 5.45x39mm anti-drone buckshot cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
         ammo = "MDU_Ammo_545x39_CUAS_Shot";
         initSpeed = 650;
         tracersEvery = 3;
@@ -186,9 +186,9 @@ class CfgMagazines {
     class MDU_30Rnd_556x45_CUAS_Shot: 30Rnd_556x45_Stanag {
         scope = 2;
         author = "Maxwa";
-        displayName = "5.56mm 30Rnd C-UAS Anti-Drone Shot (STANAG)";
-        displayNameShort = "C-UAS Shot";
-        descriptionShort = "30Rnd 5.56x45mm STANAG anti-drone multiball cartridges (6 tungsten micro-pellets per shot, fits M4/HK416/NAF C7/C8/SPAR, effective to ~60m vs FPVs).";
+        displayName = "MDU 5.56mm Buckshot Mag (STANAG/M4/C7/SPAR)";
+        displayNameShort = "MDU Buckshot";
+        descriptionShort = "30Rnd 5.56x45mm STANAG anti-drone buckshot cartridges (6 tungsten micro-pellets per shot, fits M4/HK416/NAF C7/C8/SPAR, effective to ~60m vs FPVs).";
         ammo = "MDU_Ammo_556x45_CUAS_Shot";
         initSpeed = 650;
         tracersEvery = 3;
@@ -197,9 +197,9 @@ class CfgMagazines {
     class MDU_30Rnd_556x45_CUAS_Mix: 30Rnd_556x45_Stanag {
         scope = 2;
         author = "Maxwa";
-        displayName = "5.56mm 30Rnd C-UAS Mixed (STANAG FMJ/Shot)";
-        displayNameShort = "C-UAS Mix";
-        descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone cartridges (100% native engine ballistics, 0 scripts).";
+        displayName = "MDU 5.56mm 50/50 FMJ+Buckshot Mag (STANAG/M4/C7)";
+        displayNameShort = "MDU 50/50 Mix";
+        descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone buckshot cartridges (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_556x45_CUAS_Mix";
         initSpeed = 720;
         tracersEvery = 4;
@@ -209,9 +209,9 @@ class CfgMagazines {
     class MDU_30Rnd_65x39_CUAS_Shot: 30Rnd_65x39_caseless_mag {
         scope = 2;
         author = "Maxwa";
-        displayName = "6.5mm 30Rnd C-UAS Anti-Drone Shot (MX)";
-        displayNameShort = "C-UAS Shot";
-        descriptionShort = "30Rnd 6.5x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
+        displayName = "MDU 6.5mm Buckshot Mag (MX)";
+        displayNameShort = "MDU Buckshot";
+        descriptionShort = "30Rnd 6.5x39mm anti-drone buckshot cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
         ammo = "MDU_Ammo_65x39_CUAS_Shot";
         initSpeed = 640;
         tracersEvery = 3;
@@ -383,7 +383,10 @@ class CfgVehicles {
         scopeCurator = 2;
         author = "Maxwa";
         displayName = "MDU All-in-One EW Crate";
-        maximumLoad = 8000;
+        maximumLoad = 100000;
+        transportMaxWeapons = 500;
+        transportMaxMagazines = 5000;
+        transportMaxBackpacks = 100;
         class TransportWeapons {
             class _xx_MDU_EW_Gun {
                 weapon = "MDU_EW_Gun";
@@ -391,41 +394,65 @@ class CfgVehicles {
             };
             class _xx_MDU_Launcher_CUAS {
                 weapon = "MDU_Launcher_CUAS";
-                count = 2;
+                count = 4;
             };
             class _xx_arifle_AKM_F {
                 weapon = "arifle_AKM_F";
+                count = 2;
+            };
+            class _xx_arifle_AK12_F {
+                weapon = "arifle_AK12_F";
+                count = 2;
+            };
+            class _xx_arifle_AKS_F {
+                weapon = "arifle_AKS_F";
+                count = 2;
+            };
+            class _xx_arifle_SPAR_01_blk_F {
+                weapon = "arifle_SPAR_01_blk_F";
+                count = 2;
+            };
+            class _xx_arifle_MX_Black_F {
+                weapon = "arifle_MX_Black_F";
+                count = 2;
+            };
+            class _xx_sgun_HunterShotgun_01_F {
+                weapon = "sgun_HunterShotgun_01_F";
                 count = 2;
             };
         };
         class TransportMagazines {
             class _xx_MDU_Mag_CUAS_Micro {
                 magazine = "MDU_Mag_CUAS_Micro";
-                count = 10;
+                count = 100;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot";
-                count = 10;
+                count = 100;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Mix {
                 magazine = "MDU_30Rnd_762x39_CUAS_Mix";
-                count = 6;
+                count = 100;
             };
             class _xx_MDU_30Rnd_545x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_545x39_CUAS_Shot";
-                count = 8;
+                count = 100;
             };
             class _xx_MDU_30Rnd_556x45_CUAS_Shot {
                 magazine = "MDU_30Rnd_556x45_CUAS_Shot";
-                count = 10;
+                count = 100;
             };
             class _xx_MDU_30Rnd_556x45_CUAS_Mix {
                 magazine = "MDU_30Rnd_556x45_CUAS_Mix";
-                count = 6;
+                count = 100;
             };
             class _xx_MDU_30Rnd_65x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_65x39_CUAS_Shot";
-                count = 8;
+                count = 100;
+            };
+            class _xx_2Rnd_12Gauge_Pellets {
+                magazine = "2Rnd_12Gauge_Pellets";
+                count = 100;
             };
         };
         class TransportBackpacks {
@@ -445,6 +472,10 @@ class CfgVehicles {
                 backpack = "MDU_Jammer_Bag_EAF";
                 count = 2;
             };
+            class _xx_B_Carryall_oli {
+                backpack = "B_Carryall_oli";
+                count = 2;
+            };
         };
         class TransportItems {
             class _xx_MDU_Detector {
@@ -453,7 +484,7 @@ class CfgVehicles {
             };
             class _xx_MDU_Battery {
                 name = "MDU_Battery";
-                count = 16;
+                count = 100;
             };
             class _xx_MDU_Antenna_Scanner {
                 name = "MDU_Antenna_Scanner";
@@ -465,6 +496,18 @@ class CfgVehicles {
             };
             class _xx_MDU_Antenna_Hijack {
                 name = "MDU_Antenna_Hijack";
+                count = 4;
+            };
+            class _xx_optic_ACO_grn {
+                name = "optic_ACO_grn";
+                count = 8;
+            };
+            class _xx_optic_Holosight_blk_F {
+                name = "optic_Holosight_blk_F";
+                count = 4;
+            };
+            class _xx_optic_ERCO_blk_F {
+                name = "optic_ERCO_blk_F";
                 count = 4;
             };
             class _xx_B_UavTerminal {

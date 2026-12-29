@@ -52,6 +52,12 @@ class CfgFunctions {
     };
 };
 
+class CfgRemoteExec {
+    class Functions {
+        class MDU_fnc_applyUnitGear { allowedTargets = 0; };
+    };
+};
+
 class CfgVehicles {
     class Logic;
     class Module_F: Logic {

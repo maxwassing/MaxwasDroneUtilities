@@ -24,7 +24,7 @@ mdu_core_serverInitDone = true;
                 {fuel _x < 0.85} &&
                 {fuel _x > 0.01}
             ) then {
-                [_x, 1] remoteExecCall ["setFuel", _x];
+                [_x, 1] remoteExecCall ["MDU_fnc_refuelDroneLocal", _x];
             };
         } forEach allUnitsUAV;
     },

@@ -1,9 +1,10 @@
 /*
  * Author: Maxwa
- * Server-side MP-safe drone/UGV hijacking handler.
- * Cleanly terminates enemy AI scripts (FPV_AI_Drones & MDU_AI), swaps UAV AI crew
- * to the hijacker's side so friendlies won't shoot it, preserves flight state,
- * and hands control to the hijacker (manual flight + map waypoints via UAV Terminal).
+ * Server-side MP/HC-safe drone/UGV hijacking handler.
+ * Cleanly terminates enemy AI scripts (FPV_AI_Drones & MDU_AI), strips enemy crew,
+ * safely waits for async setOwner 2 locality transfer before running AL commands,
+ * spawns matching friendly UAV AI crew, preserves flight state, and hands control
+ * to the hijacker (manual flight + map waypoints via UAV Terminal).
  *
  * Arguments:
  * 0: Target Drone/UGV <OBJECT>
@@ -22,9 +23,12 @@ if (!isServer) exitWith {
 if (isNull _drone || {!alive _drone} || {isNull _hijacker} || {!alive _hijacker}) exitWith {};
 if !(missionNamespace getVariable ["mdu_hijack_enabled", true]) exitWith {};
 if ([_drone] call MDU_fnc_isFiberOptic) exitWith {};
+if (_drone getVariable ["mdu_hijack_inProgress", false]) exitWith {};
 
 private _newSide = side group _hijacker;
 if !(_newSide in [west, east, independent]) exitWith {};
+
+_drone setVariable ["mdu_hijack_inProgress", true, false];
 
 // 1) Terminate enemy AI scripts cleanly (FPV_AI_Drones + MDU_AI)
 _drone setVariable ["FPV_AI_Drones_disabled", true, true];
@@ -40,12 +44,7 @@ private _posASL = getPosASL _drone;
 private _dir = getDir _drone;
 private _hadGunner = (count (allTurrets _drone)) > 0;
 
-// Ensure server owns the drone before local flight/fuel/engine restoration (important with HC / fenAIS!)
-if (!local _drone) then {
-    _drone setOwner 2;
-};
-
-// 2) Remove old enemy AI crew (disconnecting any enemy player terminal first)
+// 2) Disconnect any enemy human operator & strip old enemy AI crew FIRST
 private _oldOp = (UAVControl _drone) param [0, objNull];
 if (!isNull _oldOp && {isPlayer _oldOp} && {_oldOp != _hijacker}) then {
     [_drone, false] remoteExecCall ["MDU_fnc_onHijackComplete", _oldOp];
@@ -58,60 +57,88 @@ private _oldGroup = group driver _drone;
     };
 } forEach (crew _drone);
 if (!isNull _oldGroup && {count units _oldGroup == 0}) then {
-    [_oldGroup] remoteExecCall ["deleteGroup", groupOwner _oldGroup];
+    [_oldGroup] remoteExecCall ["MDU_fnc_deleteGroupLocal", groupOwner _oldGroup];
 };
 
-// 3) Create matching side UAV AI crew so Arma recognizes full ownership & allows waypoints
-private _aiClass = switch (_newSide) do {
-    case west:        {"B_UAV_AI"};
-    case east:        {"O_UAV_AI"};
-    case independent: {"I_UAV_AI"};
-    default           {"B_UAV_AI"};
+// 3) Request server locality (async across MP/HC) and wait cleanly before AL restoration
+if (!local _drone) then {
+    _drone setOwner 2;
 };
 
-private _newGroup = createGroup [_newSide, true];
-private _drv = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
-_drv moveInDriver _drone;
-if (isNull driver _drone) then {
-    _drv moveInAny _drone;
-};
+private _finishHijack = {
+    params ["_drone", "_hijacker", "_newSide", "_vel", "_posASL", "_dir", "_hadGunner"];
+    if (isNull _drone || {!alive _drone}) exitWith {};
+    _drone setVariable ["mdu_hijack_inProgress", false, false];
 
-if (_hadGunner) then {
-    private _gun = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
-    _gun moveInGunner _drone;
-    if (vehicle _gun != _drone) then {
-        deleteVehicle _gun;
+    // Create matching side UAV AI crew so Arma recognizes full ownership & allows waypoints
+    private _aiClass = switch (_newSide) do {
+        case west:        {"B_UAV_AI"};
+        case east:        {"O_UAV_AI"};
+        case independent: {"I_UAV_AI"};
+        default           {"B_UAV_AI"};
     };
+
+    private _newGroup = createGroup [_newSide, true];
+    private _drv = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
+    _drv moveInDriver _drone;
+    if (isNull driver _drone) then {
+        _drv moveInAny _drone;
+    };
+
+    if (_hadGunner) then {
+        private _gun = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
+        _gun moveInGunner _drone;
+        if (vehicle _gun != _drone) then {
+            deleteVehicle _gun;
+        };
+    };
+
+    // Restore flight momentum, engine & fuel (guaranteed local to server here!)
+    if (local _drone) then {
+        _drone setHitPointDamage ["HitEngine", 0];
+        _drone setFuel ((fuel _drone) max 0.85);
+        _drone engineOn true;
+        _drone setAutonomous true;
+        if (_drone isKindOf "Air" && {((getPosATL _drone) select 2) > 2}) then {
+            _drone setPosASL _posASL;
+            _drone setDir _dir;
+            _drone setVelocity [(_vel select 0) * 0.35, (_vel select 1) * 0.35, (_vel select 2) max 0];
+            _drone flyInHeight (((getPosATL _drone) select 2) max 25);
+        };
+    } else {
+        // Fallback if ownership stayed on a client despite setOwner
+        [_drone, 0] remoteExecCall ["MDU_fnc_damageEngineLocal", _drone];
+        [_drone, (fuel _drone) max 0.85] remoteExecCall ["MDU_fnc_refuelDroneLocal", _drone];
+    };
+
+    _newGroup setBehaviour "AWARE";
+    _newGroup setCombatMode "YELLOW";
+
+    while {(count (waypoints _newGroup)) > 0} do {
+        deleteWaypoint [_newGroup, 0];
+    };
+
+    // Short delay so new friendly UAV crew syncs to the hijacker's client before terminal auto-connect
+    [
+        {
+            params ["_uav", "_unit"];
+            if (!isNull _uav && {alive _uav} && {!isNull _unit} && {alive _unit}) then {
+                [_uav, true] remoteExecCall ["MDU_fnc_onHijackComplete", _unit];
+            };
+        },
+        [_drone, _hijacker],
+        0.20
+    ] call CBA_fnc_waitAndExecute;
 };
 
-// Restore flight momentum, ensure engine & fuel stay healthy after capture
-_drone setHitPointDamage ["HitEngine", 0];
-_drone setFuel ((fuel _drone) max 0.85);
-_drone engineOn true;
-_drone setAutonomous true;
-if (_drone isKindOf "Air" && {((getPosATL _drone) select 2) > 2}) then {
-    _drone setPosASL _posASL;
-    _drone setDir _dir;
-    _drone setVelocity [(_vel select 0) * 0.35, (_vel select 1) * 0.35, (_vel select 2) max 0];
-    _drone flyInHeight (((getPosATL _drone) select 2) max 25);
-};
-
-_newGroup setBehaviour "AWARE";
-_newGroup setCombatMode "YELLOW";
-
-// Clear any inherited enemy waypoints
-while {(count (waypoints _newGroup)) > 0} do {
-    deleteWaypoint [_newGroup, 0];
-};
-
-// Short delay so new friendly UAV crew syncs to the hijacker's client before terminal auto-connect
+// Wait up to 1.2s for async MP setOwner 2 to finish (executes immediately on same frame if already local!)
 [
     {
-        params ["_uav", "_unit"];
-        if (!isNull _uav && {alive _uav} && {!isNull _unit} && {alive _unit}) then {
-            [_uav, true] remoteExecCall ["MDU_fnc_onHijackComplete", _unit];
-        };
+        params ["_drone"];
+        isNull _drone || {!alive _drone} || {local _drone}
     },
-    [_drone, _hijacker],
-    0.20
-] call CBA_fnc_waitAndExecute;
+    _finishHijack,
+    [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner],
+    1.2,
+    _finishHijack
+] call CBA_fnc_waitUntilAndExecute;

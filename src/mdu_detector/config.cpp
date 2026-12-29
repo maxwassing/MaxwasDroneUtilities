@@ -129,6 +129,12 @@ class CfgFunctions {
     };
 };
 
+class CfgRemoteExec {
+    class Functions {
+        class MDU_fnc_updateScannerMarker { allowedTargets = 1; };
+    };
+};
+
 class Extended_PreInit_EventHandlers {
     class mdu_detector {
         init = "call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_preInitDetector.sqf';";

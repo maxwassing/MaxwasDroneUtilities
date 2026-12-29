@@ -30,6 +30,13 @@ private _isStopped = {
 };
 
 while {!(call _isStopped)} do {
+    if (!local _drone) exitWith {
+        _drone setVariable ["mdu_ai_running", false, true];
+        private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
+        if !(_reArgs isEqualTo []) then {
+            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+        };
+    };
     private _nearPlayer = true;
     // Fixed-wing UAVs use native Arma flight model (doMove + flyInHeight)
     if (_isFixedWing) then {
@@ -67,9 +74,9 @@ while {!(call _isStopped)} do {
         private _spotted = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
         if (!isNull _spotted) then {
             private _relayRad = missionNamespace getVariable ["mdu_ai_scoutAlertRange", 800];
-            private _now = diag_tickTime;
+            private _now = time;
 
-            // Relay to all friendly MDU AI drones within radius
+            // Relay to all friendly MDU AI drones within radius (synced across Server/HC)
             {
                 if (
                     !isNull _x &&
@@ -79,11 +86,11 @@ while {!(call _isStopped)} do {
                     {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
                     {(_x distance2D _drone) <= _relayRad}
                 ) then {
-                    _x setVariable ["mdu_ai_relayedTarget", [_spotted, _now]];
+                    _x setVariable ["mdu_ai_relayedTarget", [_spotted, _now], true];
                 };
             } forEach allUnitsUAV;
 
-            // Relay to friendly AI UAV Operators
+            // Relay to friendly AI UAV Operators (synced across Server/HC)
             {
                 if (
                     !isNull _x &&
@@ -92,7 +99,7 @@ while {!(call _isStopped)} do {
                     {(side group _x) isEqualTo _side} &&
                     {(_x distance2D _drone) <= _relayRad}
                 ) then {
-                    _x setVariable ["mdu_op_relayedTarget", [_spotted, _now]];
+                    _x setVariable ["mdu_op_relayedTarget", [_spotted, _now], true];
                 };
             } forEach allUnits;
         };

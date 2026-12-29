@@ -42,7 +42,7 @@ private _detonateAir = {
     _boom setPosASL _p;
     _boom setDamage 1;
     if (!isNull _tgt && {alive _tgt} && {(_p distance (getPosASL _tgt)) < 7.5}) then {
-        _tgt setHitPointDamage ["HitEngine", 1];
+        [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
         if ((unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone}) then {
             _tgt setDamage 1;
         };
@@ -60,6 +60,13 @@ private _isStopped = {
 };
 
 while {!(call _isStopped)} do {
+    if (!local _drone) exitWith {
+        _drone setVariable ["mdu_ai_running", false, true];
+        private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
+        if !(_reArgs isEqualTo []) then {
+            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+        };
+    };
     private _rawLod = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _lodDist = _rawLod max 900;
     private _nearActivity = (_rawLod <= 0) ||

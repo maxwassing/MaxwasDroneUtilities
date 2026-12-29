@@ -1,6 +1,10 @@
 # Maxwa's Drone Utilities (`@MaxwasDroneUtilities`)
 
-Modular Electronic Warfare (EW) & Counter-UAS utilities mod for **Arma 3**, designed from the ground up for dedicated-server stability, zero RPT spam, and conflict-free compatibility with CBA3, ACE3, Contact/Enoch, ArmaFPV (Crocus), Western Sahara (Tura / AP-5 Bustard), KVN Fiber-Optic drones, DUI Squad Radar, and `fenAIS`.
+![AI-Assisted & MP Audited](.github/assets/ai-assisted-badge.svg)
+
+Modular Electronic Warfare (EW) & Counter-UAS utilities mod for **Arma 3**, designed from the ground up for dedicated-server stability, Headless Client (HC) locality safety, zero RPT spam, and conflict-free compatibility with CBA3, ACE3, Contact/Enoch, ArmaFPV (Crocus), Western Sahara (Tura / AP-5 Bustard), KVN Fiber-Optic drones, DUI Squad Radar, and `fenAIS`.
+
+> **Transparency Note:** This mod is developed with AI assistance and explicitly audited against Arma 3 Dedicated Server / Headless Client / JIP **locality rules** (`AL/EG`, strict `CfgRemoteExec` whitelisting without overriding server policy, async `setOwner` handoffs, and automated `arma3server_x64` live verification).
 
 > **Full Reference Manual:** See **[MANUAL.md](MANUAL.md)** (English) or **[HANDLEIDING.md](HANDLEIDING.md)** (Dutch) for every control, CBA setting, battery duration, crate item, and Eden/Zeus/`fenAIS` workflow.
 

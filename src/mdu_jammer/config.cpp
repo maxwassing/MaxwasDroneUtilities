@@ -284,9 +284,19 @@ class CfgFunctions {
             class updateJammerClient {};
             class updateEmpGun {};
             class jamDroneLocal {};
+            class jamDroneTumble {};
             class notifyJammedLink {};
             class registerStaticJammer {};
         };
+    };
+};
+
+class CfgRemoteExec {
+    class Functions {
+        class MDU_fnc_jamDroneLocal        { allowedTargets = 0; };
+        class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
+        class MDU_fnc_notifyJammedLink     { allowedTargets = 1; };
+        class MDU_fnc_registerStaticJammer { allowedTargets = 2; };
     };
 };
 

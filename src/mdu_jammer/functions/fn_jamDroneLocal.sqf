@@ -87,44 +87,6 @@ if (_effect == "OVERLOAD") exitWith {
 };
 
 // Mode "CRASH" (FALL - default) -> disarm Crocus warhead & tumble dead to the ground WITHOUT exploding!
+// Delegated to MDU_fnc_jamDroneTumble so mid-fall MP ownership bounces hand off cleanly!
 _drone setVariable ["DB_fpv_isDetonating", true, true];
-
-[_drone] spawn {
-    params ["_uav"];
-    private _spinDir = selectRandom [-1, 1];
-    private _tStart = diag_tickTime;
-    private _tiltX = (random 0.45 + 0.25) * _spinDir;
-    private _tiltY = (random 0.35 - 0.17);
-
-    while {!isNull _uav && {alive _uav} && {(diag_tickTime - _tStart) < 7.5}} do {
-        private _alt = (getPosATL _uav) select 2;
-        if (isTouchingGround _uav || {_alt < 0.9}) exitWith {
-            _uav setHitPointDamage ["HitEngine", 1];
-            _uav setFuel 0;
-            _uav engineOn false;
-            _uav setVelocity [0, 0, 0];
-            _uav setDamage 0.88;
-        };
-
-        _uav engineOn false;
-        _uav setFuel 0;
-
-        private _dt = diag_tickTime - _tStart;
-        private _v = velocity _uav;
-        private _vz = ((_v select 2) - (0.95 + (_dt * 0.55))) max -24;
-        _uav setVelocity [(_v select 0) * 0.94, (_v select 1) * 0.94, _vz];
-
-        private _ang = (_dt * 220) * _spinDir;
-        private _up = vectorNormalized [_tiltX * cos _ang, _tiltY * sin _ang, (0.55 - (_dt * 0.12)) max 0.10];
-        _uav setVectorUp _up;
-
-        sleep 0.05;
-    };
-
-    if (!isNull _uav && {alive _uav}) then {
-        _uav setHitPointDamage ["HitEngine", 1];
-        _uav setFuel 0;
-        _uav engineOn false;
-        _uav setDamage 0.88;
-    };
-};
+[_drone, 7.5] call MDU_fnc_jamDroneTumble;

@@ -114,7 +114,7 @@ def strip_sqf_comments_and_strings(code: str) -> str:
 
 
 def check_build_pipeline() -> None:
-    print("\n[1/6] Running build.py pipeline...")
+    print("\n[1/7] Running build.py pipeline...")
     res = subprocess.run([sys.executable, str(ROOT / "build.py")], capture_output=True, text=True)
     if res.returncode != 0:
         fail(f"build.py exited with code {res.returncode}:\n{res.stdout}\n{res.stderr}")
@@ -123,7 +123,7 @@ def check_build_pipeline() -> None:
 
 
 def check_functions_and_sqf() -> None:
-    print("\n[2/6] Auditing CfgFunctions, SQF references & bracket balance...")
+    print("\n[2/7] Auditing CfgFunctions, SQF references & bracket balance...")
     registered: set[str] = set()
     defined_inline: set[str] = set()
     all_sqf_files: set[Path] = set()
@@ -193,7 +193,7 @@ def check_functions_and_sqf() -> None:
 
 
 def check_configs_and_sounds() -> None:
-    print("\n[3/6] Auditing configs, CfgPatches lists, and playSound3D paths...")
+    print("\n[3/7] Auditing configs, CfgPatches lists, and playSound3D paths...")
     jam_cfg = (SRC / "mdu_jammer" / "config.cpp").read_text(encoding="utf-8")
     if re.search(r"class\s+hgun_esd_01_base_F[^{]*\{\s*class\s+WeaponSlotsInfo\s*:\s*WeaponSlotsInfo", jam_cfg, re.S):
         fail("mdu_jammer/config.cpp re-inherits WeaponSlotsInfo on hgun_esd_01_base_F (causes Arma RPT warning!)")
@@ -238,7 +238,7 @@ def check_configs_and_sounds() -> None:
 
 
 def check_wav_quality() -> None:
-    print("\n[4/6] Validating all synthesized .wav audio assets...")
+    print("\n[4/7] Validating all synthesized .wav audio assets...")
     for rel in EXPECTED_SOUNDS:
         p = SRC / rel
         if not p.exists():
@@ -269,7 +269,7 @@ def check_wav_quality() -> None:
 
 
 def check_fenais_escaping() -> None:
-    print("\n[5/6] Simulating fenAIS exec: format escaping across all 5 hooked module payloads...")
+    print("\n[5/7] Simulating fenAIS exec: format escaping across all 5 hooked module payloads...")
     # Simulate SQF: format ["[%%1, %1, %2] call MDU_fnc_fenAisOnSpawnGroup;", str _actionType, str _payload]
     # followed by fenAIS_fnc_spawnGroup: format [_execStr, "_spnGrp"]
     test_cases = [
@@ -293,7 +293,7 @@ def check_fenais_escaping() -> None:
 
 
 def check_pbo_sync() -> None:
-    print("\n[6/6] Verifying PBO presence & SHA-256 sync between build/ and addons/...")
+    print("\n[6/7] Verifying PBO presence & SHA-256 sync between build/ and addons/...")
     for addon in EXPECTED_ADDONS:
         p_build = ROOT / "build" / "@MaxwasDroneUtilities" / "addons" / f"{addon}.pbo"
         p_root = ROOT / "addons" / f"{addon}.pbo"
@@ -307,6 +307,72 @@ def check_pbo_sync() -> None:
     ok(f"All {len(EXPECTED_ADDONS)} PBOs present and byte-identical in build/@MaxwasDroneUtilities/addons/ and addons/")
 
 
+def check_mp_locality_and_remote_exec() -> None:
+    print("\n[7/7] Auditing Arma 3 Multiplayer Locality, Headless Client safety & CfgRemoteExec...")
+
+    # 1) Collect all whitelisted CfgRemoteExec >> Functions across addons and verify no global mode override
+    whitelisted: set[str] = set()
+    for addon in EXPECTED_ADDONS:
+        cfg_txt = (SRC / addon / "config.cpp").read_text(encoding="utf-8")
+        m_re = re.search(r"class\s+CfgRemoteExec\s*\{(.*?)\n\};", cfg_txt, re.S)
+        if m_re:
+            re_body = m_re.group(1)
+            if re.search(r"\b(mode|jip)\s*=", re_body):
+                fail(f"{addon}/config.cpp overrides global CfgRemoteExec mode/jip (must never alter server policy!)")
+            for fn in re.findall(r"class\s+(MDU_fnc_[A-Za-z0-9_]+)\s*\{", re_body):
+                whitelisted.add(fn.lower())
+
+    # 2) Verify EVERY remoteExec / remoteExecCall in SQF targets an explicitly whitelisted MDU_fnc_* function
+    remote_calls = 0
+    for sqf in sorted(SRC.rglob("*.sqf")):
+        txt = strip_sqf_comments_and_strings(sqf.read_text(encoding="utf-8"))
+        raw_txt = sqf.read_text(encoding="utf-8")
+        for m in re.finditer(r'remoteExec(?:Call)?\s*\[\s*"([^"]+)"', raw_txt):
+            fn_name = m.group(1)
+            remote_calls += 1
+            if not fn_name.lower().startswith("mdu_fnc_"):
+                fail(f"Raw engine command '{fn_name}' in remoteExec ({sqf.relative_to(ROOT)}) - wrap in an MDU_fnc_* helper for CfgRemoteExec mode=1 compatibility!")
+            elif fn_name.lower() not in whitelisted:
+                fail(f"Unwhitelisted remoteExec function '{fn_name}' in {sqf.relative_to(ROOT)} (missing from CfgRemoteExec!)")
+
+    # 3) Verify required local-ownership guards in AI / HC / local-execution functions
+    must_guard_local = [
+        "mdu_core/functions/fn_refuelDroneLocal.sqf",
+        "mdu_core/functions/fn_damageEngineLocal.sqf",
+        "mdu_core/functions/fn_deleteGroupLocal.sqf",
+        "mdu_jammer/functions/fn_jamDroneLocal.sqf",
+        "mdu_jammer/functions/fn_jamDroneTumble.sqf",
+        "mdu_ai/functions/fn_startDroneAI.sqf",
+        "mdu_ai/functions/fn_startUAVOperator.sqf",
+        "mdu_ai/functions/fn_aiSteerTo.sqf",
+        "mdu_ai/functions/fn_aiDropper.sqf",
+        "mdu_ai/functions/fn_aiFpvStyle.sqf",
+        "mdu_ai/functions/fn_aiInterceptor.sqf",
+        "mdu_ai/functions/fn_aiScout.sqf",
+        "mdu_ai/functions/fn_aiSkirmish.sqf",
+        "mdu_ai/functions/fn_aiUgvHunter.sqf",
+        "mdu_modules/functions/fn_applyUnitGear.sqf",
+    ]
+    for rel in must_guard_local:
+        p = SRC / rel
+        if p.exists():
+            txt = p.read_text(encoding="utf-8")
+            if not re.search(r"\blocal\s+_[A-Za-z0-9_]+", txt):
+                fail(f"Missing Arma 3 locality guard ('local _obj') in {rel}")
+
+    # 4) Verify hijack server awaits async setOwner 2 completion before AL commands
+    hj = (SRC / "mdu_hijack" / "functions" / "fn_hijackDroneServer.sqf").read_text(encoding="utf-8")
+    if "setOwner 2" in hj and "waitUntilAndExecute" not in hj:
+        fail("fn_hijackDroneServer.sqf calls setOwner 2 without waiting for async locality transfer!")
+
+    # 5) Verify Scout target relays use synced time (not machine-local diag_tickTime)
+    scout_txt = (SRC / "mdu_ai" / "functions" / "fn_aiScout.sqf").read_text(encoding="utf-8")
+    if 'setVariable ["mdu_ai_relayedTarget"' in scout_txt and ", true]" not in scout_txt:
+        fail("fn_aiScout.sqf mdu_ai_relayedTarget must be globally synced (true) for multi-HC servers!")
+
+    ok(f"Verified {remote_calls} remoteExecCall sites against {len(whitelisted)} CfgRemoteExec entries + {len(must_guard_local)} HC/MP locality guards")
+
+
 def main() -> int:
     print("=== MDU Automated Audit Suite ===")
     check_build_pipeline()
@@ -315,6 +381,7 @@ def main() -> int:
     check_wav_quality()
     check_fenais_escaping()
     check_pbo_sync()
+    check_mp_locality_and_remote_exec()
 
     print("\n=== Audit Summary ===")
     print(f"Errors:   {len(errors)}")

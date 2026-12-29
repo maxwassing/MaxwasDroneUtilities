@@ -31,7 +31,20 @@ class CfgFunctions {
             class isEwGun {};
             class getAntennaRole {};
             class getGunPowerProfile {};
+            class refuelDroneLocal {};
+            class damageEngineLocal {};
+            class deleteGroupLocal {};
+            class debugChat {};
         };
+    };
+};
+
+class CfgRemoteExec {
+    class Functions {
+        class MDU_fnc_refuelDroneLocal  { allowedTargets = 0; };
+        class MDU_fnc_damageEngineLocal { allowedTargets = 0; };
+        class MDU_fnc_deleteGroupLocal  { allowedTargets = 0; };
+        class MDU_fnc_debugChat         { allowedTargets = 1; };
     };
 };
 

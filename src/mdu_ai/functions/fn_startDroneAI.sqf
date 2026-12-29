@@ -15,11 +15,10 @@ params [
     ["_opts", [], [[]]]
 ];
 
-if (!isServer) exitWith {
-    [_drone, _style, _opts] remoteExecCall ["MDU_fnc_startDroneAI", 2];
-};
-
 if (isNull _drone || {!alive _drone}) exitWith {};
+if (!local _drone) exitWith {
+    [_drone, _style, _opts] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+};
 if (_drone getVariable ["mdu_ai_running", false]) exitWith {};
 
 // Ensure the drone has an active AI crew so Arma flight physics & side work
@@ -77,11 +76,12 @@ _drone setVariable ["mdu_ai_stop", false, true];
 _drone setVariable ["mdu_ai_style", _styleU, true];
 _drone setVariable ["mdu_ai_side", _uavSide, true];
 _drone setVariable ["mdu_ai_effDetectRange", _effDetectRange, true];
-_drone setVariable ["mdu_ai_home", _patrolCenter, false];
+_drone setVariable ["mdu_ai_home", _patrolCenter, true];
+_drone setVariable ["mdu_ai_initArgs", [_styleU, [_patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter]], true];
 _drone setVariable ["FPV_AI_Drones_managed", true, true]; // Prevent double-management
 
 if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
-    format ["[MDU AI] Started %1 AI on %2 (%3, detect %4m)", _styleU, typeOf _drone, _uavSide, _effDetectRange] remoteExec ["systemChat", 0];
+    [format ["[MDU AI] Started %1 AI on %2 (%3, detect %4m)", _styleU, typeOf _drone, _uavSide, _effDetectRange]] remoteExecCall ["MDU_fnc_debugChat", 0];
 };
 
 switch (_styleU) do {

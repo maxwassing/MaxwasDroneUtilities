@@ -65,6 +65,13 @@ private _isStopped = {
 };
 
 while {!(call _isStopped) && {!_switchedToScout}} do {
+    if (!local _drone) exitWith {
+        _drone setVariable ["mdu_ai_running", false, true];
+        private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
+        if !(_reArgs isEqualTo []) then {
+            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+        };
+    };
     // LOD check: sleep lightly if no players are near (protects server FPS)
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
@@ -87,7 +94,7 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
         if (_ammoLeft <= 0) then {
             _switchedToScout = true;
             if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
-                format ["[MDU AI] Dropper %1 Winchester (0 bombs left) -> switching to SCOUT orbit", typeOf _drone] remoteExec ["systemChat", 0];
+                [format ["[MDU AI] Dropper %1 Winchester (0 bombs left) -> switching to SCOUT orbit", typeOf _drone]] remoteExecCall ["MDU_fnc_debugChat", 0];
             };
             [_drone, _side, _center, _patrolRad, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
         } else {
@@ -164,7 +171,7 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
 
                         if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
                             private _leftNow = if (_usesRealWeapon) then {[_drone, _realDropWpn] call _getRealAmmoLeft} else {_payload};
-                            format ["[MDU AI] Dropper released %1 (%2 left)", if (_usesRealWeapon) then {_realDropWpn} else {_dropAmmo}, _leftNow] remoteExec ["systemChat", 0];
+                            [format ["[MDU AI] Dropper released %1 (%2 left)", if (_usesRealWeapon) then {_realDropWpn} else {_dropAmmo}, _leftNow]] remoteExecCall ["MDU_fnc_debugChat", 0];
                         };
                     };
                 };

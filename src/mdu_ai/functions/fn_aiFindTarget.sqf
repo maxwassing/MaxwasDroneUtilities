@@ -28,13 +28,13 @@ if (isNull _drone || {!alive _drone}) exitWith {objNull};
 private _filterU = toUpper _filter;
 private _allowAirDrones = _filterU in ["AIR", "DRONES"];
 
-// Check if a friendly Scout drone recently relayed a target to this drone
+// Check if a friendly Scout drone recently relayed a target to this drone (uses synced time across Server/HC)
 private _relayed = _drone getVariable ["mdu_ai_relayedTarget", [objNull, -999]];
 _relayed params ["_rTgt", "_rTime"];
 if (
     !isNull _rTgt &&
     {alive _rTgt} &&
-    {(diag_tickTime - _rTime) < 25} &&
+    {(time - _rTime) < 25} &&
     {(_drone distance _rTgt) <= (_range * 1.8)} &&
     {!(_filterU == "DRONES") || {unitIsUAV _rTgt || {[_rTgt] call MDU_fnc_isDrone}}} &&
     {!(_filterU == "AIR") || {_rTgt isKindOf "Air"}}

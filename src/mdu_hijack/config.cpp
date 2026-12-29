@@ -49,6 +49,13 @@ class CfgFunctions {
     };
 };
 
+class CfgRemoteExec {
+    class Functions {
+        class MDU_fnc_hijackDroneServer { allowedTargets = 2; };
+        class MDU_fnc_onHijackComplete  { allowedTargets = 1; };
+    };
+};
+
 class Extended_PreInit_EventHandlers {
     class mdu_hijack {
         init = "call compile preprocessFileLineNumbers '\mdu_hijack\functions\fn_preInitHijack.sqf';";

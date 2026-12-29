@@ -31,6 +31,13 @@ private _isStopped = {
 };
 
 while {!(call _isStopped)} do {
+    if (!local _ugv) exitWith {
+        _ugv setVariable ["mdu_ai_running", false, true];
+        private _reArgs = _ugv getVariable ["mdu_ai_initArgs", []];
+        if !(_reArgs isEqualTo []) then {
+            [_ugv, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _ugv];
+        };
+    };
     private _tgt = [_ugv, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
 
     if (!isNull _tgt) then {

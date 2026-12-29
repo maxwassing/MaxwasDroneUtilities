@@ -26,11 +26,10 @@ params [
     ["_cutOnDeath", false, [false]]
 ];
 
-if (!isServer) exitWith {
-    [_op, _droneClass, _style, _stock, _maxActive, _interval, _actRange, _cutOnDeath] remoteExecCall ["MDU_fnc_startUAVOperator", 2];
-};
-
 if (isNull _op || {!alive _op} || {isPlayer _op}) exitWith {};
+if (!local _op) exitWith {
+    [_op, _droneClass, _style, _stock, _maxActive, _interval, _actRange, _cutOnDeath] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
+};
 if (_op getVariable ["mdu_op_active", false]) exitWith {};
 
 // Safe fallback if requested mod drone class is not loaded in current modset
@@ -62,15 +61,20 @@ _op setBehaviour "AWARE";
         {!(_op getVariable ["ACE_isUnconscious", false])} &&
         {_remaining != 0}
     } do {
+        if (!local _op) exitWith {
+            _op setVariable ["mdu_op_active", false, true];
+            [_op, _droneClass, _style, _remaining, _maxActive, _interval, _actRange, _cutOnDeath] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
+        };
+
         // Prune dead / jammed / hijacked drones
         _launched = _launched select {
             !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {!(_x getVariable ["mdu_hijacked", false])}
         };
 
-        // Check for nearby enemies or target relayed by a friendly Scout drone
+        // Check for nearby enemies or target relayed by a friendly Scout drone (uses synced time across Server/HC)
         private _targetPos = [];
         private _relayed = _op getVariable ["mdu_op_relayedTarget", [objNull, -999]];
-        if (!isNull (_relayed select 0) && {alive (_relayed select 0)} && {(diag_tickTime - (_relayed select 1)) < 40}) then {
+        if (!isNull (_relayed select 0) && {alive (_relayed select 0)} && {(time - (_relayed select 1)) < 40}) then {
             _targetPos = getPosASL (_relayed select 0);
         } else {
             private _nearHostiles = (getPosATL _op) nearEntities [["CAManBase", "LandVehicle"], _actRange];
@@ -118,7 +122,7 @@ _op setBehaviour "AWARE";
                 if (_remaining > 0) then {_remaining = _remaining - 1;};
 
                 if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
-                    format ["[MDU Operator] Launched %1 (%2) -> %3 left", _droneClass, _useStyle, _remaining] remoteExec ["systemChat", 0];
+                    [format ["[MDU Operator] Launched %1 (%2) -> %3 left", _droneClass, _useStyle, _remaining]] remoteExecCall ["MDU_fnc_debugChat", 0];
                 };
             };
             sleep _interval;
@@ -139,8 +143,7 @@ _op setBehaviour "AWARE";
                     [_x, _op, "OPERATOR_KILLED"] remoteExecCall ["MDU_fnc_jamDroneLocal", _x];
                 } else {
                     _x setVariable ["mdu_ai_stop", true, true];
-                    _x setFuel 0;
-                    _x engineOn false;
+                    [_x, 0] remoteExecCall ["MDU_fnc_refuelDroneLocal", _x];
                 };
             };
         } forEach _launched;

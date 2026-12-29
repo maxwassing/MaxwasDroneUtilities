@@ -50,25 +50,33 @@ if (!isNull _oldOp && {isPlayer _oldOp} && {_oldOp != _hijacker}) then {
     [_drone, false] remoteExecCall ["MDU_fnc_onHijackComplete", _oldOp];
 };
 
+// Pull enemy crew group to server first (required on HC-owned UAVs so deleteVehicleCrew & setOwner succeed!)
 private _oldGroup = group driver _drone;
+if (!isNull _oldGroup && {groupOwner _oldGroup != 2}) then {
+    _oldGroup setGroupOwner 2;
+};
 {
     if (!isPlayer _x) then {
         _drone deleteVehicleCrew _x;
+        if (!isNull _x) then {deleteVehicle _x;};
     };
-} forEach (crew _drone);
+} forEach +(crew _drone);
 if (!isNull _oldGroup && {count units _oldGroup == 0}) then {
     [_oldGroup] remoteExecCall ["MDU_fnc_deleteGroupLocal", groupOwner _oldGroup];
-};
-
-// 3) Request server locality (async across MP/HC) and wait cleanly before AL restoration
-if (!local _drone) then {
-    _drone setOwner 2;
 };
 
 private _finishHijack = {
     params ["_drone", "_hijacker", "_newSide", "_vel", "_posASL", "_dir", "_hadGunner"];
     if (isNull _drone || {!alive _drone}) exitWith {};
     _drone setVariable ["mdu_hijack_inProgress", false, false];
+
+    // Ensure no residual non-player crew remains before inserting friendly UAV AI
+    {
+        if (!isPlayer _x) then {
+            _drone deleteVehicleCrew _x;
+            if (!isNull _x) then {deleteVehicle _x;};
+        };
+    } forEach +(crew _drone);
 
     // Create matching side UAV AI crew so Arma recognizes full ownership & allows waypoints
     private _aiClass = switch (_newSide) do {
@@ -131,14 +139,42 @@ private _finishHijack = {
     ] call CBA_fnc_waitAndExecute;
 };
 
-// Wait up to 1.2s for async MP setOwner 2 to finish (executes immediately on same frame if already local!)
+// 3) Stage A -> Wait until old HC/remote crew is fully stripped (setOwner 2 fails on occupied vehicles!)
+//    Stage B -> Request server locality (setOwner 2) and wait until `local _drone`, then insert new crew!
 [
     {
         params ["_drone"];
-        isNull _drone || {!alive _drone} || {local _drone}
+        if (isNull _drone || {!alive _drone}) exitWith {true};
+        private _nonPlayers = (crew _drone) select {!isPlayer _x};
+        if !(_nonPlayers isEqualTo []) then {
+            {_drone deleteVehicleCrew _x; if (!isNull _x) then {deleteVehicle _x;};} forEach _nonPlayers;
+            false
+        } else {
+            true
+        }
     },
-    _finishHijack,
-    [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner],
-    1.2,
-    _finishHijack
+    {
+        params ["_drone", "_hijacker", "_newSide", "_vel", "_posASL", "_dir", "_hadGunner", "_fnFinish"];
+        if (isNull _drone || {!alive _drone}) exitWith {};
+        if (!local _drone) then {
+            _drone setOwner 2;
+        };
+        [
+            {
+                params ["_d"];
+                isNull _d || {!alive _d} || {local _d}
+            },
+            _fnFinish,
+            [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner],
+            1.5,
+            _fnFinish
+        ] call CBA_fnc_waitUntilAndExecute;
+    },
+    [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner, _finishHijack],
+    1.5,
+    {
+        params ["_drone", "_hijacker", "_newSide", "_vel", "_posASL", "_dir", "_hadGunner", "_fnFinish"];
+        if (!isNull _drone && {alive _drone} && {!local _drone}) then {_drone setOwner 2;};
+        [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner] call _fnFinish;
+    }
 ] call CBA_fnc_waitUntilAndExecute;

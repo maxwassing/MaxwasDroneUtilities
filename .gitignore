@@ -2,6 +2,8 @@
 addons/
 build/
 tests/_server_tmp/
+.shakedown/
+shakedown.local.toml
 *.pbo
 src/**/sounds/*.wav
 

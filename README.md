@@ -108,30 +108,36 @@ All **9 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Util
 
 * **Strict `CfgRemoteExec` Whitelisting:** Every `remoteExecCall` targets an explicitly registered `MDU_fnc_*` function in `CfgRemoteExec` without overriding global server `mode` or `jip` policies (safe on strict `mode = 1` clan servers). Zero raw engine commands are ever remote-executed.
 * **Headless Client (`HC`) Offloading:** Drone AI (`MDU_fnc_startDroneAI`), UAV Operators (`MDU_fnc_startUAVOperator`), and C-RAM Turret AI (`MDU_fnc_startCramAI`) execute strictly on the machine where the unit is **local** — offloading AI CPU automatically onto Headless Clients and cleanly handing off loops on Zeus/HC ownership transfers.
-* **Async Ownership Safety:** Server-side hijacking awaits async `setOwner 2` completion (`CBA_fnc_waitUntilAndExecute`) before running `AL` restoration commands, and jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
-* **Zero Multi-Client Sound Stacking:** Client-side drone buzz uses strictly local `say3D` (`EL`); server-side FOB alarms play `playSound3D` (`EG`) once from the server; client flashing lights and scanner map dots run locally (`createVehicleLocal` / `createMarkerLocal`) and are 100% JIP-safe.
-* **Automated Live Server Verification:** Tested with a 7-stage static/locality CI audit (`tests/audit_mod.py`) and a real headless `arma3server_x64.exe` 13-test VR smoke suite (`tests/smoke_test_server.py`) checking 0 MDU RPT warnings and 0 SQF errors.
+* **Async Ownership Safety:** Server-side hijacking pulls remote HC crew groups to the server (`setGroupOwner 2`), waits for crew removal (`crew == []`) and async `setOwner 2` locality transfer (`CBA_fnc_waitUntilAndExecute`) before inserting friendly UAV crew and running `AL` restoration commands, and jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
+* **Zero Multi-Client Sound Stacking:** Server-side FOB alarms play `playSound3D` (`EG`) once from the server; client flashing lights and scanner map dots run locally (`createVehicleLocal` / `createMarkerLocal`) and are 100% JIP-safe.
+* **Automated Live Multi-Machine Verification:** Verified with a 7-stage static/locality audit (`tests/audit_mod.py`), a real headless `arma3server_x64.exe` 14-test VR smoke suite (`tests/smoke_test_server.py`), and a **[Shakedown](https://github.com/casvanluijtelaar/shakedown)** live multi-machine test suite (`tests/shakedown/`) covering Singleplayer, Dedicated Server + 2 Game Clients + Headless Client (`hc1`) + Late JIP (`p3`) with ACE3, Western Sahara, Crocus FPV, and full clan modpacks — verified 0 script errors across all 5 machines.
 
 ---
 
 ## Installation
 
 ### Players & Clan Servers (Arma3Sync / Arma 3 Launcher)
-**No Python or external tools are required.** All 19 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 6 `.pbo` archives.
+**No Python or external tools are required.** All 17 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 6 `.pbo` archives (~1.0 MB total).
 
 1. Download or build `@MaxwasDroneUtilities` containing `addons/*.pbo` and `mod.cpp`.
 2. Load `@MaxwasDroneUtilities` together with `@CBA_A3` (both server & clients).
 
 ### Building & Verifying from Source (Developers)
 ```powershell
-# Synthesize all 19 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
+# Synthesize all 17 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
 python build.py
 
 # 7-stage static SQF, CfgFunctions, XML-safety, WAV, fenAIS, PBO SHA-256 & MP/HC Locality audit
 python tests/audit_mod.py
 
-# Real headless Arma 3 Dedicated Server 13-test VR smoke test (requires local Arma 3 + CBA_A3)
+# Real headless Arma 3 Dedicated Server 14-test VR smoke test (requires local Arma 3 + CBA_A3)
 python tests/smoke_test_server.py
+
+# Live Multi-Machine Shakedown Tests (Singleplayer, Dedicated + 2 Clients + HC + JIP, ACE3/WS/Crocus/Full Modpack)
+# Create a local shakedown.local.toml (gitignored) with your Arma 3 & mod paths, then:
+shakedown run --setup sp
+shakedown run --setup dedicated
+shakedown run --setup dedicated-ws
 ```
 
 ---

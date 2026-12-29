@@ -1,0 +1,115 @@
+# Shakedown test project for Maxwa's Drone Utilities (MDU)
+# Shared config (committed to Git). Machine-specific Arma 3 & mod paths live in shakedown.local.toml (gitignored).
+
+tests = "tests/shakedown"
+lib = "tests/shakedown/_lib"
+base_port = 2402
+slow_step = 15
+
+# --- Our mod (built into ./addons by `python build.py`) ---
+[mods.mdu]
+path = '.'
+patch = "mdu_core"
+rebuild = "python build.py"
+
+# --- Required core dependency ---
+[mods.cba]
+patch = "cba_main"
+
+# --- Optional / Clan Modpack dependencies (paths set in shakedown.local.toml) ---
+[mods.ace]
+patch = "ace_main"
+
+[mods.ws]
+[mods.gm]
+[mods.ef]
+[mods.alive]
+[mods.lt-mods-core]
+[mods.lt-mods]
+[mods.lt-mods-terrein]
+[mods.lt-moderne-terrein]
+[mods.lt-jca]
+[mods.lt-jca-compat]
+[mods.lt-naf]
+[mods.lt-niarms]
+[mods.lt-moderne]
+[mods.lt-cupu]
+[mods.lt-cupv]
+[mods.lt-cupw]
+[mods.lt-tre]
+[mods.dui-gui]
+[mods.better-inventory]
+[mods.webknight-zac]
+
+# ============================================================================
+# TEST SETUPS
+# ============================================================================
+
+# 1) Fast Singleplayer (CBA + MDU only — ideal for rapid iteration)
+[setups.sp]
+mode = "singleplayer"
+mods = ["cba", "mdu"]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 180
+
+# 2) Lightweight Dedicated Multiplayer: Server + 2 Clients + 1 Headless Client + 1 Late JIP Client
+[setups.dedicated]
+mode = "dedicated"
+clients = 2
+headless = 1
+late = 1
+mods = ["cba", "mdu"]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 240
+
+# 3) Targeted Drone-Modpack MP: Server + 2 Clients + 1 HC + 1 JIP with ACE3 + Western Sahara + Crocus FPV
+[setups.dedicated-ws]
+mode = "dedicated"
+clients = 2
+headless = 1
+late = 1
+mods = ["ws", "cba", "ace", "lt-moderne", "mdu"]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 300
+
+# 4) FULL Lowlands Tactical Modpack — Dedicated Server + 1 Client + 1 Headless Client
+# (Note: Contact Platform / Spectrum Device is built into base Arma 3 Enoch; Contact campaign -mod=contact is omitted)
+[setups.lowtac-1p]
+mode = "dedicated"
+clients = 1
+headless = 1
+late = 0
+mods = [
+    "ws", "gm", "ef",
+    "cba", "ace", "alive",
+    "lt-mods-core", "lt-mods", "lt-mods-terrein", "lt-moderne-terrein",
+    "lt-cupu", "lt-cupv", "lt-cupw",
+    "lt-jca", "lt-jca-compat", "lt-naf", "lt-niarms", "lt-moderne",
+    "lt-tre", "dui-gui", "better-inventory", "webknight-zac",
+    "mdu"
+]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 420
+
+# 5) FULL Lowlands Tactical Modpack — Dedicated Server + 2 Clients + 1 HC + 1 JIP (64GB RAM stress test)
+[setups.lowtac-2p]
+mode = "dedicated"
+clients = 2
+headless = 1
+late = 1
+mods = [
+    "ws", "gm", "ef",
+    "cba", "ace", "alive",
+    "lt-mods-core", "lt-mods", "lt-mods-terrein", "lt-moderne-terrein",
+    "lt-cupu", "lt-cupv", "lt-cupw",
+    "lt-jca", "lt-jca-compat", "lt-naf", "lt-niarms", "lt-moderne",
+    "lt-tre", "dui-gui", "better-inventory", "webknight-zac",
+    "mdu"
+]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 480

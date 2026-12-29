@@ -96,6 +96,16 @@ class CfgSounds {
         sound[] = {"mdu_detector\sounds\mdu_scan_lock.wav", 1.0, 1, 14};
         titles[] = {};
     };
+    class MDU_Alarm_CRAM {
+        name = "MDU FOB C-RAM Incoming Drone Klaxon";
+        sound[] = {"mdu_detector\sounds\mdu_alarm_cram.wav", 2.8, 1, 350};
+        titles[] = {};
+    };
+    class MDU_Alarm_Radar {
+        name = "MDU FOB Radar Warning Alarm";
+        sound[] = {"mdu_detector\sounds\mdu_alarm_radar.wav", 2.6, 1, 320};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {
@@ -125,6 +135,9 @@ class CfgFunctions {
             class updateAudio {};
             class updateSpectrumDevice {};
             class updateScannerMarker {};
+            class registerDroneAlarm {};
+            class initAlarmServer {};
+            class initAlarmClient {};
         };
     };
 };
@@ -132,6 +145,7 @@ class CfgFunctions {
 class CfgRemoteExec {
     class Functions {
         class MDU_fnc_updateScannerMarker { allowedTargets = 1; };
+        class MDU_fnc_registerDroneAlarm  { allowedTargets = 2; };
     };
 };
 
@@ -143,6 +157,6 @@ class Extended_PreInit_EventHandlers {
 
 class Extended_PostInit_EventHandlers {
     class mdu_detector {
-        init = "call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_initDetector.sqf';";
+        init = "call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_initDetector.sqf'; if (isServer) then {call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_initAlarmServer.sqf';}; if (hasInterface) then {call compile preprocessFileLineNumbers '\mdu_detector\functions\fn_initAlarmClient.sqf';};";
     };
 };

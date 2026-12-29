@@ -89,7 +89,7 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 * **`UGV_HUNTER`** — Ground patrol & flank AI for Stomper / ED-1D UGVs.
 * **Realistic Varied Detection Range:** Each AI drone receives an organically varied spot range (`mdu_ai_detectRangeBase = 350 m` ± `mdu_ai_detectVariancePct = 20%` → ~`280–420 m`), and stationary crouched/prone infantry benefit from a subtle ground-stealth reduction.
 
-### 7 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
+### 9 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
 1. **`MDU: Give EW / Detector Gear`**
 2. **`MDU: Set Fiber-Optic (RF Immune)`**
 3. **`MDU: Configure Custom RF Drone`**
@@ -99,6 +99,12 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 7. **`MDU: Drone Swarm / Training Spawner`**:
    * **`SWARM` mode:** Spawns inbound attack waves at **≥ 1150 m** (outside the 1 km radar horizon!) from chosen compass bearings.
    * **`TRAINING` mode:** Spawns safe non-lethal practice drones orbiting the drill area with optional 15 s auto-respawn (automatically pauses when no players are within 1500 m).
+8. **`MDU: Static Drone Alarm / Siren`**:
+   * Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, vehicle, `fenAIS_moduleGroup`, or drop standalone.
+   * Triggers a loud 3D **FOB / C-RAM Air-Raid Klaxon** or **Radar Warning Alarm** (`playSound3D`, audible across 350 m) + optional JIP-safe flashing red warning beacon when hostile airborne drones enter radius (`650 m` default). Respects Fiber-Optic immunity (optional 35% short-range optical/acoustic backup) and stops permanently if destroyed.
+9. **`MDU: C-RAM / Anti-Drone Turret AI`**:
+   * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) up to `900 m` (50% optical range on Fiber-Optic drones).
+   * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines, plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
 
 ### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
 * **Large drone formations via `fenAIS_moduleGroup`:** Sync any MDU entity module (`Assign Drone AI`, `AI UAV Operator`, `Set Fiber-Optic`, `Vehicle/Static Jammer`, `Configure Custom RF Drone`) directly to a **`fenAIS_moduleGroup`** (or to drones inside it). `fenAIS` caches them at mission start (0 FPS cost) and when the `fenAIS_moduleCreateLocation` activates (or respawns after despawn!), MDU automatically powers on rotors and applies the exact module behavior.
@@ -114,6 +120,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | CBA Variable | Default | Description |
 |---|---|---|
 | `mdu_core_keepAiFueled` | `true` | Keeps non-jammed, non-player-controlled AI UAVs fueled (~prevents 14 min Crocus battery drops) |
+| `mdu_core_droneAudioLevel` | `2` (`Standard`) | Client-side 3D drone buzz enhancer (`0=Off`, `1=Subtle`, `2=Standard`, `3=Loud`) — 0% server CPU, local `say3D`, works across JSRS & Fiber-Optic drones |
+| `mdu_core_droneAudioRange` | `220` m | Maximum audible radius (`80–360 m`) for speed-modulated 3D FPV/UAV buzz |
 | `mdu_core_detectUGV` | `true` | Detect ground UGVs (Stomper, ED-1D/E) and naval USVs |
 | `mdu_core_detectStaticTurrets` | `false` | Detect autonomous static turrets / SAMs |
 | `mdu_core_detectGroundDrones` | `false` | Detect powered-off parked drones |

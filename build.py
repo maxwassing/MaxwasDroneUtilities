@@ -177,6 +177,69 @@ def heavy_backup_beep(
 
 def generate_sounds() -> None:
     # =========================================================================
+    # MDU CORE CLIENT-SIDE 3D DRONE ACOUSTIC BUZZ ENHANCER (FPV & Multi-Rotor)
+    # =========================================================================
+    core_dir = SRC_DIR / "mdu_core" / "sounds"
+    core_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1) High-pitched brushless FPV racing/kamikaze drone whine (~1.15s smooth loopable envelope)
+    fpv_dur = 1.15
+    fpv_n = int(round(fpv_dur * SAMPLE_RATE))
+    fpv_samples = []
+    p1 = p2 = p3 = p4 = 0.0
+    for i in range(fpv_n):
+        t = i / SAMPLE_RATE
+        # Smooth Hann-edged window so overlapping 1.0s retriggers never click
+        fade = 1.0
+        if t < 0.08:
+            fade = 0.5 * (1.0 - math.cos(math.pi * t / 0.08))
+        elif t > fpv_dur - 0.08:
+            fade = 0.5 * (1.0 - math.cos(math.pi * (fpv_dur - t) / 0.08))
+        # Subtle turbulent prop-wash FM flutter across 4 slightly detuned brushless motors
+        wobble = 1.0 + 0.018 * math.sin(2.0 * math.pi * 6.5 * t) + 0.011 * math.sin(2.0 * math.pi * 17.3 * t)
+        p1 += 2.0 * math.pi * (312.0 * wobble) / SAMPLE_RATE
+        p2 += 2.0 * math.pi * (327.0 * (2.0 - wobble)) / SAMPLE_RATE
+        p3 += 2.0 * math.pi * (638.0 * wobble) / SAMPLE_RATE
+        p4 += 2.0 * math.pi * (1290.0 * wobble) / SAMPLE_RATE
+        raw = (
+            0.34 * math.sin(p1)
+            + 0.30 * math.sin(p2)
+            + 0.36 * math.sin(p3)
+            + 0.24 * math.sin(2.0 * p3)
+            + 0.18 * math.sin(p4)
+            + 0.12 * math.sin(3.0 * p1)
+        )
+        # Mild brushless harmonic grit
+        fpv_samples.append(math.tanh(raw * 1.45) * 0.78 * fade)
+    write_wav(core_dir / "mdu_drone_buzz_fpv.wav", fpv_samples)
+
+    # 2) Deeper quadcopter / dropper multi-rotor hum (~1.15s smooth crossfaded)
+    uav_dur = 1.15
+    uav_n = int(round(uav_dur * SAMPLE_RATE))
+    uav_samples = []
+    q1 = q2 = q3 = 0.0
+    for i in range(uav_n):
+        t = i / SAMPLE_RATE
+        fade = 1.0
+        if t < 0.08:
+            fade = 0.5 * (1.0 - math.cos(math.pi * t / 0.08))
+        elif t > uav_dur - 0.08:
+            fade = 0.5 * (1.0 - math.cos(math.pi * (uav_dur - t) / 0.08))
+        wob = 1.0 + 0.012 * math.sin(2.0 * math.pi * 4.8 * t)
+        q1 += 2.0 * math.pi * (182.0 * wob) / SAMPLE_RATE
+        q2 += 2.0 * math.pi * (191.0 * (2.0 - wob)) / SAMPLE_RATE
+        q3 += 2.0 * math.pi * (374.0 * wob) / SAMPLE_RATE
+        raw = (
+            0.40 * math.sin(q1)
+            + 0.34 * math.sin(q2)
+            + 0.28 * math.sin(q3)
+            + 0.16 * math.sin(2.0 * q3)
+            + 0.10 * math.sin(3.0 * q1)
+        )
+        uav_samples.append(math.tanh(raw * 1.35) * 0.72 * fade)
+    write_wav(core_dir / "mdu_drone_buzz_uav.wav", uav_samples)
+
+    # =========================================================================
     # MDU DETECTOR SOUNDS (Heavy industrial truck backup-alarm style!)
     # =========================================================================
     det_dir = SRC_DIR / "mdu_detector" / "sounds"
@@ -227,6 +290,47 @@ def generate_sounds() -> None:
         + tone_burst(0.085, 2240.0, 2320.0, amp=0.74, harm2=0.14, harm3=0.05, attack_s=0.002, release_s=0.025)
     )
     write_wav(det_dir / "mdu_scan_lock.wav", scan_lock)
+
+    # 7) FOB / C-RAM Static Drone Alarm Klaxon (~2.35s resonant dual rising/falling air-raid klaxon)
+    def cram_whoop(dur_s: float) -> list[float]:
+        n = int(round(dur_s * SAMPLE_RATE))
+        out = []
+        ph1 = ph2 = 0.0
+        for i in range(n):
+            t = i / SAMPLE_RATE
+            frac = i / max(1, n - 1)
+            # Sweeps 460 -> 820 Hz (first 62%) then drops 820 -> 510 Hz (classic FOB C-RAM siren!)
+            if frac < 0.62:
+                u = frac / 0.62
+                f = 460.0 + 360.0 * (u ** 0.85)
+            else:
+                u = (frac - 0.62) / 0.38
+                f = 820.0 - 310.0 * (u ** 1.1)
+            ph1 += 2.0 * math.pi * f / SAMPLE_RATE
+            ph2 += 2.0 * math.pi * (f * 1.498) / SAMPLE_RATE  # power-fifth industrial horn overtone
+            env = 1.0
+            if t < 0.025:
+                env = t / 0.025
+            elif t > dur_s - 0.06:
+                env = max(0.0, (dur_s - t) / 0.06)
+            horn = (
+                math.sin(ph1)
+                + 0.45 * math.sin(2.0 * ph1)
+                + 0.32 * math.sin(3.0 * ph1)
+                + 0.22 * math.sin(ph2)
+            )
+            out.append(math.tanh(horn * 2.2) * 0.90 * env)
+        return out
+
+    write_wav(det_dir / "mdu_alarm_cram.wav", cram_whoop(1.08) + silence(0.14) + cram_whoop(1.08))
+
+    # 8) Fast Tactical Radar Warning Klaxon (~1.55s urgent 4-pulse base drone alarm)
+    radar_alarm = []
+    for k in range(4):
+        f0 = 960.0 if k % 2 == 0 else 1220.0
+        radar_alarm += heavy_backup_beep(0.24, f0, f0 + 35.0, amp=0.90, grit=2.9, sub_weight=0.28)
+        radar_alarm += silence(0.13)
+    write_wav(det_dir / "mdu_alarm_radar.wav", radar_alarm)
 
     # =========================================================================
     # MDU JAMMER & ANTI-DRONE GUN SOUNDS
@@ -677,7 +781,7 @@ def verify_pbo(pbo_path: Path, expected_prefix: str) -> tuple[bool, str]:
 def main() -> int:
     print("=== Maxwa's Drone Utilities (MDU) Build Pipeline ===")
     generate_sounds()
-    print("[1/4] Synthesized 15 tactical/industrial .wav audio files.")
+    print("[1/4] Synthesized 19 tactical/industrial .wav audio files.")
 
     addon_dirs = sorted([d for d in SRC_DIR.iterdir() if d.is_dir() and d.name.startswith("mdu_")])
     if not addon_dirs:

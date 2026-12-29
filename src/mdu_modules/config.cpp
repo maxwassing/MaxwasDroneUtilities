@@ -9,7 +9,9 @@ class CfgPatches {
             "MDU_Module_StaticJammer",
             "MDU_Module_DroneAI",
             "MDU_Module_UAVOperator",
-            "MDU_Module_DroneSpawner"
+            "MDU_Module_DroneSpawner",
+            "MDU_Module_DroneAlarm",
+            "MDU_Module_CRAM"
         };
         weapons[] = {};
         requiredVersion = 2.06;
@@ -43,6 +45,8 @@ class CfgFunctions {
             class moduleDroneAI {};
             class moduleUAVOperator {};
             class moduleDroneSpawner {};
+            class moduleDroneAlarm {};
+            class moduleCRAM {};
             class fenAisCollectAndHook {};
             class fenAisOnSpawnGroup {};
             class curatorHook {
@@ -620,6 +624,163 @@ class CfgVehicles {
         class ModuleDescription: ModuleDescription {
             description = "Spawns inbound Drone Swarm waves (>= 1150m outside 1km radar) OR safe non-lethal auto-respawning Training Drones for Kleinvos EW practice. Sync to a Trigger OR directly to a fenAIS_moduleCreateLocation (spawns automatically when that AIS location activates!), or drop in Zeus.";
             sync[] = {};
+        };
+    };
+
+    // ========================================================================
+    // 8. Static Drone Alarm / FOB Early Warning Siren
+    // ========================================================================
+    class MDU_Module_DroneAlarm: Module_F {
+        scope = 2;
+        scopeCurator = 2;
+        curatorCanAttach = 1;
+        author = "Maxwa";
+        displayName = "MDU: Static Drone Alarm / Siren";
+        icon = "\A3\ui_f\data\map\markers\military\warning_ca.paa";
+        category = "MDU_Modules";
+
+        function = "MDU_fnc_moduleDroneAlarm";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class AlarmRadius: Edit {
+                property = "MDU_Alarm_Radius";
+                displayName = "Detection Radius (m)";
+                tooltip = "Radius in meters around the synced loudspeaker, tower, vehicle, or module where airborne drones trigger the alarm.";
+                typeName = "NUMBER";
+                defaultValue = "650";
+            };
+            class AlarmSide: Combo {
+                property = "MDU_Alarm_Side";
+                displayName = "Protected Side";
+                tooltip = "Side protected by this alarm (triggers on hostile drones of other sides, or All RF Drones).";
+                typeName = "STRING";
+                defaultValue = """AUTO""";
+                class Values {
+                    class Auto { name = "Auto (Owner Side / BLUFOR)"; value = "AUTO"; };
+                    class West { name = "Protect BLUFOR (West)";      value = "WEST"; };
+                    class East { name = "Protect OPFOR (East)";       value = "EAST"; };
+                    class Guer { name = "Protect Independent (Guer)"; value = "GUER"; };
+                    class All  { name = "Alert on ALL RF Drones";     value = "ALL"; };
+                };
+            };
+            class AlarmSound: Combo {
+                property = "MDU_Alarm_Sound";
+                displayName = "Alarm Klaxon Style";
+                tooltip = "Choose between deep FOB C-RAM incoming klaxon or rapid military radar warning alarm.";
+                typeName = "STRING";
+                defaultValue = """CRAM""";
+                class Values {
+                    class Cram  { name = "FOB / C-RAM Air-Raid Klaxon"; value = "CRAM"; };
+                    class Radar { name = "Rapid Radar Warning Klaxon";  value = "RADAR"; };
+                };
+            };
+            class AudibleRange: Edit {
+                property = "MDU_Alarm_Audible";
+                displayName = "Siren Audible Distance (m)";
+                tooltip = "How far across the FOB/post the 3D siren can be heard.";
+                typeName = "NUMBER";
+                defaultValue = "350";
+            };
+            class FlashingLight: Checkbox {
+                property = "MDU_Alarm_Light";
+                displayName = "Flashing Red Warning Light";
+                tooltip = "Displays a JIP-safe flashing red strobe light on the alarm tower/loudspeaker while drones are detected.";
+                typeName = "BOOL";
+                defaultValue = "true";
+            };
+            class DetectFiberOptic: Checkbox {
+                property = "MDU_Alarm_Fiber";
+                displayName = "Short-Range Acoustic/Optical Backup (Fiber-Optic)";
+                tooltip = "If enabled, also triggers on RF-immune Fiber-Optic drones at 35% of the normal radius.";
+                typeName = "BOOL";
+                defaultValue = "false";
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Turns any synced loudspeaker (Land_Loudspeakers_F), antenna tower, vehicle, or map position into a destroyable FOB Early Warning Drone Alarm with 3D klaxon and optional flashing red warning light.";
+            sync[] = {"AnyVehicle"};
+        };
+    };
+
+    // ========================================================================
+    // 9. C-RAM / Anti-Drone Turret AI (Praetorian 1C, Cheetah, Tigris, ZU-23, HMG)
+    // ========================================================================
+    class MDU_Module_CRAM: Module_F {
+        scope = 2;
+        scopeCurator = 2;
+        curatorCanAttach = 1;
+        author = "Maxwa";
+        displayName = "MDU: C-RAM / Anti-Drone Turret AI";
+        icon = "\A3\ui_f\data\map\markers\military\destroy_ca.paa";
+        category = "MDU_Modules";
+
+        function = "MDU_fnc_moduleCRAM";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 1;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class EngageRange: Edit {
+                property = "MDU_CRAM_Range";
+                displayName = "Engagement Range (m)";
+                tooltip = "Maximum range at which the C-RAM / AA turret tracks and engages hostile drones (including Crocus FPVs).";
+                typeName = "NUMBER";
+                defaultValue = "900";
+            };
+            class MinElevation: Edit {
+                property = "MDU_CRAM_MinElev";
+                displayName = "Minimum Safe Elevation (deg)";
+                tooltip = "Turret will NOT fire below this vertical elevation angle (protects friendly troops and base buildings on the ground).";
+                typeName = "NUMBER";
+                defaultValue = "5";
+            };
+            class UseAirburst: Checkbox {
+                property = "MDU_CRAM_Airburst";
+                displayName = "Proximity Airburst (Flak / AHEAD)";
+                tooltip = "Detonates compact timed proximity airburst puffs near tiny fast drones while firing aligned bursts (stops cleanly when out of ammo).";
+                typeName = "BOOL";
+                defaultValue = "true";
+            };
+            class WarningSiren: Checkbox {
+                property = "MDU_CRAM_Siren";
+                displayName = "Sound C-RAM Incoming Klaxon";
+                tooltip = "Plays a loud FOB C-RAM incoming warning klaxon while engaging hostile drones.";
+                typeName = "BOOL";
+                defaultValue = "true";
+            };
+            class DetectFiberOptic: Checkbox {
+                property = "MDU_CRAM_Fiber";
+                displayName = "Optical Tracking of Fiber-Optic Drones (50% Range)";
+                tooltip = "Allows the C-RAM EO/optical tracker to acquire RF-immune Fiber-Optic drones at half normal range.";
+                typeName = "BOOL";
+                defaultValue = "true";
+            };
+            class TargetFilter: Combo {
+                property = "MDU_CRAM_Filter";
+                displayName = "Target Priority";
+                tooltip = "Engage hostile drones only, or both hostile drones and aircraft.";
+                typeName = "STRING";
+                defaultValue = """DRONES""";
+                class Values {
+                    class Drones { name = "Hostile Drones Only";           value = "DRONES"; };
+                    class Air    { name = "Hostile Drones and Aircraft";   value = "AIR"; };
+                };
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Upgrades Praetorian 1C (B_AAA_System_01_F) or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including Crocus FPVs), play an incoming C-RAM klaxon, fire 3D-lead bursts with safe elevation floor, and detonate proximity airburst flak.";
+            sync[] = {"AnyVehicle"};
         };
     };
 };

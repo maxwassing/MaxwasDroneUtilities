@@ -91,17 +91,20 @@ mdu_smoke_started = true;
     private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack"] findIf {
         !(isClass (configFile >> "CfgWeapons" >> _x))
     }) < 0;
-    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner"] findIf {
+    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
         !(isClass (configFile >> "CfgVehicles" >> _x))
     }) < 0;
-    private _sndsOk = (["MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
+    private _sndsOk = (["MDU_Drone_Buzz_FPV_Med","MDU_Drone_Buzz_UAV_Med","MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
         !(isClass (configFile >> "CfgSounds" >> _x))
+    }) < 0;
+    private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
+        !(isClass (configFile >> "CfgRemoteExec" >> "Functions" >> _x))
     }) < 0;
     private _slot1 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot" >> "compatibleItems");
     private _slot2 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot2" >> "compatibleItems");
     private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
     private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
-    ["T02_Config_Assets", _wpnsOk && _vehsOk && _sndsOk && _slotsOk, format ["wpns=%1 vehs=%2 snds=%3 slots=%4", _wpnsOk, _vehsOk, _sndsOk, _slotsOk]] call _assert;
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _vehsOk && _sndsOk && _reOk && _slotsOk, format ["wpns=%1 vehs=%2 snds=%3 remoteExec=%4 slots=%5", _wpnsOk, _vehsOk, _sndsOk, _reOk, _slotsOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 3: Gun Power Profile (200/400/600m & 600/1200/1800m) + Antenna Role
@@ -275,12 +278,57 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);
 
     // -------------------------------------------------------------------------
-    // TEST 11: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 11: Static Drone Alarm / FOB Siren + Fiber-Optic Immunity
+    // -------------------------------------------------------------------------
+    private _pole = createVehicle ["Land_Loudspeakers_F", [4500, 4500, 0], [], 0, "NONE"];
+    [_pole, 650, "WEST", "CRAM", 350, true, false] call MDU_fnc_registerDroneAlarm;
+    sleep 1.4;
+    private _calmInit = !(_pole getVariable ["mdu_alarm_active", false]);
+
+    private _alDrone = createVehicle ["O_UAV_01_F", [4500, 4740, 50], [], 0, "FLY"];
+    createVehicleCrew _alDrone;
+    _alDrone setPosATL [4500, 4740, 50];
+    _alDrone engineOn true;
+    sleep 1.6;
+    private _triggeredOn = _pole getVariable ["mdu_alarm_active", false];
+
+    // Fiber-optic drone should NOT keep RF-only alarm active once cleared
+    _alDrone setVariable ["mdu_isFiberOptic", true, true];
+    sleep 5.6;
+    private _clearedFO = !(_pole getVariable ["mdu_alarm_active", false]);
+
+    ["T11_Static_Drone_Alarm", _calmInit && _triggeredOn && _clearedFO, format ["calm=%1 triggered=%2 clearedFiber=%3", _calmInit, _triggeredOn, _clearedFO]] call _assert;
+    {deleteVehicle _x;} forEach (crew _alDrone + [_alDrone, _pole]);
+
+    // -------------------------------------------------------------------------
+    // TEST 12: Live Praetorian 1C (B_AAA_System_01_F) C-RAM Anti-Drone Engagement
+    // -------------------------------------------------------------------------
+    private _cram = createVehicle ["B_AAA_System_01_F", [5500, 5500, 0], [], 0, "NONE"];
+    createVehicleCrew _cram;
+    private _cramWpn = ((_cram weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher"]) param [0, ""];
+    private _ammoBefore = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
+    [_cram, 900, 5, true, true, true, "DRONES"] call MDU_fnc_startCramAI;
+
+    // Spawn airborne OPFOR drone 260m away at 75m altitude (+16 deg elevation -> valid C-RAM air target!)
+    private _cramTgt = createVehicle ["O_UAV_01_F", [5500, 5760, 75], [], 0, "FLY"];
+    createVehicleCrew _cramTgt;
+    _cramTgt setPosATL [5500, 5760, 75];
+    _cramTgt engineOn true;
+
+    private _tEnd = diag_tickTime + 11.0;
+    waitUntil {sleep 0.25; !alive _cramTgt || {diag_tickTime > _tEnd}};
+    private _ammoAfter = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
+    private _cramOk = (!alive _cramTgt) && {_ammoAfter < _ammoBefore};
+    ["T12_CRAM_Praetorian_Live", _cramOk, format ["wpn=%1 ammo=%2->%3 tgtAlive=%4", _cramWpn, _ammoBefore, _ammoAfter, alive _cramTgt]] call _assert;
+    {deleteVehicle _x;} forEach (crew _cram + [_cram] + crew _cramTgt + [_cramTgt]);
+
+    // -------------------------------------------------------------------------
+    // TEST 13: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T11_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T13_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -414,8 +462,9 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 11 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 13 or mdu_warnings or mdu_errors:
         return 1
+    shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0
 
 

@@ -40,6 +40,7 @@ class CfgFunctions {
             class aiUgvHunter {};
             class startUAVOperator {};
             class spawnDroneWave {};
+            class startCramAI {};
         };
     };
 };
@@ -49,5 +50,6 @@ class CfgRemoteExec {
         class MDU_fnc_startDroneAI     { allowedTargets = 0; };
         class MDU_fnc_startUAVOperator { allowedTargets = 0; };
         class MDU_fnc_spawnDroneWave   { allowedTargets = 2; };
+        class MDU_fnc_startCramAI      { allowedTargets = 0; };
     };
 };

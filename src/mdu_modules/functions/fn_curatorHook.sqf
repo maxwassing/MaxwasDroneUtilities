@@ -26,6 +26,8 @@ if (!hasInterface) exitWith {};
                     case "MDU_Module_DroneAI":       {format ["MDU: Drone AI assigned to %1", _tName]};
                     case "MDU_Module_UAVOperator":   {format ["MDU: UAV Operator activated on %1", _tName]};
                     case "MDU_Module_DroneSpawner":  {"MDU: Drone Swarm / Training Spawner activated"};
+                    case "MDU_Module_DroneAlarm":    {format ["MDU: Static Drone Alarm armed on %1", _tName]};
+                    case "MDU_Module_CRAM":          {format ["MDU: C-RAM Anti-Drone AI armed on %1", _tName]};
                     default {""};
                 };
                 if (_msg != "") then {

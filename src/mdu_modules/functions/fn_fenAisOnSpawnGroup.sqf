@@ -112,4 +112,27 @@ switch (_actionType) do {
             } forEach _jamTargets;
         };
     };
+
+    case "DRONE_ALARM": {
+        if (!isNil "MDU_fnc_registerDroneAlarm") then {
+            _payload params [["_rad", 650], ["_sideStr", "AUTO"], ["_style", "CRAM"], ["_aud", 350], ["_light", true], ["_fo", false]];
+            private _alarmTargets = if (count _vehs > 0) then {_vehs} else {[leader _grp]};
+            {
+                if (!isNull _x) then {
+                    [_x, _rad, _sideStr, _style, _aud, _light, _fo] remoteExecCall ["MDU_fnc_registerDroneAlarm", 2];
+                };
+            } forEach _alarmTargets;
+        };
+    };
+
+    case "CRAM_AI": {
+        if (!isNil "MDU_fnc_startCramAI") then {
+            _payload params [["_rng", 900], ["_elev", 5], ["_flak", true], ["_siren", true], ["_fo", true], ["_flt", "DRONES"]];
+            {
+                if (!isNull _x && {alive _x}) then {
+                    [_x, _rng, _elev, _flak, _siren, _fo, _flt] call MDU_fnc_startCramAI;
+                };
+            } forEach _vehs;
+        };
+    };
 };

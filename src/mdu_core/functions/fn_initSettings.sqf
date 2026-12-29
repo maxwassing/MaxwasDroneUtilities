@@ -73,6 +73,24 @@ MDU_fnc_parseClassList = {
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_core_droneAudioLevel",
+    "LIST",
+    ["3D Drone Acoustic Buzz Boost", "100% client-side 3D rotor/FPV buzz enhancer (0 server CPU). Works on all mod drones including JSRS & Fiber-Optic drones so hearing them is a real counter!"],
+    _catCore,
+    [[0, 1, 2, 3], ["Off (Mod/Vanilla Only)", "Subtle", "Standard (Recommended)", "Loud"], 2],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_core_droneAudioRange",
+    "SLIDER",
+    ["3D Drone Buzz Audible Range (m)", "Maximum distance in meters at which the enhanced 3D FPV/UAV rotor buzz can be heard (speed-modulated pitch)."],
+    _catCore,
+    [80, 360, 220, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_core_extraDroneClasses",
     "EDITBOX",
     ["Extra Drone Classnames", "Comma-separated list of additional vehicle classnames to treat as RF drones."],

@@ -119,9 +119,15 @@ Te vinden onder categorie **Maxwa's Drone Utilities**:
 4. **`MDU: Vehicle / Static RF Jammer`** — maak elke pickup, APC, toren of kaartpositie tot een actief RF-jammerveld.
 5. **`MDU: Assign Drone AI`** — koppel `DROPPER`, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT` of `UGV_HUNTER` aan elke geplaatste drone/UGV (incl. target-filter `Hostile Drones Only`).
 6. **`MDU: AI UAV Operator`** — maak elke AI-soldaat tot drone-operator (Crocus AP/AT/Ember, Tura, gewapende AP-5 Bustard, Darter of eigen classname).
-7. **`MDU: Drone Swarm / Training Spawner` *(NIEUW!)*:**
-   * **`SWARM`-modus:** spawnt 1 of meerdere aanvalsgolven standaard op **≥ 1150 m** afstand (buiten de 1 km radar!) uit een gekozen windrichting (`N/NE/E/...` of `RANDOM`) richting de module. Werkt direct in Zeus óf gekoppeld aan een **Trigger** in Eden!
+7. **`MDU: Drone Swarm / Training Spawner`:**
+   * **`SWARM`-modus:** spawnt 1 of meerdere aanvalsgolven standaard op **≥ 1150 m** afstand (buiten de 1 km radar!) uit een gekozen windrichting (`N/NE/E/...` of `RANDOM`) richting de module. Werkt direct in Zeus óf gekoppeld aan een **Trigger** of `fenAIS_moduleCreateLocation` in Eden!
    * **`TRAINING`-modus *(Kleinvos-oefeningen)*:** spawnt veilige, **niet-dodelijke** oefendrones (schieten niet, droppen niets, exploderen niet op spelers) die rond het oefenterrein cirkelen en optioneel elke **15 seconden automatisch respawnen** nadat spelers ze gejammed, gekaapt of neergeschoten hebben!
+8. **`MDU: Static Drone Alarm / Siren` *(NIEUW!)*:**
+   * Sync aan een luidsprekerpaal (`Land_Loudspeakers_F`), zendmast, voertuig, `fenAIS_moduleGroup` of plaats los op een FOB/post.
+   * Laat een luide 3D **FOB / C-RAM Klaxon** of **Radar-waarschuwingssirene** klinken (hoorbaar over ~350 m) + optioneel **JIP-safe knipperend rood waarschuwingslicht** zodra vijandelijke drones binnen de detectiestraal (`650 m`) komen. Stopt permanent als de paal/antenne wordt vernietigd.
+9. **`MDU: C-RAM / Anti-Drone Turret AI` *(NIEUW!)*:**
+   * Upgrade voor de **Praetorian 1C (`B_AAA_System_01_F`)** én elke gesyncte AA-turret of voertuig (Cheetah, Tigris, ZU-23, HMG).
+   * Trackt ook micro-UAV’s zoals **Crocus FPV’s** (`radarTarget = 0`), respecteert een **veilige minimum schiethoek (`+5°`)**, verbruikt echte munitie, kan een C-RAM *incoming*-klaxon laten klinken en vuurt 3D-voorloop salvo's met optionele **proximity airburst (flak)** luchtexplosies. Draait strikt waar de turret *local* is (Dedicated Server & Headless Client safe).
 
 ---
 
@@ -133,6 +139,8 @@ Via **Esc → Options → Addon Options → Maxwa's Drone Utilities** (in Eden, 
 | CBA Variabele | Standaard | Wat het regelt |
 |---|---|---|
 | `mdu_core_keepAiFueled` | `true` | **Oneindige AI-drone accu:** houdt AI-drones (zoals Crocus FPV's) vol brandstof zodat ze niet na ~14 min uit de lucht vallen. Gejamde en door spelers bestuurde drones lopen nog wél normaal leeg! |
+| `mdu_core_droneAudioLevel` | `2` (`Standard`) | **3D Drone-gezoem versterker (client-side):** `0=Uit`, `1=Subtiel`, `2=Standaard`, `3=Luid`. 0% server-CPU, werkt bovenop JSRS & ook op Fiber-Optic drones! |
+| `mdu_core_droneAudioRange` | `220` m | Max. hoorbare afstand (`80–360 m`) van het snelheidsafhankelijke 3D drone-gezoem |
 | `mdu_core_detectUGV` | `true` | Detecteer ook rijdende UGV's (Stomper, ED-1D/E) en USV's |
 | `mdu_core_detectStaticTurrets` | `false` | Detecteer autonome statische turrets / SAM's |
 | `mdu_core_detectGroundDrones` | `false` | Detecteer uitgeschakelde geparkeerde drones |
@@ -239,6 +247,6 @@ In `c:\Users\maxwa\OneDrive\Documenten\AI\arma\MaxwasDroneUtilities\addons\`:
 * `mdu_jammer.pbo` *(optioneel — `MDU_EW_Gun`, 3 MDU-antennes, All-in-One Crate, Jammer-rugzakken, Geünificeerde HUD)*
 * `mdu_hijack.pbo` *(optioneel — Drones kapen)*
 * `mdu_ai.pbo` *(optioneel — Tura Dropper, Blitz, Stalker, Skirmish Gun-Drone, Scout, UGV Hunter, UAV Operator & Swarm/Training Spawner)*
-* `mdu_modules.pbo` *(alle 7 Eden 3DEN & Zeus Modules)*
+* `mdu_modules.pbo` *(alle 9 Eden 3DEN & Zeus Modules + native `fenAIS` integratie)*
 
 Opnieuw bouwen na wijzigingen: `python build.py`

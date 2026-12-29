@@ -1,11 +1,14 @@
 /*
  * Author: Maxwa
  * Armed Gun-Drone Skirmish AI ("SKIRMISH"):
- * Built for weaponized drones such as Western Sahara armed AP-5 Bustard (O_UAV_02_lxWS),
- * MQ-12 Falcon (O_T_UAV_03_F), and gun-mounted mod UAVs.
+ * Built primarily for small rifle/LMG quadcopters such as Western Sahara AP-5 Bustard
+ * (B_UAV_02_lxWS with arifle_MX_SW_F, O_UAV_02_lxWS Roshanak AP-5 with LMG_Zafir_F,
+ * I_UAV_02_lxWS / ION_UAV_02_lxWS with LMG_Mk200_F), and also supports larger
+ * armed helicopter UAVs (MQ-12 Falcon).
  *
- * Maintains tactical standoff (65-135m) at 24-42m altitude, strafes/flanks around targets,
- * aligns nose/turret toward enemies, and fires controlled bursts!
+ * Uses smooth rotor-physics flight with ZERO forced setDir yaw-spinning!
+ * Small quadcopters hold tactical rifle standoff (48-74m at 16-26m AGL), smoothly
+ * slow/stabilize for accurate gimballed rifle bursts, then glide to a new flank angle.
  */
 
 params [
@@ -23,12 +26,25 @@ if (!isNull _grp) then {
     _grp setCombatMode "RED";
 };
 
-private _skirmishAlt = 38 + (random 14);
-private _standoff = 105 + (random 40);
-private _orbitAng = random 360;
-private _orbitDir = selectRandom [-1, 1];
-private _lastBurst = -999;
-private _target = objNull;
+// Give Western Sahara lxWS_fnc_DroneWeapon init ~0.7s to finish mounting the rifle on turret [0]
+private _waitEnd = diag_tickTime + 0.9;
+waitUntil {
+    sleep 0.15;
+    isNull _drone || {!alive _drone} || {diag_tickTime > _waitEnd} ||
+    {count (((_drone weaponsTurret [0]) + (weapons _drone)) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"]) > 0}
+};
+if (isNull _drone || {!alive _drone}) exitWith {};
+
+// Auto-adapt flight envelope to small rifle quadcopter (sizeOf ~2.15m) vs heavy helicopter UAV (MQ-12 ~10m)
+private _isSmallQuad = (sizeOf (typeOf _drone)) < 6;
+private _skirmishAlt = if (_isSmallQuad) then {16 + (random 10)} else {38 + (random 14)};
+private _standoff    = if (_isSmallQuad) then {48 + (random 26)} else {105 + (random 40)};
+private _maxSpd      = if (_isSmallQuad) then {13} else {16};
+private _engageRange = if (_isSmallQuad) then {260} else {360};
+private _orbitAng    = random 360;
+private _orbitDir    = selectRandom [-1, 1];
+private _lastBurst   = -999;
+private _target      = objNull;
 
 private _isStopped = {
     isNull _drone ||
@@ -64,22 +80,21 @@ while {!(call _isStopped)} do {
         if (isNull _target) then {
             _orbitAng = (_orbitAng + 1.8 * _orbitDir) mod 360;
             private _orbPos = [
-                (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.75),
-                (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.75),
+                (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.72),
+                (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.72),
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _skirmishAlt], 16, 0.20, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _skirmishAlt], _maxSpd, 0.16, true] call MDU_fnc_aiSteerTo;
             sleep 0.12;
         } else {
-            // Smooth helicopter-physics strafe & flank orbit around target at tactical gun standoff distance
-            _orbitAng = (_orbitAng + 1.45 * _orbitDir) mod 360;
             private _tASL = getPosASL _target;
-            private _dist = (getPosASL _drone) distance _tASL;
-            private _vis = [_drone, "FIRE", _target] checkVisibility [getPosASL _drone, _tASL vectorAdd [0, 0, 1.0]];
+            private _dASL = getPosASL _drone;
+            private _dist = _dASL distance _tASL;
+            private _vis = [_drone, "FIRE", _target] checkVisibility [_dASL, _tASL vectorAdd [0, 0, 1.0]];
 
-            // Pick ONLY weapons that actually have remaining ammo (skips empty pylons like missiles_DAR!),
-            // prioritizing rapid-fire guns/miniguns/cannons over missiles.
+            // Pick ONLY weapons that actually have remaining ammo (skips empty pylons & laser designators!),
+            // prioritizing mounted assault rifles, LMGs, miniguns, and cannons.
             private _nonCombat = ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"];
             private _allT0 = _drone weaponsTurret [0];
             private _allDrv = weapons _drone;
@@ -92,7 +107,7 @@ while {!(call _isStopped)} do {
                 if (_list isEqualTo []) exitWith {""};
                 private _gun = _list findIf {
                     private _l = toLower _x;
-                    (_l find "minigun" >= 0) || {_l find "lmg" >= 0} || {_l find "hmg" >= 0} || {_l find "cannon" >= 0} || {_l find "gatling" >= 0} || {_l find "mg" >= 0}
+                    (_l find "arifle" >= 0) || {_l find "rifle" >= 0} || {_l find "lmg" >= 0} || {_l find "minigun" >= 0} || {_l find "hmg" >= 0} || {_l find "cannon" >= 0} || {_l find "smg" >= 0} || {_l find "zafir" >= 0} || {_l find "mk200" >= 0} || {_l find "mg" >= 0}
                 };
                 if (_gun >= 0) then {_list select _gun} else {_list select 0}
             };
@@ -102,12 +117,13 @@ while {!(call _isStopped)} do {
             private _useTurret = (!isNull _gunner) && {_wpnT0 != ""};
             private _wpn = if (_useTurret) then {_wpnT0} else {_wpnDrv};
 
-            // Determine whether we are executing an attack gun-run (nose aligned toward target) or wide flank orbit
-            private _readyToBurst = (!(_drone getVariable ["mdu_trainingSafe", false])) && {_wpn != ""} && {_vis > 0.12} && {_dist <= 340} && {(diag_tickTime - _lastBurst) >= 2.6};
-            private _goalPos = if (_readyToBurst && {_dist > 70}) then {
-                // Smooth nose-on strafing pass toward target so fixed wing/pylon miniguns point cleanly at enemies!
-                private _toTgtDir = _drone getDir _target;
-                private _leadPos = (getPosATL _drone) getPos [(_dist * 0.55) min 85, _toTgtDir];
+            private _readyToBurst = (!(_drone getVariable ["mdu_trainingSafe", false])) && {_wpn != ""} && {_vis > 0.12} && {_dist <= _engageRange} && {(diag_tickTime - _lastBurst) >= 2.4};
+
+            // Smooth rotor-physics orbit around target — ZERO setDir snapping!
+            _orbitAng = (_orbitAng + (if (_isSmallQuad) then {1.65} else {1.35}) * _orbitDir) mod 360;
+            private _goalPos = if (!_isSmallQuad && {_readyToBurst} && {_dist > 80}) then {
+                // Large fixed-pylon UAV: natural smooth forward nose-on pass (no setDir!)
+                private _leadPos = (getPosATL _drone) getPos [(_dist * 0.55) min 95, _drone getDir _target];
                 [_leadPos select 0, _leadPos select 1, 0]
             } else {
                 [
@@ -117,14 +133,16 @@ while {!(call _isStopped)} do {
                 ]
             };
             private _gASL = (getTerrainHeightASL _goalPos) max (_tASL select 2);
-            [_drone, [_goalPos select 0, _goalPos select 1, _gASL + _skirmishAlt], 16, 0.14, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_goalPos select 0, _goalPos select 1, _gASL + _skirmishAlt], _maxSpd, 0.14, true] call MDU_fnc_aiSteerTo;
 
-            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_dist <= 340}) then {
+            // Continuously track target with gimbal turret (Bustard/Roshanak AP-5 has full 360 deg turret [0]!)
+            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_dist <= _engageRange}) then {
                 if (!isNull _grp) then {_grp reveal [_target, 4];};
                 if (_useTurret) then {
+                    _drone selectWeaponTurret [_wpn, [0]];
                     _gunner doWatch _target;
                     _gunner doTarget _target;
-                    if (_vis > 0.15) then {
+                    if (_vis > 0.18) then {
                         _gunner doFire _target;
                     };
                 };
@@ -145,22 +163,24 @@ while {!(call _isStopped)} do {
                     _fireUnit doTarget _target;
                 };
 
-                // Align nose gently toward target for fixed pylon gun pods while keeping momentum smooth
-                private _sv = velocity _drone;
-                private _aimDir = _drone getDir _target;
-                _drone setDir _aimDir;
-                _drone setVelocity _sv;
+                // Stabilize small rifle-drone into a brief steady hover while firing controlled burst (no yaw spin!)
+                private _burstShots = if (_isSmallQuad) then {6} else {8};
+                private _shotDelay  = if (_isSmallQuad) then {0.11} else {0.07};
+                private _hoverASL   = [(_dASL select 0), (_dASL select 1), ((getTerrainHeightASL _dASL) max (_tASL select 2)) + _skirmishAlt];
 
-                for "_s" from 1 to 8 do {
+                for "_s" from 1 to _burstShots do {
                     if (call _isStopped || {isNull _target} || {!alive _target} || {(_drone ammo _wpn) <= 0}) exitWith {};
+                    if (_isSmallQuad) then {
+                        [_drone, _hoverASL, 4, 0.14, true] call MDU_fnc_aiSteerTo;
+                    };
                     _drone fireAtTarget [_target, _wpn];
                     if (!isNull _fireUnit && {_wpnIdx >= 0}) then {
                         _drone action ["useWeapon", _drone, _fireUnit, _wpnIdx];
                     };
-                    if (_s < 8) then {sleep 0.07;};
+                    if (_s < _burstShots) then {sleep _shotDelay;};
                 };
 
-                // Occasionally reverse flank orbit direction after a gun-run
+                // Occasionally reverse strafe direction after a burst to stay elusive
                 if (random 1 < 0.35) then {_orbitDir = -_orbitDir;};
             };
             sleep 0.12;

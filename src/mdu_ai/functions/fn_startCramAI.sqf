@@ -285,11 +285,13 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
                             _fx setPosASL _flakPos;
 
                             // Proximity shrapnel hit against tiny micro-UAV hitbox
-                            private _missDist = _flakPos distance _tgtNow;
-                            private _isMicroUav = (unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone};
-                            if (_isMicroUav && {_missDist <= 5.2 || {_burstIdx >= 3 && {_missDist <= 7.5}}}) then {
-                                [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
-                                _tgt setDamage 1;
+                            if (!isNull _tgt && {alive _tgt}) then {
+                                private _missDist = _flakPos distance _tgtNow;
+                                private _isMicroUav = (unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone};
+                                if (_isMicroUav && {_missDist <= 5.2 || {_burstIdx >= 3 && {_missDist <= 7.5}}}) then {
+                                    [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
+                                    _tgt setDamage 1;
+                                };
                             };
                         };
                     };

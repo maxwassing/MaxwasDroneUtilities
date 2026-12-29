@@ -72,9 +72,9 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
             [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
         };
     };
-    // LOD check: sleep lightly if no players are near (protects server FPS)
+    // LOD check: sleep lightly if no players are near (protects server FPS; mdu_ai_alwaysActive overrides for Zeus demos)
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
+    private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 18) mod 360;

@@ -50,7 +50,7 @@ while {!(call _isStopped)} do {
         (driver _drone) doMove _wp;
     } else {
         private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-        _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
+        _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
         if (!_nearPlayer) then {
             _orbitAng = (_orbitAng + 18 * _orbitDir) mod 360;
             private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _scoutAlt];

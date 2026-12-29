@@ -82,7 +82,7 @@ while {!(call _isStopped)} do {
         };
     };
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
+    private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 22 * _orbitDir) mod 360;

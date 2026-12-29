@@ -48,7 +48,7 @@ while {!(call _isStopped)} do {
         };
     };
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
-    private _nearPlayer = (_lodDist <= 0) || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
+    private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 20 * _orbitDir) mod 360;
@@ -105,28 +105,42 @@ while {!(call _isStopped)} do {
                 };
             };
 
-            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.15} && {_dist <= 280} && {(diag_tickTime - _lastBurst) >= 2.4}) then {
+            if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_vis > 0.12} && {_dist <= 320} && {(diag_tickTime - _lastBurst) >= 2.2}) then {
                 _lastBurst = diag_tickTime;
 
                 private _fireList = if (_hasRealTurret) then {_turretWpns} else {_pilotWpns + _turretWpns};
-                if (!_hasRealTurret && {count _fireList > 0}) then {
+                if (count _fireList > 0) then {
                     private _wpn = _fireList select 0;
-                    private _drv = driver _drone;
-                    if (!isNull _drv) then {
-                        _drv doWatch _target;
-                        _drv doTarget _target;
-                    };
-                    // Brief nose alignment toward target without cancelling velocity
-                    private _sv = velocity _drone;
-                    _drone setDir (_drone getDir _target);
-                    _drone setVelocity _sv;
-
-                    for "_s" from 1 to 5 do {
-                        if (call _isStopped) exitWith {};
-                        if (!isNull _target && {alive _target}) then {
+                    if (_hasRealTurret && {!isNull _gunner}) then {
+                        _drone selectWeaponTurret [_wpn, [0]];
+                        _gunner doWatch _target;
+                        _gunner doTarget _target;
+                        for "_s" from 1 to 5 do {
+                            if (call _isStopped || {isNull _target} || {!alive _target}) exitWith {};
+                            _drone action ["useWeapon", _drone, _gunner, 0];
                             _drone fireAtTarget [_target, _wpn];
+                            if (_s < 5) then {sleep 0.08;};
                         };
-                        if (_s < 5) then {sleep 0.10;};
+                    } else {
+                        private _drv = driver _drone;
+                        if (!isNull _drv) then {
+                            _drone selectWeapon _wpn;
+                            _drv doWatch _target;
+                            _drv doTarget _target;
+                        };
+                        // Brief nose alignment toward target without cancelling velocity
+                        private _sv = velocity _drone;
+                        _drone setDir (_drone getDir _target);
+                        _drone setVelocity _sv;
+
+                        for "_s" from 1 to 5 do {
+                            if (call _isStopped || {isNull _target} || {!alive _target}) exitWith {};
+                            if (!isNull _drv) then {
+                                _drone action ["useWeapon", _drone, _drv, 0];
+                            };
+                            _drone fireAtTarget [_target, _wpn];
+                            if (_s < 5) then {sleep 0.09;};
+                        };
                     };
                 };
 

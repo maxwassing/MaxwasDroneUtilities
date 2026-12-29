@@ -70,6 +70,7 @@ while {!(call _isStopped)} do {
     private _rawLod = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _lodDist = _rawLod max 900;
     private _nearActivity = (_rawLod <= 0) ||
+        {_drone getVariable ["mdu_ai_alwaysActive", false]} ||
         {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0} ||
         {(allUnitsUAV findIf {alive _x && {_x != _drone} && {(_x distance2D _drone) <= _detectRange}}) >= 0};
 

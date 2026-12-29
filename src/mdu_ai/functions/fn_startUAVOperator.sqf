@@ -116,6 +116,9 @@ _op setBehaviour "AWARE";
                     _style
                 };
 
+                if (_op getVariable ["mdu_ai_alwaysActive", false]) then {
+                    _drone setVariable ["mdu_ai_alwaysActive", true, true];
+                };
                 [_drone, _useStyle, [_targetPos, 150, 360, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
 
                 _launched pushBack _drone;

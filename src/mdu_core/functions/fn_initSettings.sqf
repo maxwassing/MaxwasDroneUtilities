@@ -371,6 +371,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_gunUnlimitedBattery",
+    "CHECKBOX",
+    ["EW Spectrum Gun: Unlimited Battery (Optional)", "When enabled, the handheld MDU EW Spectrum Gun does not consume battery while jamming, hijacking, or using Scanner BOOST."],
+    _catJam,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================
@@ -468,6 +477,24 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
     ["Drone AI Detection Range Variance (%)", "Random per-drone +/- percentage variance on detection range so individual drones spot targets at naturally different distances (default +/-20%)."],
     _catAI,
     [0, 40, 20, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_cramDefaultRange",
+    "SLIDER",
+    ["C-RAM / Anti-Drone Turret Default Range (m)", "Default engagement range in meters for MDU C-RAM / Anti-Drone Turrets (default 1000m; overridable per Eden/Zeus module)."],
+    _catAI,
+    [200, 2500, 1000, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_cramUnlimitedAmmo",
+    "CHECKBOX",
+    ["C-RAM / Anti-Drone Turret: Unlimited Ammo (Optional)", "When enabled, all MDU C-RAM / Anti-Drone turrets automatically replenish ammunition when low (can also be toggled per module)."],
+    _catAI,
+    false,
     1
 ] call CBA_fnc_addSetting;
 

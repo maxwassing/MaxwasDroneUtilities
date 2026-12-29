@@ -51,8 +51,11 @@ private _role = [_muzzle] call MDU_fnc_getAntennaRole;
 // Scanner BOOST (150% range) uses light active amplifier power; gracefully steps back to STD if battery empties
 if (_role == "SCANNER" && {_pwrIdx == 2}) then {
     private _curBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
-    if (_curBat > 0.1) then {
-        mdu_jam_esdCharge = (_curBat - (0.8 * 0.10)) max 0;
+    private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
+    if (_unlimGun || {_curBat > 0.1}) then {
+        if (!_unlimGun) then {
+            mdu_jam_esdCharge = (_curBat - (0.8 * 0.10)) max 0;
+        };
         private _lastScanHum = missionNamespace getVariable ["mdu_det_lastScanHum", 0];
         if ((diag_tickTime - _lastScanHum) >= 2.8) then {
             mdu_det_lastScanHum = diag_tickTime;

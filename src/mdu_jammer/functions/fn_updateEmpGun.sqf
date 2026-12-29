@@ -37,7 +37,9 @@ if (mdu_jam_esdCharge <= 0.1) exitWith {
 // Active directional EMP transmit! (Scales range, battery drain, AND 3D pulse intensity with ECO/STD/BOOST)
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 missionNamespace setVariable ["#EM_Transmit", true];
-mdu_jam_esdCharge = (mdu_jam_esdCharge - (5.0 * _drainMult * 0.15)) max 0; // ECO ~40s, STD ~20s, BOOST ~9s
+if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
+    mdu_jam_esdCharge = (mdu_jam_esdCharge - (5.0 * _drainMult * 0.15)) max 0; // ECO ~40s, STD ~20s, BOOST ~9s
+};
 
 private _now = diag_tickTime;
 private _pulseInt  = [0.72, 0.55, 0.38] select _pwrIdx;

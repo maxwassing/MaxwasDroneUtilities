@@ -127,10 +127,10 @@ switch (_actionType) do {
 
     case "CRAM_AI": {
         if (!isNil "MDU_fnc_startCramAI") then {
-            _payload params [["_rng", 900], ["_elev", 5], ["_flak", true], ["_siren", true], ["_fo", true], ["_flt", "DRONES"]];
+            _payload params [["_rng", 1000], ["_elev", 5], ["_flak", true], ["_siren", true], ["_fo", true], ["_flt", "DRONES"], ["_unlim", false]];
             {
                 if (!isNull _x && {alive _x}) then {
-                    [_x, _rng, _elev, _flak, _siren, _fo, _flt] call MDU_fnc_startCramAI;
+                    [_x, _rng, _elev, _flak, _siren, _fo, _flt, _unlim] call MDU_fnc_startCramAI;
                 };
             } forEach _vehs;
         };

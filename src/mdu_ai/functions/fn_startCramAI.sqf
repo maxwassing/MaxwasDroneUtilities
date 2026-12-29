@@ -15,27 +15,33 @@
  *
  * Arguments:
  * 0: Turret / AA Vehicle <OBJECT>
- * 1: Engage Range (m) <NUMBER> (default 900)
+ * 1: Engage Range (m) <NUMBER> (default 1000; <= 0 uses CBA mdu_ai_cramDefaultRange)
  * 2: Minimum Safe Elevation (deg) <NUMBER> (default 5)
  * 3: Enable Proximity Airburst Flak <BOOL> (default true)
  * 4: Play C-RAM Warning Siren <BOOL> (default true)
  * 5: Track Fiber-Optic Optically (50% range) <BOOL> (default true)
  * 6: Target Filter ("DRONES" | "AIR") <STRING> (default "DRONES")
+ * 7: Unlimited Ammo <BOOL> (default false; optional auto-replenish when low)
  */
 
 params [
     ["_turret", objNull, [objNull]],
-    ["_engageRange", 900, [0]],
+    ["_engageRange", 0, [0]],
     ["_minElev", 5, [0]],
     ["_useAirburst", true, [true]],
     ["_playSiren", true, [true]],
     ["_detectFiber", true, [true]],
-    ["_filter", "DRONES", [""]]
+    ["_filter", "DRONES", [""]],
+    ["_unlimitedAmmo", false, [false]]
 ];
+
+if (_engageRange <= 0) then {
+    _engageRange = missionNamespace getVariable ["mdu_ai_cramDefaultRange", 1000];
+};
 
 if (isNull _turret || {!alive _turret}) exitWith {};
 if (!local _turret) exitWith {
-    [_turret, _engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter] remoteExecCall ["MDU_fnc_startCramAI", _turret];
+    [_turret, _engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo] remoteExecCall ["MDU_fnc_startCramAI", _turret];
 };
 if (_turret getVariable ["mdu_cram_running", false]) exitWith {};
 
@@ -87,10 +93,10 @@ if (_gunWpn != "") then {
 
 _turret setVariable ["mdu_cram_running", true, true];
 _turret setVariable ["mdu_cram_stop", false, true];
-_turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter], true];
+_turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo], true];
 
-[_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _muzzleVel] spawn {
-    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_muzzleVel"];
+[_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _muzzleVel, _unlimitedAmmo] spawn {
+    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_muzzleVel", "_unlimitedAmmo"];
 
     private _target = objNull;
     private _lastSiren = -999;
@@ -177,7 +183,13 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
             };
         };
 
-        // Check real onboard ammo (stops cleanly when winchester)
+        // Optional Unlimited Ammo (per-module or global CBA setting; runs strictly where _turret is local!)
+        private _infAmmo = _unlimitedAmmo || {missionNamespace getVariable ["mdu_ai_cramUnlimitedAmmo", false]};
+        if (_infAmmo && {(_gunWpn != "" && {(_turret ammo _gunWpn) < 80}) || {!someAmmo _turret}}) then {
+            _turret setVehicleAmmo 1;
+        };
+
+        // Check real onboard ammo (stops cleanly when winchester if Unlimited Ammo is off)
         private _hasAmmo = if (_gunWpn != "") then {(_turret ammo _gunWpn) > 0 || {someAmmo _turret}} else {someAmmo _turret};
         if (!_hasAmmo) then {
             sleep 2.0;

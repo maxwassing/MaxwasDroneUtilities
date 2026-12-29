@@ -732,9 +732,9 @@ class CfgVehicles {
             class EngageRange: Edit {
                 property = "MDU_CRAM_Range";
                 displayName = "Engagement Range (m)";
-                tooltip = "Maximum range at which the C-RAM / AA turret tracks and engages hostile drones (including Crocus FPVs).";
+                tooltip = "Maximum range in meters at which the C-RAM / AA turret tracks and engages hostile drones (default 1000m; set lower to avoid over-engaging distant airspace).";
                 typeName = "NUMBER";
-                defaultValue = "900";
+                defaultValue = "1000";
             };
             class MinElevation: Edit {
                 property = "MDU_CRAM_MinElev";
@@ -746,9 +746,16 @@ class CfgVehicles {
             class UseAirburst: Checkbox {
                 property = "MDU_CRAM_Airburst";
                 displayName = "Proximity Airburst (Flak / AHEAD)";
-                tooltip = "Detonates compact timed proximity airburst puffs near tiny fast drones while firing aligned bursts (stops cleanly when out of ammo).";
+                tooltip = "Detonates compact timed proximity airburst puffs near tiny fast drones while firing aligned bursts (stops cleanly when out of ammo unless Unlimited Ammo is enabled).";
                 typeName = "BOOL";
                 defaultValue = "true";
+            };
+            class UnlimitedAmmo: Checkbox {
+                property = "MDU_CRAM_UnlimAmmo";
+                displayName = "Unlimited Ammunition (Optional)";
+                tooltip = "When enabled, automatically replenishes turret ammunition when low so C-RAM never runs dry during prolonged attacks.";
+                typeName = "BOOL";
+                defaultValue = "false";
             };
             class WarningSiren: Checkbox {
                 property = "MDU_CRAM_Siren";

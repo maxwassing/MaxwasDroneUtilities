@@ -37,7 +37,9 @@ if (_esdBat <= 0.1) exitWith {
     };
 };
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
-mdu_jam_esdCharge = (_esdBat - (3.0 * _drainMult * 0.15)) max 0;
+if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
+    mdu_jam_esdCharge = (_esdBat - (3.0 * _drainMult * 0.15)) max 0;
+};
 
 missionNamespace setVariable ["#EM_Transmit", true];
 

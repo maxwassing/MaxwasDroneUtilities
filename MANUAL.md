@@ -103,8 +103,8 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
    * Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, vehicle, `fenAIS_moduleGroup`, or drop standalone.
    * Triggers a loud 3D **FOB / C-RAM Air-Raid Klaxon** or **Radar Warning Alarm** (`playSound3D`, audible across 350 m) + optional JIP-safe flashing red warning beacon when hostile airborne drones enter radius (`650 m` default). Respects Fiber-Optic immunity (optional 35% short-range optical/acoustic backup) and stops permanently if destroyed.
 9. **`MDU: C-RAM / Anti-Drone Turret AI`**:
-   * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) up to `900 m` (50% optical range on Fiber-Optic drones).
-   * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines, plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
+   * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) at configurable range (**`1000 m` default**, adjustable per module & via CBA `mdu_ai_cramDefaultRange`, 50% optical range on Fiber-Optic drones).
+   * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines (with an optional **`Unlimited Ammunition`** checkbox per module or globally via CBA `mdu_ai_cramUnlimitedAmmo`), plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
 
 ### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
 * **Large drone formations via `fenAIS_moduleGroup`:** Sync any MDU entity module (`Assign Drone AI`, `AI UAV Operator`, `Set Fiber-Optic`, `Vehicle/Static Jammer`, `Configure Custom RF Drone`) directly to a **`fenAIS_moduleGroup`** (or to drones inside it). `fenAIS` caches them at mission start (0 FPS cost) and when the `fenAIS_moduleCreateLocation` activates (or respawns after despawn!), MDU automatically powers on rotors and applies the exact module behavior.
@@ -159,6 +159,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_defaultEffect` | `CRASH` | Default jam effect: `CRASH` (`FALL`) or `OVERLOAD` (`BOOM`) |
 | `mdu_jammer_allowOverloadToggle` | `true` | Allow players to switch `Fall / Air-Explode` via scroll wheel / ACE |
 | `mdu_jammer_reloadThreshold` | `50` % | Devices can only be reloaded below this charge percentage (`10–99%`) |
+| `mdu_jammer_gunUnlimitedBattery` | `false` | Optional unlimited battery for handheld MDU EW Spectrum Gun |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |
@@ -173,6 +174,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_ai_detectVariancePct` | `20` % | Per-drone random `±%` spot-range variation (`0–40%`) |
 | `mdu_ai_dropperCooldown` | `7` s | Delay between grenade drops for `DROPPER` drones |
 | `mdu_ai_scoutAlertRange` | `800` m | Relay radius for `SCOUT` spotter drones |
+| `mdu_ai_cramDefaultRange` | `1000` m | Default engagement range (`200–2500 m`) for C-RAM / Anti-Drone turrets (overridable per module) |
+| `mdu_ai_cramUnlimitedAmmo` | `false` | Optional global unlimited ammunition for C-RAM / Anti-Drone turrets (also toggleable per module) |
 | `mdu_ai_debugChat` | `false` | Diagnostic chat logs for testing in Eden |
 
 ---

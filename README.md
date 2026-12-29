@@ -54,7 +54,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`):** Unified EW battery & status strips dock cleanly beneath the radar in one screen corner.
 
 ### 3. Counter-UAS Turrets & Smart Drone AI
-* **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs up to `900 m` (50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo, sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
+* **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs at configurable range (**`1000 m` default**, 50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo (with optional **Unlimited Ammo** per module or via CBA), sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
 * **7 Autonomous Drone AI Styles:**
   * `DROPPER` — Physically activates & expends real onboard pylon bombs on Western Sahara **Tura** (`Bomb_40mm_HE_lxWS`, `4 → 0` → switches to `SCOUT`; falls back to scripted grenades on unarmed quadcopters).
   * `BLITZ` / `STALKER` — Direct kamikaze intercept or low-altitude harassing feint attacks (Crocus FPV).

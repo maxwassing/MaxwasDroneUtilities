@@ -3,7 +3,8 @@
  * Adds optional mod-dependent EW & C-UAS items to MDU_Box_EW on the server:
  *   - ACE_UAVBattery (if ACE3 is loaded)
  *   - DB_fpv_battery (if ArmaFPV / Crocus is loaded)
- *   - Western Sahara AA-40 12G auto-shotgun + 100x buckshot drums (if WS is loaded)
+ *   - GM HK 512 12G shotgun + 100x MDU 7Rnd Tungsten Tracer Buckshot & Airburst Flak Slugs (if GM is loaded)
+ *   - Western Sahara AA-40 12G auto-shotgun + 100x MDU 20Rnd Tungsten Tracer Buckshot & Airburst Flak Slugs (if WS is loaded)
  */
 
 params [["_box", objNull, [objNull]]];
@@ -24,8 +25,16 @@ if (isClass (configFile >> "CfgMagazines" >> "DB_fpv_battery")) then {
     };
 };
 
+if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_ris_wud")) then {
+    _box addWeaponCargoGlobal ["gm_hk512_ris_wud", 2];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Tungsten", 100];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Flak", 100];
+};
+
 if (isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS")) then {
     _box addWeaponCargoGlobal ["sgun_aa40_lxWS", 2];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Tungsten", 100];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Flak", 100];
     if (isClass (configFile >> "CfgMagazines" >> "20Rnd_12Gauge_AA40_Pellets_lxWS")) then {
         _box addMagazineCargoGlobal ["20Rnd_12Gauge_AA40_Pellets_lxWS", 100];
     };

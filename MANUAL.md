@@ -46,8 +46,8 @@ Found in Eden under *Props → Supplies* and in Zeus:
   * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
   * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
   * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× `MDU C-UAS Micro-Missile (30-1000m)`** (`MDU_Mag_CUAS_Micro`)
-  * **Complete Compatible Rifle & Shotgun Rack:** `2× AKM`, `2× AK-12`, `2× AKS-74U`, `2× SPAR-16 (HK416 5.56)`, `2× MX 6.5 Black`, `2× Kozlice 12G` *(+ `2× AA-40 12G` auto-shotgun & `100×` buckshot drums when Western Sahara is loaded)*
-  * **100× of EVERY C-UAS Magazine & Battery:** `100×` each of `MDU 7.62mm Buckshot` / `50/50 Mix`, `MDU 5.45mm Buckshot`, `MDU 5.56mm Buckshot` / `50/50 Mix`, `MDU 6.5mm Buckshot`, `100× 12G Pellets`, `100× MDU_Battery` *(+ `100× ACE_UAVBattery` & `40× DB_fpv_battery` if loaded)*
+  * **Complete Compatible Rifle & Shotgun Rack:** `2× AKM`, `2× AK-12`, `2× AKS-74U`, `2× SPAR-16 (HK416 5.56)`, `2× MX 6.5 Black`, `2× Kozlice 12G` *(+ automatically adds `2× GM HK 512` & `2× WS AA-40 12G` with `100×` MDU 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs whenever GM/WS are loaded)*
+  * **100× of EVERY C-UAS Magazine & Battery:** `100×` of ALL 8 rifle mags (**Tracer Buckshot** & **50/50 FMJ+Tracer Buckshot** for 7.62 / 5.45 / 5.56 / 6.5), `100×` 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs, `100× MDU_Battery` *(+ `100× ACE_UAVBattery` & `40× DB_fpv_battery` if loaded)*
   * **Green & Anti-Drone Optics:** `8× ACO (Green)` (`optic_Aco_grn`), `4× Mk17 Holosight`, `4× ERCO`
   * **9× MDU RF Jammer Backpacks** (`3× Black`, `2× Woodland`, `2× MTP`, `2× Geometric`) + `2× Carryall`
   * **16× `MDU EW Power Cell`** (`MDU_Battery`) **+ 16× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 8× `DB_fpv_battery`** *(if ArmaFPV loaded)*
@@ -85,10 +85,10 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
   * **Optical Contrast Seeker (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` default lock):** tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Western Sahara Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
   * Plays classic Stinger seeker growl while acquiring in optics and a steady high lock tone when ready; displays live target name, distance, altitude, and loaded+spare canisters (`1+3`) in the docked EW corner card.
   * Lightweight canisters (`mass = 28`) guide in 3D with proportional velocity-lead homing and detonate via **5.5 m proximity airburst flak** (deadly to drones without destroying buildings or armored vehicles).
-* **Pure-Config Anti-Drone Shotgun-Pellet ("Multiball") Rifle Magazines (0 scripts, 0 weapon overrides!):**
-  * Integrated natively into Vanilla & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39` + `CBA_*` equivalents) so they work seamlessly across Vanilla, CUP, NiArms, JCA & NAF rifles (C7, C8, HK416, AKM, AK-74, MX).
-  * **Pure C-UAS Anti-Drone Shot** (6 high-drag tungsten micro-pellets in `1.45°` cone; lethal vs FPVs up to ~60 m, heavily attenuated vs body armor at 150 m+): `MDU_30Rnd_762x39_CUAS_Shot`, `MDU_30Rnd_545x39_CUAS_Shot`, `MDU_30Rnd_556x45_CUAS_Shot`, `MDU_30Rnd_65x39_CUAS_Shot`.
-  * **0-Script Pure-C++ Combat Mixed (`50/50 FMJ Ball & 6-Pellet Shot`):** `MDU_30Rnd_762x39_CUAS_Mix`, `MDU_30Rnd_556x45_CUAS_Mix` (pure native engine chained `submunitionAmmo` — zero SQF scripts).
+* **Pure-Config Anti-Drone Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):**
+  * Integrated natively into Vanilla, GM, WS & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39`, `HunterShotgun_01_12GA`, `gm_magazineWell_12ga_7rnd`, `AA40_12Gauge` + `CBA_*` equivalents) so they work across Vanilla, GM, WS, CUP, NiArms, JCA & NAF weapons.
+  * **Rifle Green Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** 6 high-drag tungsten micro-pellets (~2 green tracer pellets per shot to visually lead drones, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
+  * **12-Gauge C-UAS Tungsten Tracer Buckshot & Airburst Flak Slugs (2Rnd Kozlice, 7Rnd GM HK 512, 20Rnd WS AA-40):** Tight `1.15°` full-choke 12-pellet tungsten tracer buckshot (lethal vs FPVs up to ~95 m) and **Timed Airburst Flak Slugs** (yellow tracer slug bursts mid-air at ~60 m into 14 tungsten flak pellets for `60–130 m`!).
 
 ---
 

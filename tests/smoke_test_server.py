@@ -93,7 +93,16 @@ mdu_smoke_started = true;
     private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack","MDU_Launcher_CUAS"] findIf {
         !(isClass (configFile >> "CfgWeapons" >> _x))
     }) < 0;
-    private _magsOk = (["MDU_Mag_CUAS_Micro","MDU_30Rnd_762x39_CUAS_Shot","MDU_30Rnd_762x39_CUAS_Mix","MDU_30Rnd_545x39_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix","MDU_30Rnd_65x39_CUAS_Shot"] findIf {
+    private _magsOk = ([
+        "MDU_Mag_CUAS_Micro",
+        "MDU_30Rnd_762x39_CUAS_Shot","MDU_30Rnd_762x39_CUAS_Mix",
+        "MDU_30Rnd_545x39_CUAS_Shot","MDU_30Rnd_545x39_CUAS_Mix",
+        "MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix",
+        "MDU_30Rnd_65x39_CUAS_Shot","MDU_30Rnd_65x39_CUAS_Mix",
+        "MDU_2Rnd_12GA_CUAS_Tungsten","MDU_2Rnd_12GA_CUAS_Flak",
+        "MDU_7Rnd_12GA_CUAS_Tungsten","MDU_7Rnd_12GA_CUAS_Flak",
+        "MDU_20Rnd_12GA_CUAS_Tungsten","MDU_20Rnd_12GA_CUAS_Flak"
+    ] findIf {
         !(isClass (configFile >> "CfgMagazines" >> _x))
     }) < 0;
     private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
@@ -283,9 +292,13 @@ mdu_smoke_started = true;
         {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_545x39_cuas_mix"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_556x45_cuas_shot"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_556x45_cuas_mix"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_65x39_cuas_shot"} count _mCargo) >= 100} &&
+        {({_x == "mdu_30rnd_65x39_cuas_mix"} count _mCargo) >= 100} &&
+        {({_x == "mdu_2rnd_12ga_cuas_tungsten"} count _mCargo) >= 100} &&
+        {({_x == "mdu_2rnd_12ga_cuas_flak"} count _mCargo) >= 100} &&
         {"optic_aco_grn" in _iCargo} &&
         {"optic_holosight_blk_f" in _iCargo} &&
         {"mdu_dronedetector" in _iCargo} &&
@@ -380,16 +393,25 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _falcon + [_falcon, _skTgt]);
 
     // -------------------------------------------------------------------------
-    // TEST 14: C-UAS Micro-Interceptor Live Homing & Pure-Config Shot/Mix Rifle Mags
+    // TEST 14: C-UAS Micro-Interceptor Live Homing & Pure-Config Tracer Buckshot / Mix / 12GA Flak
     // -------------------------------------------------------------------------
     private _akMags = compatibleMagazines "arifle_AKM_F";
+    private _aksMags = compatibleMagazines "arifle_AKS_F";
     private _stanagMags = compatibleMagazines "arifle_SPAR_01_blk_F";
+    private _mxMags = compatibleMagazines "arifle_MX_Black_F";
+    private _sgMags = compatibleMagazines "sgun_HunterShotgun_01_F";
     private _wellsOk = ("MDU_30Rnd_762x39_CUAS_Shot" in _akMags) &&
         {"MDU_30Rnd_762x39_CUAS_Mix" in _akMags} &&
+        {"MDU_30Rnd_545x39_CUAS_Shot" in _aksMags} &&
+        {"MDU_30Rnd_545x39_CUAS_Mix" in _aksMags} &&
         {"MDU_30Rnd_556x45_CUAS_Shot" in _stanagMags} &&
-        {"MDU_30Rnd_556x45_CUAS_Mix" in _stanagMags};
+        {"MDU_30Rnd_556x45_CUAS_Mix" in _stanagMags} &&
+        {"MDU_30Rnd_65x39_CUAS_Shot" in _mxMags} &&
+        {"MDU_30Rnd_65x39_CUAS_Mix" in _mxMags} &&
+        {"MDU_2Rnd_12GA_CUAS_Tungsten" in _sgMags} &&
+        {"MDU_2Rnd_12GA_CUAS_Flak" in _sgMags};
 
-    // Verify native C++ submunition split (6 tungsten pellets for Shot, FMJ/Shot for Mix — 0 scripts!)
+    // Verify native C++ submunition split (6 tungsten + green tracer pellets for Rifle Shot, 14 for 12GA Airburst Flak!)
     mdu_smoke_pellets = [];
     private _shotProj = createVehicle ["MDU_Ammo_762x39_CUAS_Shot", [6600, 6600, 30], [], 0, "CAN_COLLIDE"];
     _shotProj addEventHandler ["SubmunitionCreated", {
@@ -399,15 +421,24 @@ mdu_smoke_started = true;
     _shotProj setVelocity [0, 630, 0];
 
     mdu_smoke_mixSubs = [];
-    private _mixProj = createVehicle ["MDU_Ammo_762x39_CUAS_Mix", [6620, 6600, 30], [], 0, "CAN_COLLIDE"];
+    private _mixProj = createVehicle ["MDU_Ammo_65x39_CUAS_Mix", [6620, 6600, 30], [], 0, "CAN_COLLIDE"];
     _mixProj addEventHandler ["SubmunitionCreated", {
         params ["", "_sub"];
         mdu_smoke_mixSubs pushBack (typeOf _sub);
     }];
-    _mixProj setVelocity [0, 670, 0];
-    sleep 0.15;
-    private _pelletOk = ({_x == "MDU_B_CUAS_Pellet_762"} count mdu_smoke_pellets) == 6;
-    private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["B_762x39_Ball_F", "MDU_Ammo_762x39_CUAS_Shot"])};
+    _mixProj setVelocity [0, 710, 0];
+
+    mdu_smoke_flakSubs = [];
+    private _flakProj = createVehicle ["MDU_Ammo_12GA_CUAS_FlakSlug", [6640, 6600, 35], [], 0, "CAN_COLLIDE"];
+    _flakProj addEventHandler ["SubmunitionCreated", {
+        params ["", "_sub"];
+        mdu_smoke_flakSubs pushBack (typeOf _sub);
+    }];
+    _flakProj setVelocity [0, 510, 0];
+    sleep 0.25;
+    private _pelletOk = ({_x in ["MDU_B_CUAS_Pellet_762", "MDU_B_CUAS_Pellet_Tracer_762"]} count mdu_smoke_pellets) == 6;
+    private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["B_65x39_Caseless", "MDU_Ammo_65x39_CUAS_Shot"])};
+    private _flakOk = ({_x in ["MDU_B_CUAS_Pellet_12GA", "MDU_B_CUAS_Pellet_Tracer_12GA"]} count mdu_smoke_flakSubs) == 14;
 
     // Live 3D optical guidance & 5.5m proximity airburst flak against airborne UAV (even Fiber-Optic!)
     private _cuasTgt = createVehicle ["O_UAV_01_F", [6800, 6940, 65], [], 0, "FLY"];
@@ -424,7 +455,7 @@ mdu_smoke_started = true;
     private _tCuasEnd = diag_tickTime + 5.0;
     waitUntil {sleep 0.1; !alive _cuasTgt || {diag_tickTime > _tCuasEnd}};
     private _cuasKillOk = !alive _cuasTgt;
-    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 cuasKill=%4", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, _cuasKillOk]] call _assert;
+    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _flakOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 flak14=%4 cuasKill=%5", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, count mdu_smoke_flakSubs, _cuasKillOk]] call _assert;
     {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj]);
 
     // -------------------------------------------------------------------------

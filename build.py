@@ -352,6 +352,37 @@ def generate_sounds() -> None:
     )
     write_wav(jam_dir / "mdu_battery_empty.wav", empty_buzz)
 
+    # C-UAS Optical Seeker low raspy Stinger-style acquire growl (~310 ms)
+    seek_n = int(round(0.31 * SAMPLE_RATE))
+    seek_samples = []
+    for i in range(seek_n):
+        t = i / SAMPLE_RATE
+        env = min(1.0, t / 0.012) * min(1.0, (0.31 - t) / 0.018)
+        mod = 0.65 + 0.35 * math.sin(2.0 * math.pi * 24.0 * t)
+        core = (
+            0.58 * math.sin(2.0 * math.pi * 245.0 * t)
+            + 0.34 * math.sin(2.0 * math.pi * 490.0 * t)
+            + 0.24 * math.sin(2.0 * math.pi * 735.0 * t)
+            + 0.14 * math.sin(2.0 * math.pi * 1225.0 * t)
+        )
+        seek_samples.append(math.tanh(core * 2.1) * mod * env * 0.62)
+    write_wav(jam_dir / "mdu_cuas_seek.wav", seek_samples)
+
+    # C-UAS Optical Seeker bright steady high-pitch Stinger lock tone (~290 ms)
+    lock_n = int(round(0.29 * SAMPLE_RATE))
+    lock_samples = []
+    for i in range(lock_n):
+        t = i / SAMPLE_RATE
+        env = min(1.0, t / 0.008) * min(1.0, (0.29 - t) / 0.014)
+        shimmer = 0.88 + 0.12 * math.sin(2.0 * math.pi * 14.0 * t)
+        core = (
+            0.66 * math.sin(2.0 * math.pi * 1680.0 * t)
+            + 0.28 * math.sin(2.0 * math.pi * 2520.0 * t)
+            + 0.12 * math.sin(2.0 * math.pi * 3360.0 * t)
+        )
+        lock_samples.append(math.tanh(core * 1.55) * shimmer * env * 0.72)
+    write_wav(jam_dir / "mdu_cuas_lock.wav", lock_samples)
+
     # =========================================================================
     # MDU HIJACK CONFIRMATION SOUND
     # =========================================================================

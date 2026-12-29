@@ -32,7 +32,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 |---|---|---|
 | `mdu_core.pbo` | **Yes** | RF/UGV/Fiber-Optic classification, CBA Addon Options, AI fuel keeper (`mdu_core_keepAiFueled`), and strict `CfgRemoteExec` helpers. |
 | `mdu_detector.pbo` | **Yes** | **RD-1 Drone Detector** (rotating MW2-style `ARC` / `360` / `N-UP` radar HUD, 3-level 3D teammate-audible beeps, on-demand 16:9 analog PiP `CAM` intercept) + **Static FOB Drone Alarm / Siren**. |
-| `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun`) with 3 named antennas (`Scanner 1200m`, `EMP Jammer 400m`, `Hijack 400m`), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`), docked single-corner EW HUD, and **`MDU All-in-One EW Crate`**. |
+| `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun`) with 3 named antennas (`Scanner 1600m`, `EMP Jammer 400m`, `Hijack 400m`), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`), **`MDU C-UAS Interceptor Launcher`** (`30–1000 m` optical lock), **6 pure-config C-UAS Anti-Drone Rifle Magazines** (AK/STANAG/MX), docked single-corner EW HUD, and **`MDU All-in-One EW Crate`**. |
 | `mdu_hijack.pbo` | Optional | MP/HC-safe enemy RF drone & UGV capture — kills enemy AI, swaps crew side, preserves flight momentum, and auto-links your UAV Terminal for manual flight & map waypoints. |
 | `mdu_ai.pbo` | Optional | **7 Drone AI playstyles** (`DROPPER` with physical onboard pylon bomb release on Western Sahara Tura, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `UGV_HUNTER`), **C-RAM / Anti-Drone Turret AI**, AI UAV Operator, and **Swarm / Safe Training Spawner**. |
 | `mdu_modules.pbo` | Optional | **9 Eden 3DEN & Zeus Modules** with native **`fenAIS`** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`) integration. |
@@ -52,7 +52,13 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
   * **Hijack Antenna (`200 / 400 / 600 m`):** Captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`):** Unified EW battery & status strips dock cleanly beneath the radar in one screen corner.
 
-### 3. Counter-UAS Turrets & Smart Drone AI
+### 3. Hard-Kill Counter-UAS Infantry Weapons (`mdu_jammer.pbo`)
+* **MDU C-UAS Interceptor Launcher (`MDU_Launcher_CUAS` + `MDU_Mag_CUAS_Micro`):** Reuses Arma's compact Titan Compact 3D model (0 custom `.p3d` assets). Features a client-side **Optical Contrast Seeker (`30–1000 m`, CBA configurable)** with Stinger-style seeker/lock tones that locks onto **any airborne drone** — including cold `irTarget=0` **Crocus FPVs**, **Tura**, **AP-5**, **Darter**, **Falcon**, and **RF-immune Fiber-Optic drones** (requires clear visual LOS). Lightweight micro-interceptor canisters (`mass = 28`, 3–4 fit in a backpack) use 3D proportional velocity-lead homing and **5.5 m proximity airburst flak** without leveling buildings or armor.
+* **Pure-Config Anti-Drone Shotgun-Pellet ("Multiball") Rifle Magazines (0 scripts, 0 weapon overrides!):** Works automatically on Vanilla, CUP, NiArms, JCA, and NAF rifles (C7/C8/HK416/AKM/AK-74/MX) via native `CfgMagazineWells` & C++ `submunitionAmmo`:
+  * **Pure C-UAS Shot (`6 tungsten micro-pellets`, `1.45°` spread, lethal vs FPVs to ~60 m, weak vs armor at 150 m+):** `MDU_30Rnd_762x39_CUAS_Shot`, `MDU_30Rnd_545x39_CUAS_Shot`, `MDU_30Rnd_556x45_CUAS_Shot`, `MDU_30Rnd_65x39_CUAS_Shot`.
+  * **0-Script Mixed (`50/50 FMJ Ball & 6-Pellet Shot`, 100% native engine ballistics):** `MDU_30Rnd_762x39_CUAS_Mix`, `MDU_30Rnd_556x45_CUAS_Mix`.
+
+### 4. Counter-UAS Turrets & Smart Drone AI
 * **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs at configurable range (**`1000 m` default**, 50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo (with optional **Unlimited Ammo** per module or via CBA), sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
 * **7 Autonomous Drone AI Styles:**
   * `DROPPER` — Physically activates & expends real onboard pylon bombs on Western Sahara **Tura** (`Bomb_40mm_HE_lxWS`, `4 → 0` → switches to `SCOUT`; falls back to scripted grenades on unarmed quadcopters).
@@ -111,27 +117,27 @@ All **9 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Util
 * **Headless Client (`HC`) Offloading:** Drone AI (`MDU_fnc_startDroneAI`), UAV Operators (`MDU_fnc_startUAVOperator`), and C-RAM Turret AI (`MDU_fnc_startCramAI`) execute strictly on the machine where the unit is **local** — offloading AI CPU automatically onto Headless Clients and cleanly handing off loops on Zeus/HC ownership transfers.
 * **Async Ownership Safety:** Server-side hijacking pulls remote HC crew groups to the server (`setGroupOwner 2`), waits for crew removal (`crew == []`) and async `setOwner 2` locality transfer (`CBA_fnc_waitUntilAndExecute`) before inserting friendly UAV crew and running `AL` restoration commands, and jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
 * **Zero Multi-Client Sound Stacking:** Server-side FOB alarms play `playSound3D` (`EG`) once from the server; client flashing lights and scanner map dots run locally (`createVehicleLocal` / `createMarkerLocal`) and are 100% JIP-safe.
-* **Automated Live Multi-Machine Verification:** Verified with a 7-stage static/locality audit (`tests/audit_mod.py`), a real headless `arma3server_x64.exe` 14-test VR smoke suite (`tests/smoke_test_server.py`), and a **[Shakedown](https://github.com/casvanluijtelaar/shakedown)** live multi-machine test suite (`tests/shakedown/`) covering Singleplayer, Dedicated Server + 2 Game Clients + Headless Client (`hc1`) + Late JIP (`p3`) with ACE3, Western Sahara, Crocus FPV, and full clan modpacks — verified 0 script errors across all 5 machines.
+* **Automated Live Multi-Machine Verification:** Verified with a 7-stage static/locality audit (`tests/audit_mod.py`), a real headless `arma3server_x64.exe` 15-test VR smoke suite (`tests/smoke_test_server.py`), and a **[Shakedown](https://github.com/casvanluijtelaar/shakedown)** live multi-machine test suite (`tests/shakedown/`) covering Singleplayer, Dedicated Server + 2 Game Clients + Headless Client (`hc1`) + Late JIP (`p3`) with ACE3, Western Sahara, Crocus FPV, and full clan modpacks — verified 0 script errors across all 5 machines.
 
 ---
 
 ## Installation
 
 ### Players & Clan Servers (Arma3Sync / Arma 3 Launcher)
-**No Python or external tools are required.** All 17 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 6 `.pbo` archives (~1.0 MB total).
+**No Python or external tools are required.** All 19 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 6 `.pbo` archives (~1.0 MB total).
 
 1. Download or build `@MaxwasDroneUtilities` containing `addons/*.pbo` and `mod.cpp`.
 2. Load `@MaxwasDroneUtilities` together with `@CBA_A3` (both server & clients).
 
 ### Building & Verifying from Source (Developers)
 ```powershell
-# Synthesize all 17 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
+# Synthesize all 19 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
 python build.py
 
 # 7-stage static SQF, CfgFunctions, XML-safety, WAV, fenAIS, PBO SHA-256 & MP/HC Locality audit
 python tests/audit_mod.py
 
-# Real headless Arma 3 Dedicated Server 14-test VR smoke test (requires local Arma 3 + CBA_A3)
+# Real headless Arma 3 Dedicated Server 15-test VR smoke test (requires local Arma 3 + CBA_A3)
 python tests/smoke_test_server.py
 
 # Live Multi-Machine Shakedown Tests (Singleplayer, Dedicated + 2 Clients + HC + JIP, ACE3/WS/Crocus/Full Modpack)

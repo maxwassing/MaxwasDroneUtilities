@@ -9,13 +9,14 @@ if (!hasInterface || {isNull player}) exitWith {};
 
 private _showBag = (alive player) && {[player] call MDU_fnc_hasJammerBag} && {mdu_jam_active || {missionNamespace getVariable ["mdu_det_hudOpen", false]}};
 private _showEsd = (alive player) && {[currentWeapon player] call MDU_fnc_isEwGun};
+private _showCuas = (alive player) && {(currentWeapon player) == "MDU_Launcher_CUAS"};
 private _roleNow = missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"];
 private _lastPing = missionNamespace getVariable ["mdu_det_lastPing", []];
 private _hasLivePing = (count _lastPing >= 6) && {!isNull (_lastPing select 0)} && {alive (_lastPing select 0)} && {diag_tickTime < (_lastPing select 1)};
-// Keep the compact 2-line Scanner Ping readout visible for 15s even if player switches back to their shotgun!
-private _showPingOnly = (!_showEsd) && {(alive player)} && {_hasLivePing} && {!(missionNamespace getVariable ["mdu_det_hudOpen", false])};
-private _showEsdCard = _showEsd || _showPingOnly;
-private _isTwoLineEsd = (_showEsd && {_roleNow == "SCANNER"}) || _showPingOnly;
+// Keep the compact 2-line Scanner Ping readout visible even if player switches back to their shotgun!
+private _showPingOnly = (!_showEsd) && {!_showCuas} && {(alive player)} && {_hasLivePing} && {!(missionNamespace getVariable ["mdu_det_hudOpen", false])};
+private _showEsdCard = _showEsd || _showCuas || _showPingOnly;
+private _isTwoLineEsd = (_showEsd && {_roleNow == "SCANNER"}) || _showCuas || _showPingOnly;
 private _esdHpx = if (_isTwoLineEsd) then {44} else {26};
 
 private _layer = "MDU_Jammer_HudLayer" call BIS_fnc_rscLayer;
@@ -165,6 +166,57 @@ if (_showEsdCard) then {
 
     private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
 
+    if (_showCuas) then {
+        // MDU C-UAS Optical Interceptor Launcher status card (30-1000m, tracks FPVs + Fiber-Optic!)
+        private _minRng = round (missionNamespace getVariable ["mdu_jammer_cuasMinRange", 30]);
+        private _maxRng = round (missionNamespace getVariable ["mdu_jammer_cuasRange", 1000]);
+        private _loaded = player ammo "MDU_Launcher_CUAS";
+        private _spares = {_x == "MDU_Mag_CUAS_Micro"} count (magazines player);
+        private _cTgt   = missionNamespace getVariable ["mdu_cuas_target", objNull];
+        private _cProg  = missionNamespace getVariable ["mdu_cuas_lockProg", 0];
+        private _cLock  = missionNamespace getVariable ["mdu_cuas_locked", false];
+        private _cDist  = round (missionNamespace getVariable ["mdu_cuas_dist", 0]);
+
+        _eTxtR ctrlSetText format ["%1+%2", _loaded, _spares];
+        _eTxtR ctrlSetTextColor (
+            if (_loaded == 0 && {_spares == 0}) then {
+                [1.0, 0.24, 0.20, 1]
+            } else {
+                if (_loaded == 0) then {[1.0, 0.72, 0.22, 1]} else {[0.42, 0.98, 0.62, 1]}
+            }
+        );
+
+        if (!isNull _cTgt && {alive _cTgt}) then {
+            private _cName = getText (configOf _cTgt >> "displayName");
+            private _cAlt  = round (((getPosATL _cTgt) select 2) max 0);
+            if (_cLock) then {
+                _eBorder ctrlSetBackgroundColor [0.20, 0.96, 0.44, 0.96];
+                _eTxtL ctrlSetText (if (_loaded > 0) then {format ["CUAS LOCKED — FIRE! [%1]", _cName]} else {format ["CUAS LOCKED (RELOAD!) [%1]", _cName]});
+                _eTxtL ctrlSetTextColor [0.32, 1.00, 0.50, 1];
+                _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | 5.5m Proximity Airburst", _cDist, _cAlt];
+                _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
+                _eFill ctrlSetBackgroundColor [0.26, 0.98, 0.48, 0.96];
+            } else {
+                _eBorder ctrlSetBackgroundColor [0.96, 0.66, 0.16, 0.92];
+                _eTxtL ctrlSetText format ["CUAS LOCKING %1%% — %2", round (_cProg * 100), _cName];
+                _eTxtL ctrlSetTextColor [1.00, 0.84, 0.34, 1];
+                _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | Keep optics on target", _cDist, _cAlt];
+                _eTxtSub ctrlSetTextColor [0.96, 0.90, 0.72, 0.94];
+                _eFill ctrlSetBackgroundColor [0.98, 0.72, 0.18, 0.96];
+            };
+        } else {
+            _eBorder ctrlSetBackgroundColor [0.22, 0.62, 0.88, 0.86];
+            _eTxtL ctrlSetText format ["MDU C-UAS OPTICAL | %1-%2m", _minRng, _maxRng];
+            _eTxtL ctrlSetTextColor [0.76, 0.92, 1.00, 1];
+            _eTxtSub ctrlSetText "Aim optics at any drone (inc. Crocus FPV / Fiber-Optic)";
+            _eTxtSub ctrlSetTextColor [0.62, 0.82, 0.94, 0.88];
+            _eFill ctrlSetBackgroundColor [0.26, 0.68, 0.94, 0.80];
+        };
+
+        private _clampedC = (_cProg max 0.005) min 1;
+        _eFill ctrlSetPosition [_x0, _slot2Y + ((_esdHpx - 4) * _pxH), (_maxBarW * _clampedC) max (1 * _pxW), 4 * _pxH];
+        _eFill ctrlCommit 0;
+    } else {
     if (_showPingOnly) then {
         // Player switched back to their shotgun (no RD-1 open) -> keep sleek RF Ping readout live for configured duration!
         _lastPing params ["_pDrone", "_pExp", "_pAlly", "_pCol", "_pName", "_pRole", "", ["_pDur", 60]];
@@ -259,5 +311,6 @@ if (_showEsdCard) then {
         _eFill ctrlSetPosition [_x0, _slot2Y + ((_esdHpx - 4) * _pxH), (_maxBarW * _clamped) max (1 * _pxW), 4 * _pxH];
         _eFill ctrlSetBackgroundColor _rCol;
         _eFill ctrlCommit 0;
+    };
     };
 };

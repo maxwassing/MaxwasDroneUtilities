@@ -34,6 +34,8 @@ EXPECTED_SOUNDS = [
     "mdu_hijack/sounds/mdu_hijack_tx.wav",
     "mdu_jammer/sounds/mdu_antenna_swap.wav",
     "mdu_jammer/sounds/mdu_battery_empty.wav",
+    "mdu_jammer/sounds/mdu_cuas_lock.wav",
+    "mdu_jammer/sounds/mdu_cuas_seek.wav",
     "mdu_jammer/sounds/mdu_emp_pulse.wav",
     "mdu_jammer/sounds/mdu_jammer_hum.wav",
     "mdu_jammer/sounds/mdu_jammer_off.wav",

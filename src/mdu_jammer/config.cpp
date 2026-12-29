@@ -14,7 +14,8 @@ class CfgPatches {
             "MDU_EW_Gun",
             "MDU_Antenna_Scanner",
             "MDU_Antenna_Jammer",
-            "MDU_Antenna_Hijack"
+            "MDU_Antenna_Hijack",
+            "MDU_Launcher_CUAS"
         };
         requiredVersion = 2.06;
         requiredAddons[] = {
@@ -24,6 +25,8 @@ class CfgPatches {
             "A3_Weapons_F_Ammoboxes",
             "A3_Weapons_F_Enoch",
             "A3_Weapons_F_Enoch_Pistols_ESD",
+            "A3_Weapons_F_Exp",
+            "A3_Weapons_F_Launchers_Titan",
             "cba_common",
             "cba_keybinding",
             "cba_xeh",
@@ -34,6 +37,214 @@ class CfgPatches {
 };
 
 #include "ui\jammerUI.hpp"
+
+class CfgAmmo {
+    // 1) Compact C-UAS Micro-Interceptor Missile (30-1000m optical lock + proximity airburst flak!)
+    class M_Titan_AA;
+    class MDU_Ammo_CUAS_Micro: M_Titan_AA {
+        hit = 42;
+        indirectHit = 20;
+        indirectHitRange = 4.5;
+        fuseDistance = 12;
+        thrust = 175;
+        thrustTime = 6.5;
+        maxSpeed = 190;
+        maneuvrability = 36;
+        timeToLive = 10;
+        weaponLockSystem = 0;
+        cmImmunity = 0.95;
+    };
+
+    // 2) Pure Config-Only Anti-Drone Shotgun-Pellet ("Multiball") Rifle Ammunition (0 scripts, 0 CPU!)
+    class B_762x39_Ball_F;
+    class B_556x45_Ball;
+    class B_12Gauge_Pellets_Submunition;
+
+    class MDU_B_CUAS_Pellet_762: B_762x39_Ball_F {
+        hit = 3.4;
+        caliber = 0.35;
+        typicalSpeed = 630;
+        airFriction = -0.0052;
+        deflectionSlowDown = 0.45;
+        tracerScale = 0.35;
+    };
+
+    class MDU_B_CUAS_Pellet_556: B_556x45_Ball {
+        hit = 3.0;
+        caliber = 0.32;
+        typicalSpeed = 650;
+        airFriction = -0.0054;
+        deflectionSlowDown = 0.45;
+        tracerScale = 0.35;
+    };
+
+    class MDU_Ammo_762x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo = "MDU_B_CUAS_Pellet_762";
+        submunitionConeType[] = {"poissondisc", 6};
+        submunitionConeAngle = 1.45;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 630;
+    };
+
+    class MDU_Ammo_545x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo = "MDU_B_CUAS_Pellet_556";
+        submunitionConeType[] = {"poissondisc", 6};
+        submunitionConeAngle = 1.45;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 650;
+    };
+
+    class MDU_Ammo_556x45_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo = "MDU_B_CUAS_Pellet_556";
+        submunitionConeType[] = {"poissondisc", 6};
+        submunitionConeAngle = 1.45;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 650;
+    };
+
+    class MDU_Ammo_65x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo = "MDU_B_CUAS_Pellet_762";
+        submunitionConeType[] = {"poissondisc", 6};
+        submunitionConeAngle = 1.45;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 640;
+    };
+
+    // Pure C++ 0-script experimental Mixed (50/50 FMJ Ball & 6-pellet Anti-Drone Shot)
+    class MDU_Ammo_762x39_CUAS_Mix: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo[] = {"B_762x39_Ball_F", 0.5, "MDU_Ammo_762x39_CUAS_Shot", 0.5};
+        submunitionConeType[] = {"random", 1};
+        submunitionConeAngle = 0.04;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 670;
+    };
+
+    class MDU_Ammo_556x45_CUAS_Mix: B_12Gauge_Pellets_Submunition {
+        submunitionAmmo[] = {"B_556x45_Ball", 0.5, "MDU_Ammo_556x45_CUAS_Shot", 0.5};
+        submunitionConeType[] = {"random", 1};
+        submunitionConeAngle = 0.04;
+        triggerTime = 0.0005;
+        simulationStep = 0.0005;
+        typicalSpeed = 720;
+    };
+};
+
+class CfgMagazines {
+    class Titan_AA;
+    class MDU_Mag_CUAS_Micro: Titan_AA {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU C-UAS Micro-Interceptor (30-1000m)";
+        displayNameShort = "C-UAS Micro";
+        descriptionShort = "Lightweight optical-guided micro-interceptor canister for MDU C-UAS Launcher. Proximity airburst flak kills micro-UAVs, Crocus FPVs, Tura, AP-5 and Fiber-Optic drones (30-1000m).";
+        ammo = "MDU_Ammo_CUAS_Micro";
+        mass = 28;
+        initSpeed = 48;
+    };
+
+    class 30Rnd_762x39_Mag_F;
+    class MDU_30Rnd_762x39_CUAS_Shot: 30Rnd_762x39_Mag_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "7.62mm 30Rnd C-UAS Anti-Drone Shot";
+        displayNameShort = "C-UAS Shot";
+        descriptionShort = "30Rnd 7.62x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs; reduced armor penetration at long range).";
+        ammo = "MDU_Ammo_762x39_CUAS_Shot";
+        initSpeed = 630;
+        tracersEvery = 3;
+    };
+
+    class MDU_30Rnd_762x39_CUAS_Mix: 30Rnd_762x39_Mag_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "7.62mm 30Rnd C-UAS Mixed (FMJ/Shot)";
+        displayNameShort = "C-UAS Mix";
+        descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone cartridges (100% native engine ballistics, 0 scripts).";
+        ammo = "MDU_Ammo_762x39_CUAS_Mix";
+        initSpeed = 670;
+        tracersEvery = 4;
+    };
+
+    class 30Rnd_545x39_Mag_F;
+    class MDU_30Rnd_545x39_CUAS_Shot: 30Rnd_545x39_Mag_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "5.45mm 30Rnd C-UAS Anti-Drone Shot";
+        displayNameShort = "C-UAS Shot";
+        descriptionShort = "30Rnd 5.45x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
+        ammo = "MDU_Ammo_545x39_CUAS_Shot";
+        initSpeed = 650;
+        tracersEvery = 3;
+    };
+
+    class 30Rnd_556x45_Stanag;
+    class MDU_30Rnd_556x45_CUAS_Shot: 30Rnd_556x45_Stanag {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "5.56mm 30Rnd C-UAS Anti-Drone Shot (STANAG)";
+        displayNameShort = "C-UAS Shot";
+        descriptionShort = "30Rnd 5.56x45mm STANAG anti-drone multiball cartridges (6 tungsten micro-pellets per shot, fits M4/HK416/NAF C7/C8/SPAR, effective to ~60m vs FPVs).";
+        ammo = "MDU_Ammo_556x45_CUAS_Shot";
+        initSpeed = 650;
+        tracersEvery = 3;
+    };
+
+    class MDU_30Rnd_556x45_CUAS_Mix: 30Rnd_556x45_Stanag {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "5.56mm 30Rnd C-UAS Mixed (STANAG FMJ/Shot)";
+        displayNameShort = "C-UAS Mix";
+        descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining standard FMJ ball and 6-pellet anti-drone cartridges (100% native engine ballistics, 0 scripts).";
+        ammo = "MDU_Ammo_556x45_CUAS_Mix";
+        initSpeed = 720;
+        tracersEvery = 4;
+    };
+
+    class 30Rnd_65x39_caseless_mag;
+    class MDU_30Rnd_65x39_CUAS_Shot: 30Rnd_65x39_caseless_mag {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "6.5mm 30Rnd C-UAS Anti-Drone Shot (MX)";
+        displayNameShort = "C-UAS Shot";
+        descriptionShort = "30Rnd 6.5x39mm anti-drone multiball cartridges (6 tungsten micro-pellets per shot, effective to ~60m vs FPVs).";
+        ammo = "MDU_Ammo_65x39_CUAS_Shot";
+        initSpeed = 640;
+        tracersEvery = 3;
+    };
+};
+
+// Zero weapon overrides — automatically compatible with Vanilla, CUP, NiArms, JCA & NAF rifles via MagazineWells!
+class CfgMagazineWells {
+    class AK_762x39 {
+        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Mix"};
+    };
+    class CBA_762x39_AK {
+        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Mix"};
+    };
+    class AK_545x39 {
+        MDU_Magazines[] = {"MDU_30Rnd_545x39_CUAS_Shot"};
+    };
+    class CBA_545x39_AK {
+        MDU_Magazines[] = {"MDU_30Rnd_545x39_CUAS_Shot"};
+    };
+    class STANAG_556x45 {
+        MDU_Magazines[] = {"MDU_30Rnd_556x45_CUAS_Shot", "MDU_30Rnd_556x45_CUAS_Mix"};
+    };
+    class CBA_556x45_STANAG {
+        MDU_Magazines[] = {"MDU_30Rnd_556x45_CUAS_Shot", "MDU_30Rnd_556x45_CUAS_Mix"};
+    };
+    class MX_65x39 {
+        MDU_Magazines[] = {"MDU_30Rnd_65x39_CUAS_Shot"};
+    };
+    class CBA_65x39_MX {
+        MDU_Magazines[] = {"MDU_30Rnd_65x39_CUAS_Shot"};
+    };
+};
 
 class CfgWeapons {
     class CBA_MiscItem;
@@ -67,8 +278,8 @@ class CfgWeapons {
     class MDU_Antenna_Scanner: muzzle_antenna_02_f {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU Scanner Antenna (1200m)";
-        descriptionShort = "Long-range directional RF scanner for MDU EW Spectrum Gun (600/1200/1800m via PageUp/PageDown). Hold Fire on a drone to lock live PiP Video Intercept.";
+        displayName = "MDU Scanner Antenna (1600m)";
+        descriptionShort = "Long-range directional RF scanner for MDU EW Spectrum Gun (800/1600/2400m via PageUp/PageDown). Tap LMB for 60s RF Ping (IFF/Type/Alt), hold LMB for live PiP Video Intercept.";
     };
 
     class MDU_Antenna_Jammer: muzzle_antenna_03_f {
@@ -109,6 +320,21 @@ class CfgWeapons {
                 compatibleItems[] = {"MDU_Antenna_Jammer", "muzzle_antenna_03_f"};
             };
         };
+    };
+
+    // Compact Short/Medium-Range Optical Anti-Drone Micro-Interceptor Launcher (reuses native Titan Compact 3D model!)
+    class launch_B_Titan_short_F;
+    class MDU_Launcher_CUAS: launch_B_Titan_short_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU C-UAS Interceptor Launcher";
+        baseWeapon = "MDU_Launcher_CUAS";
+        descriptionShort = "Optical-guided anti-drone micro-missile launcher (30-1000m). Tracks and intercepts Crocus FPVs, Tura, AP-5, Darter and Fiber-Optic drones with proximity airburst flak.";
+        magazines[] = {"MDU_Mag_CUAS_Micro"};
+        magazineWell[] = {};
+        modes[] = {"Single"};
+        canLock = 0;
+        weaponLockDelay = 0.1;
     };
 };
 
@@ -163,8 +389,45 @@ class CfgVehicles {
                 weapon = "MDU_EW_Gun";
                 count = 4;
             };
+            class _xx_MDU_Launcher_CUAS {
+                weapon = "MDU_Launcher_CUAS";
+                count = 2;
+            };
+            class _xx_arifle_AKM_F {
+                weapon = "arifle_AKM_F";
+                count = 2;
+            };
         };
-        class TransportMagazines {};
+        class TransportMagazines {
+            class _xx_MDU_Mag_CUAS_Micro {
+                magazine = "MDU_Mag_CUAS_Micro";
+                count = 10;
+            };
+            class _xx_MDU_30Rnd_762x39_CUAS_Shot {
+                magazine = "MDU_30Rnd_762x39_CUAS_Shot";
+                count = 10;
+            };
+            class _xx_MDU_30Rnd_762x39_CUAS_Mix {
+                magazine = "MDU_30Rnd_762x39_CUAS_Mix";
+                count = 6;
+            };
+            class _xx_MDU_30Rnd_545x39_CUAS_Shot {
+                magazine = "MDU_30Rnd_545x39_CUAS_Shot";
+                count = 8;
+            };
+            class _xx_MDU_30Rnd_556x45_CUAS_Shot {
+                magazine = "MDU_30Rnd_556x45_CUAS_Shot";
+                count = 10;
+            };
+            class _xx_MDU_30Rnd_556x45_CUAS_Mix {
+                magazine = "MDU_30Rnd_556x45_CUAS_Mix";
+                count = 6;
+            };
+            class _xx_MDU_30Rnd_65x39_CUAS_Shot {
+                magazine = "MDU_30Rnd_65x39_CUAS_Shot";
+                count = 8;
+            };
+        };
         class TransportBackpacks {
             class _xx_MDU_Jammer_Black {
                 backpack = "MDU_Jammer_Bag_Black";
@@ -257,6 +520,16 @@ class CfgSounds {
         sound[] = {"mdu_jammer\sounds\mdu_battery_empty.wav", 1.6, 1, 18};
         titles[] = {};
     };
+    class MDU_CUAS_Seek {
+        name = "MDU C-UAS Optical Seeker Growl";
+        sound[] = {"mdu_jammer\sounds\mdu_cuas_seek.wav", 0.95, 1, 12};
+        titles[] = {};
+    };
+    class MDU_CUAS_Lock {
+        name = "MDU C-UAS Optical Lock Tone";
+        sound[] = {"mdu_jammer\sounds\mdu_cuas_lock.wav", 1.05, 1, 14};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {
@@ -283,6 +556,8 @@ class CfgFunctions {
             class setupJammerActions {};
             class updateJammerClient {};
             class updateEmpGun {};
+            class updateCuasLauncher {};
+            class guideCuasMissile {};
             class jamDroneLocal {};
             class jamDroneTumble {};
             class notifyJammedLink {};

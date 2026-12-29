@@ -23,6 +23,11 @@ mdu_jam_lastPulseSound  = 0;
 mdu_jam_lastEmptyBuzz   = 0;
 mdu_jam_swappingAntenna = false;
 mdu_ew_dockHeightPx     = 0;
+mdu_cuas_target         = objNull;
+mdu_cuas_lockProg       = 0;
+mdu_cuas_locked         = false;
+mdu_cuas_dist           = 0;
+mdu_cuas_lastTone       = 0;
 
 // Track Left Mouse transmit & normal R-key reload while holding MDU EW Spectrum Gun
 [
@@ -73,11 +78,30 @@ mdu_ew_dockHeightPx     = 0;
 
 [] call MDU_fnc_setupJammerActions;
 
-// Client PFH (~6.6 Hz): backpack battery drain, 3D hum, EMP Gun transmit, and unified corner HUD
+// Respawn-safe FiredMan hook for MDU C-UAS Optical Micro-Interceptor Launcher
+["unit", {
+    params ["_newUnit"];
+    if (isNull _newUnit || {_newUnit getVariable ["mdu_cuas_firedEhAdded", false]}) exitWith {};
+    _newUnit setVariable ["mdu_cuas_firedEhAdded", true];
+    _newUnit addEventHandler ["FiredMan", {
+        params ["", "_weapon", "", "", "", "", "_projectile"];
+        if (_weapon == "MDU_Launcher_CUAS" && {!isNull _projectile}) then {
+            private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
+            if ((missionNamespace getVariable ["mdu_cuas_locked", false]) && {!isNull _tgt} && {alive _tgt}) then {
+                [_projectile, _tgt] call MDU_fnc_guideCuasMissile;
+                mdu_cuas_lockProg = 0;
+                mdu_cuas_locked = false;
+            };
+        };
+    }];
+}, true] call CBA_fnc_addPlayerEventHandler;
+
+// Client PFH (~6.6 Hz): backpack battery drain, 3D hum, EMP Gun, C-UAS optical seeker, and unified corner HUD
 [
     {
         [] call MDU_fnc_updateJammerClient;
         [] call MDU_fnc_updateEmpGun;
+        [] call MDU_fnc_updateCuasLauncher;
         [] call MDU_fnc_updateJammerHud;
     },
     0.15

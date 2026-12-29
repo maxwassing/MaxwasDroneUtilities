@@ -371,6 +371,33 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_cuasRange",
+    "SLIDER",
+    ["C-UAS Micro-Interceptor Max Range (m)", "Maximum optical lock-on range in meters for the MDU C-UAS Interceptor Launcher (default 1000m)."],
+    _catJam,
+    [200, 1500, 1000, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasMinRange",
+    "SLIDER",
+    ["C-UAS Micro-Interceptor Min Range (m)", "Minimum optical lock-on engagement range in meters for the MDU C-UAS Interceptor Launcher (default 30m)."],
+    _catJam,
+    [15, 100, 30, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasLockTime",
+    "SLIDER",
+    ["C-UAS Micro-Interceptor Optical Lock Time (s)", "Seconds of optical sight alignment needed to lock onto a drone before firing (default 1.35s)."],
+    _catJam,
+    [0.5, 4.0, 1.35, 2],
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================

@@ -79,6 +79,8 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_jammer_highRange", 0]) == 200} &&
         {(missionNamespace getVariable ["mdu_jammer_gunRange", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_jammer_gunCone", 0]) == 10} &&
+        {(missionNamespace getVariable ["mdu_jammer_cuasRange", 0]) == 1000} &&
+        {(missionNamespace getVariable ["mdu_jammer_cuasMinRange", 0]) == 30} &&
         {(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
@@ -86,15 +88,18 @@ mdu_smoke_started = true;
     ["T01_Addons_And_CBA", _addonsOk && _cbaOk, format ["addons=%1 cba=%2", _addonsOk, _cbaOk]] call _assert;
 
     // -------------------------------------------------------------------------
-    // TEST 2: Config Classes (Weapons, Vehicles, Modules, Sounds, Slots)
+    // TEST 2: Config Classes (Weapons, Magazines, Vehicles, Modules, Sounds, Slots)
     // -------------------------------------------------------------------------
-    private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack"] findIf {
+    private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack","MDU_Launcher_CUAS"] findIf {
         !(isClass (configFile >> "CfgWeapons" >> _x))
+    }) < 0;
+    private _magsOk = (["MDU_Mag_CUAS_Micro","MDU_30Rnd_762x39_CUAS_Shot","MDU_30Rnd_762x39_CUAS_Mix","MDU_30Rnd_545x39_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix","MDU_30Rnd_65x39_CUAS_Shot"] findIf {
+        !(isClass (configFile >> "CfgMagazines" >> _x))
     }) < 0;
     private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
         !(isClass (configFile >> "CfgVehicles" >> _x))
     }) < 0;
-    private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
+    private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_CUAS_Seek","MDU_CUAS_Lock","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
         !(isClass (configFile >> "CfgSounds" >> _x))
     }) < 0;
     private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
@@ -104,7 +109,7 @@ mdu_smoke_started = true;
     private _slot2 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot2" >> "compatibleItems");
     private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
     private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
-    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _vehsOk && _sndsOk && _reOk && _slotsOk, format ["wpns=%1 vehs=%2 snds=%3 remoteExec=%4 slots=%5", _wpnsOk, _vehsOk, _sndsOk, _reOk, _slotsOk]] call _assert;
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 3: Gun Power Profile (200/400/600m & 600/1200/1800m) + Antenna Role
@@ -264,9 +269,16 @@ mdu_smoke_started = true;
     private _box = createVehicle ["MDU_Box_EW", [2010, 2010, 0], [], 0, "NONE"];
     sleep 0.25;
     private _wCargo = weaponCargo _box;
+    private _mCargo = magazineCargo _box;
     private _iCargo = itemCargo _box;
     private _bCargo = backpackCargo _box;
     private _crateOk = ("MDU_EW_Gun" in _wCargo) &&
+        {"MDU_Launcher_CUAS" in _wCargo} &&
+        {"MDU_Mag_CUAS_Micro" in _mCargo} &&
+        {"MDU_30Rnd_762x39_CUAS_Shot" in _mCargo} &&
+        {"MDU_30Rnd_762x39_CUAS_Mix" in _mCargo} &&
+        {"MDU_30Rnd_556x45_CUAS_Shot" in _mCargo} &&
+        {"MDU_30Rnd_556x45_CUAS_Mix" in _mCargo} &&
         {"MDU_DroneDetector" in _iCargo} &&
         {"MDU_Battery" in _iCargo} &&
         {"MDU_Antenna_Scanner" in _iCargo} &&
@@ -359,12 +371,60 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _falcon + [_falcon, _skTgt]);
 
     // -------------------------------------------------------------------------
-    // TEST 14: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 14: C-UAS Micro-Interceptor Live Homing & Pure-Config Shot/Mix Rifle Mags
+    // -------------------------------------------------------------------------
+    private _akMags = compatibleMagazines "arifle_AKM_F";
+    private _stanagMags = compatibleMagazines "arifle_SPAR_01_blk_F";
+    private _wellsOk = ("MDU_30Rnd_762x39_CUAS_Shot" in _akMags) &&
+        {"MDU_30Rnd_762x39_CUAS_Mix" in _akMags} &&
+        {"MDU_30Rnd_556x45_CUAS_Shot" in _stanagMags} &&
+        {"MDU_30Rnd_556x45_CUAS_Mix" in _stanagMags};
+
+    // Verify native C++ submunition split (6 tungsten pellets for Shot, FMJ/Shot for Mix — 0 scripts!)
+    mdu_smoke_pellets = [];
+    private _shotProj = createVehicle ["MDU_Ammo_762x39_CUAS_Shot", [6600, 6600, 30], [], 0, "CAN_COLLIDE"];
+    _shotProj addEventHandler ["SubmunitionCreated", {
+        params ["", "_sub"];
+        mdu_smoke_pellets pushBack (typeOf _sub);
+    }];
+    _shotProj setVelocity [0, 630, 0];
+
+    mdu_smoke_mixSubs = [];
+    private _mixProj = createVehicle ["MDU_Ammo_762x39_CUAS_Mix", [6620, 6600, 30], [], 0, "CAN_COLLIDE"];
+    _mixProj addEventHandler ["SubmunitionCreated", {
+        params ["", "_sub"];
+        mdu_smoke_mixSubs pushBack (typeOf _sub);
+    }];
+    _mixProj setVelocity [0, 670, 0];
+    sleep 0.15;
+    private _pelletOk = ({_x == "MDU_B_CUAS_Pellet_762"} count mdu_smoke_pellets) == 6;
+    private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["B_762x39_Ball_F", "MDU_Ammo_762x39_CUAS_Shot"])};
+
+    // Live 3D optical guidance & 5.5m proximity airburst flak against airborne UAV (even Fiber-Optic!)
+    private _cuasTgt = createVehicle ["O_UAV_01_F", [6800, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _cuasTgt;
+    _cuasTgt setPosATL [6800, 6940, 65];
+    _cuasTgt engineOn true;
+    _cuasTgt setVariable ["mdu_isFiberOptic", true, true];
+
+    private _cuasProj = createVehicle ["MDU_Ammo_CUAS_Micro", [6800, 6800, 15], [], 0, "CAN_COLLIDE"];
+    _cuasProj setPosASL [6800, 6800, 15];
+    _cuasProj setVelocity [0, 65, 25];
+    [_cuasProj, _cuasTgt] call MDU_fnc_guideCuasMissile;
+
+    private _tCuasEnd = diag_tickTime + 5.0;
+    waitUntil {sleep 0.1; !alive _cuasTgt || {diag_tickTime > _tCuasEnd}};
+    private _cuasKillOk = !alive _cuasTgt;
+    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 cuasKill=%4", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, _cuasKillOk]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj]);
+
+    // -------------------------------------------------------------------------
+    // TEST 15: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T14_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T15_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -498,7 +558,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 14 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 15 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

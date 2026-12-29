@@ -1,6 +1,6 @@
 # Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
 
-> **For Players & Arma3Sync:** No Python required. All 15 sounds, UI layouts, items, and scripts are packed inside the 6 `.pbo` files in `addons\`. Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+> **For Players & Arma3Sync:** No Python required. All 19 sounds, UI layouts, items, and scripts are packed inside the 6 `.pbo` files in `addons\`. Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
 
 ---
 
@@ -42,9 +42,11 @@ Found in Eden under *Props → Supplies* and in Zeus:
 * **`MDU All-in-One EW Crate`** (`MDU_Box_EW`):
   * **8× `MDU Drone Detector (RD-1)`** (`MDU_DroneDetector`) — fits in uniform/vest/backpack (keeps GPS/MicroDAGR slot free)
   * **4× `MDU EW Spectrum Gun`** (`MDU_EW_Gun`) — dedicated weapon class (leaves Contact DLC 100% intact)
-  * **4× `MDU Scanner Antenna (1200m)`** (`MDU_Antenna_Scanner`)
+  * **4× `MDU Scanner Antenna (1600m)`** (`MDU_Antenna_Scanner`)
   * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
   * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
+  * **2× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **10× `MDU C-UAS Micro-Interceptor (30-1000m)`** (`MDU_Mag_CUAS_Micro`)
+  * **2× `AKM 7.62 mm`** (`arifle_AKM_F`) + **48× C-UAS Anti-Drone Rifle Magazines** (`10× 7.62 Shot`, `6× 7.62 Mix`, `8× 5.45 Shot`, `10× 5.56 STANAG Shot`, `6× 5.56 STANAG Mix`, `8× 6.5 MX Shot`)
   * **9× MDU RF Jammer Backpacks** (`3× Black`, `2× Woodland`, `2× MTP`, `2× Geometric`)
   * **16× `MDU EW Power Cell`** (`MDU_Battery`) **+ 16× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 8× `DB_fpv_battery`** *(if ArmaFPV loaded)*
   * **8× UAV Terminals** (`4× BLUFOR`, `2× OPFOR`, `2× INDFOR`) + **2× `ToolKit`**
@@ -73,7 +75,18 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 
 * Accepts both `ACE_UAVBattery` and `MDU_Battery`.
 * Emits a loud blocking low-tone 3D error buzzer whenever depleted to 0% or used empty.
-* Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun) dock seamlessly directly below the Radar HUD in the same screen corner.
+* Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun, Emerald/Amber = C-UAS Optical Launcher) dock seamlessly directly below the Radar HUD in the same screen corner.
+
+### Hard-Kill Infantry C-UAS Weapons (Optical Launcher & Rifle Shot Mags)
+* **`MDU_Launcher_CUAS` + `MDU_Mag_CUAS_Micro` (Optical Anti-Drone Micro-Interceptor):**
+  * Reuses Arma's compact Titan Compact 3D tube (`launch_B_Titan_short_F`) — zero custom `.p3d` models!
+  * **Optical Contrast Seeker (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` default lock):** tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Western Sahara Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
+  * Plays classic Stinger seeker growl while acquiring in optics and a steady high lock tone when ready; displays live target name, distance, altitude, and loaded+spare canisters (`1+3`) in the docked EW corner card.
+  * Lightweight canisters (`mass = 28`) guide in 3D with proportional velocity-lead homing and detonate via **5.5 m proximity airburst flak** (deadly to drones without destroying buildings or armored vehicles).
+* **Pure-Config Anti-Drone Shotgun-Pellet ("Multiball") Rifle Magazines (0 scripts, 0 weapon overrides!):**
+  * Integrated natively into Vanilla & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39` + `CBA_*` equivalents) so they work seamlessly across Vanilla, CUP, NiArms, JCA & NAF rifles (C7, C8, HK416, AKM, AK-74, MX).
+  * **Pure C-UAS Anti-Drone Shot** (6 high-drag tungsten micro-pellets in `1.45°` cone; lethal vs FPVs up to ~60 m, heavily attenuated vs body armor at 150 m+): `MDU_30Rnd_762x39_CUAS_Shot`, `MDU_30Rnd_545x39_CUAS_Shot`, `MDU_30Rnd_556x45_CUAS_Shot`, `MDU_30Rnd_65x39_CUAS_Shot`.
+  * **0-Script Pure-C++ Combat Mixed (`50/50 FMJ Ball & 6-Pellet Shot`):** `MDU_30Rnd_762x39_CUAS_Mix`, `MDU_30Rnd_556x45_CUAS_Mix` (pure native engine chained `submunitionAmmo` — zero SQF scripts).
 
 ---
 
@@ -159,6 +172,9 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_reloadThreshold` | `50` % | Devices can only be reloaded below this charge percentage (`10–99%`) |
 | `mdu_jammer_gunUnlimitedBattery` | `false` | Optional unlimited battery for handheld MDU EW Spectrum Gun (shows green `INF` when enabled) |
 | `mdu_jammer_bagUnlimitedBattery` | `false` | Optional unlimited battery for equipped MDU Jammer Backpacks (shows green `INF` when enabled) |
+| `mdu_jammer_cuasRange` | `1000` m | Maximum optical lock-on range (`150–1500 m`) for `MDU_Launcher_CUAS` |
+| `mdu_jammer_cuasMinRange` | `30` m | Minimum optical lock-on range (`15–100 m`) for `MDU_Launcher_CUAS` |
+| `mdu_jammer_cuasLockTime` | `1.35` s | Seconds of optical tracking required to achieve lock (`0.4–4.0 s`) |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |

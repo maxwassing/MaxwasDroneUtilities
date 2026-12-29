@@ -278,10 +278,11 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);
 
     // -------------------------------------------------------------------------
-    // TEST 11: Static Drone Alarm / FOB Siren + Fiber-Optic Immunity
+    // TEST 11: Static Drone Alarm / FOB Siren (850m default carry) + Fiber-Optic Immunity
     // -------------------------------------------------------------------------
     private _pole = createVehicle ["Land_Loudspeakers_F", [4500, 4500, 0], [], 0, "NONE"];
-    [_pole, 650, "WEST", "CRAM", 350, true, false] call MDU_fnc_registerDroneAlarm;
+    [_pole, 650, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
+    private _alarmAud = (_pole getVariable ["mdu_alarm_cfg", []]) param [3, 0];
     sleep 1.4;
     private _calmInit = !(_pole getVariable ["mdu_alarm_active", false]);
 
@@ -297,7 +298,7 @@ mdu_smoke_started = true;
     sleep 5.6;
     private _clearedFO = !(_pole getVariable ["mdu_alarm_active", false]);
 
-    ["T11_Static_Drone_Alarm", _calmInit && _triggeredOn && _clearedFO, format ["calm=%1 triggered=%2 clearedFiber=%3", _calmInit, _triggeredOn, _clearedFO]] call _assert;
+    ["T11_Static_Drone_Alarm", _calmInit && _triggeredOn && _clearedFO && {_alarmAud >= 800}, format ["calm=%1 triggered=%2 clearedFiber=%3 audible=%4m", _calmInit, _triggeredOn, _clearedFO, _alarmAud]] call _assert;
     {deleteVehicle _x;} forEach (crew _alDrone + [_alDrone, _pole]);
 
     // -------------------------------------------------------------------------
@@ -307,7 +308,7 @@ mdu_smoke_started = true;
     createVehicleCrew _cram;
     private _cramWpn = ((_cram weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher"]) param [0, ""];
     private _ammoBefore = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
-    [_cram, 900, 5, true, true, true, "DRONES"] call MDU_fnc_startCramAI;
+    [_cram, 1000, 5, true, true, true, "DRONES", false] call MDU_fnc_startCramAI;
 
     // Spawn airborne OPFOR drone 260m away at 75m altitude (+16 deg elevation -> valid C-RAM air target!)
     private _cramTgt = createVehicle ["O_UAV_01_F", [5500, 5760, 75], [], 0, "FLY"];
@@ -323,12 +324,47 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _cram + [_cram] + crew _cramTgt + [_cramTgt]);
 
     // -------------------------------------------------------------------------
-    // TEST 13: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 13: Armed OPFOR Gun-Drone (MQ-12 Falcon + Dual Minigun Pods) Live SKIRMISH
+    // -------------------------------------------------------------------------
+    private _skTgtGrp = createGroup [west, true];
+    private _skTgt = _skTgtGrp createUnit ["B_Soldier_F", [6200, 6200, 0], [], 0, "NONE"];
+    _skTgt allowDamage false;
+
+    private _falcon = createVehicle ["B_T_UAV_03_dynamicLoadout_F", [6200, 6310, 45], [], 0, "FLY"];
+    _falcon setPosATL [6200, 6310, 45];
+    _falcon engineOn true;
+    private _fGrp = createGroup [east, true];
+    private _fDrv = _fGrp createUnit ["O_UAV_AI", [0, 0, 0], [], 0, "NONE"];
+    _fDrv moveInDriver _falcon;
+    private _fGun = _fGrp createUnit ["O_UAV_AI", [0, 0, 0], [], 0, "NONE"];
+    _fGun moveInGunner _falcon;
+    _falcon setPylonLoadout [1, "PylonWeapon_2000Rnd_65x39_belt", true, [0]];
+    _falcon setPylonLoadout [2, "", true];
+    _falcon setPylonLoadout [3, "", true];
+    _falcon setPylonLoadout [4, "PylonWeapon_2000Rnd_65x39_belt", true, [0]];
+    {_falcon removeWeaponTurret [_x, [0]]; _falcon removeWeaponTurret [_x, [-1]];} forEach ["missiles_DAR", "missiles_SCALPEL"];
+    _falcon setVariable ["mdu_ai_alwaysActive", true, true];
+
+    private _fWpnsT0 = ((_falcon weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"]) select {(_falcon ammo _x) > 0};
+    private _fWpnsDrv = ((weapons _falcon) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera"]) select {(_falcon ammo _x) > 0};
+    private _fWpn = (_fWpnsT0 + _fWpnsDrv) param [0, ""];
+    private _fAmmo0 = if (_fWpn != "") then {_falcon ammo _fWpn} else {0};
+
+    [_falcon, "SKIRMISH", [AGLToASL [6200, 6200, 45], 160, 450, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    private _tSkEnd = diag_tickTime + 7.0;
+    waitUntil {sleep 0.25; (_fWpn != "" && {(_falcon ammo _fWpn) < _fAmmo0}) || {diag_tickTime > _tSkEnd}};
+    private _fAmmo1 = if (_fWpn != "") then {_falcon ammo _fWpn} else {0};
+    private _skOk = (_fWpn != "") && {_fAmmo1 < _fAmmo0};
+    ["T13_Armed_Skirmish_GunDrone_Live", _skOk, format ["wpnsT0=%1 wpnsDrv=%2 ammo=%3->%4 side=%5", _fWpnsT0, _fWpnsDrv, _fAmmo0, _fAmmo1, side group _falcon]] call _assert;
+    {deleteVehicle _x;} forEach (crew _falcon + [_falcon, _skTgt]);
+
+    // -------------------------------------------------------------------------
+    // TEST 14: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T13_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T14_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -462,7 +498,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 13 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 14 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

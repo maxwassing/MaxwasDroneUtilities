@@ -221,7 +221,7 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
                 // Optional authentic C-RAM incoming warning klaxon!
                 if (_playSiren && {(_now - _lastSiren) >= 3.2} && {isClass (configFile >> "CfgPatches" >> "mdu_detector")}) then {
                     _lastSiren = _now;
-                    playSound3D ["mdu_detector\sounds\mdu_alarm_cram.wav", _turret, false, (getPosASL _turret) vectorAdd [0, 0, 2.6], 3.0, 1.0, 320];
+                    playSound3D ["mdu_detector\sounds\mdu_alarm_cram.wav", _turret, false, (getPosASL _turret) vectorAdd [0, 0, 2.6], 4.0, 1.0, 850];
                 };
 
                 // Compute 3D velocity-lead aim point

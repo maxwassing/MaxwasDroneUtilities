@@ -44,7 +44,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 ### 1. Detection & Early Warning
 * **RD-1 Drone Detector (`MDU_DroneDetector`):** Rotating MW2-style semicircle radar (plus `360°` & `N-UP` modes), 3 range rings, **Full / Half / Off** heavy industrial 3D proximity beeps heard by nearby teammates even with HUD closed, and on-demand live PiP camera feed (`CAM`).
 * **Client-Side 3D Acoustic Drone Buzz Enhancer:** Runs 100% locally via `say3D` (0% server CPU, zero network traffic). Adds speed-modulated brushless FPV/UAV rotor whine across all mods (including **JSRS 2025** and **RF-immune Fiber-Optic drones**), making listening a true tactical counter. Configurable via CBA (`Off / Subtle / Standard / Loud` + audible range).
-* **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (audible across 350 m) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
+* **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (realistic **850 m** audible carry with natural rolloff) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
 
 ### 2. Electronic Warfare (`MDU EW Spectrum Gun` & Jammer Backpacks)
 * **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched. Swap carried antennas via scroll wheel with Arma's native hand animation (`GestureChangeAntenna`), scale range & power live via `Page Up` / `Page Down` (`ECO` / `STD` / `BOOST`), and reload with `R` (`< 50%` charge) using `ACE_UAVBattery` or `MDU_Battery`.

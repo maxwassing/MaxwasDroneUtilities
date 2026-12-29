@@ -38,9 +38,9 @@ private _pickDroneClass = {
         case "CROCUS_AT":    {["O_Crocus_AT"]};
         case "CROCUS_EMBER": {["O_Crocus_Ember"]};
         case "TURA":         {["O_Tura_UAV_02_IED_lxWS", "I_Tura_UAV_02_IED_lxWS", "O_UAV_01_F"]};
-        case "GUN_BUSTARD":  {["O_UAV_02_lxWS", "I_UAV_02_lxWS", "B_T_UAV_03_dynamicLoadout_F", "O_UAV_01_F"]};
+        case "GUN_BUSTARD":  {["B_T_UAV_03_dynamicLoadout_F", "O_UAV_01_F"]};
         case "DARTER":       {if (_s == west) then {["B_UAV_01_F"]} else {["O_UAV_01_F"]}};
-        default              {["O_Crocus_AP", "O_Crocus_AT", "O_Tura_UAV_02_IED_lxWS", "O_UAV_02_lxWS", "O_UAV_01_F"]};
+        default              {["O_Crocus_AP", "O_Crocus_AT", "O_Crocus_Ember", "O_Tura_UAV_02_IED_lxWS", "O_UAV_01_F"]};
     };
 
     private _valid = _pool select {isClass (configFile >> "CfgVehicles" >> _x)};
@@ -68,6 +68,19 @@ private _spawnOne = {
     if (isNull driver _d) then {
         deleteVehicle _drv;
         createVehicleCrew _d;
+    };
+    if ((count (allTurrets _d)) > 0 && {isNull (gunner _d)}) then {
+        private _gun = _grp createUnit [_aiCrew, [0, 0, 0], [], 0, "NONE"];
+        _gun moveInGunner _d;
+        if (vehicle _gun != _d) then {deleteVehicle _gun;};
+    };
+    // Equip real Minigun pods on MQ-12 Falcon gun-drones so Skirmish fires visible tracer bursts!
+    if ((toLower _cls) find "uav_03" >= 0 && {isClass (configFile >> "CfgMagazines" >> "PylonWeapon_2000Rnd_65x39_belt")}) then {
+        _d setPylonLoadout [1, "PylonWeapon_2000Rnd_65x39_belt", true, [0]];
+        _d setPylonLoadout [2, "", true];
+        _d setPylonLoadout [3, "", true];
+        _d setPylonLoadout [4, "PylonWeapon_2000Rnd_65x39_belt", true, [0]];
+        {_d removeWeaponTurret [_x, [0]]; _d removeWeaponTurret [_x, [-1]];} forEach ["missiles_DAR", "missiles_SCALPEL"];
     };
     _d engineOn true;
 

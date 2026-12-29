@@ -55,8 +55,10 @@ if (_avoidObs) then {
     };
 };
 
+// Smooth velocity blend (respects Arma helicopter/quadcopter rotor inertia instead of snapping!)
 private _curVel = velocity _drone;
-private _newVel = (_curVel vectorMultiply (1 - _blend)) vectorAdd (_desiredVel vectorMultiply _blend);
+private _safeBlend = (_blend min 0.45) max 0.05;
+private _newVel = (_curVel vectorMultiply (1 - _safeBlend)) vectorAdd (_desiredVel vectorMultiply _safeBlend);
 
 if (!isEngineOn _drone) then {
     _drone engineOn true;

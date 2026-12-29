@@ -682,9 +682,9 @@ class CfgVehicles {
             class AudibleRange: Edit {
                 property = "MDU_Alarm_Audible";
                 displayName = "Siren Audible Distance (m)";
-                tooltip = "How far across the FOB/post the 3D siren can be heard.";
+                tooltip = "Maximum distance in meters at which the 3D siren carries before naturally fading out (default 850m for realistic FOB loudspeaker reach).";
                 typeName = "NUMBER";
-                defaultValue = "350";
+                defaultValue = "850";
             };
             class FlashingLight: Checkbox {
                 property = "MDU_Alarm_Light";

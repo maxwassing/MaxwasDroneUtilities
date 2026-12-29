@@ -18,7 +18,7 @@ if (isNil "MDU_fnc_registerDroneAlarm") exitWith {
 private _radius     = (_logic getVariable ["AlarmRadius", 650]) max 100;
 private _sideStr    = _logic getVariable ["AlarmSide", "AUTO"];
 private _soundStyle = _logic getVariable ["AlarmSound", "CRAM"];
-private _audRange   = (_logic getVariable ["AudibleRange", 350]) max 60;
+private _audRange   = (_logic getVariable ["AudibleRange", 850]) max 80;
 private _useLight   = _logic getVariable ["FlashingLight", true];
 private _detFiber   = _logic getVariable ["DetectFiberOptic", false];
 

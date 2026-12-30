@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
-EXPECTED_ADDONS = ["mdu_core", "mdu_detector", "mdu_jammer", "mdu_hijack", "mdu_ai", "mdu_modules"]
+EXPECTED_ADDONS = ["mdu_core", "mdu_detector", "mdu_jammer", "mdu_hijack", "mdu_ai", "mdu_modules", "mdu_compat_gm", "mdu_compat_ws"]
 EXPECTED_SOUNDS = [
     "mdu_ai/sounds/mdu_grenade_drop.wav",
     "mdu_detector/sounds/mdu_alarm_cram.wav",
@@ -140,7 +140,8 @@ def check_functions_and_sqf() -> None:
         txt = cfg_path.read_text(encoding="utf-8")
         m = re.search(r"class\s+CfgFunctions\s*\{(.*?)\n\};", txt, re.S)
         if not m:
-            fail(f"{addon}/config.cpp missing CfgFunctions block")
+            if (SRC / addon / "functions").exists():
+                fail(f"{addon}/config.cpp missing CfgFunctions block")
             continue
         fn_block = m.group(1)
         for fn in re.findall(r"\bclass\s+([A-Za-z0-9_]+)\s*\{", fn_block):

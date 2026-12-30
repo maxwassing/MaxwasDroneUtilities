@@ -59,8 +59,34 @@ class CfgAmmo {
     class B_762x39_Ball_F;
     class B_545x39_Ball_F;
     class B_556x45_Ball;
+    class B_556x45_Ball_Tracer_Red;
     class B_65x39_Caseless;
     class B_12Gauge_Pellets_Submunition;
+
+    // Bright red-tracer FMJ ball rounds used in 50/50 Mix magazines so EVERY shot is 100% red tracer
+    class MDU_B_CUAS_FMJ_762: B_762x39_Ball_F {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.35;
+        tracerStartTime = 0.005;
+        tracerEndTime = 1.8;
+        nvgOnly = 0;
+    };
+
+    class MDU_B_CUAS_FMJ_545: B_545x39_Ball_F {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.35;
+        tracerStartTime = 0.005;
+        tracerEndTime = 1.8;
+        nvgOnly = 0;
+    };
+
+    class MDU_B_CUAS_FMJ_65: B_65x39_Caseless {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.35;
+        tracerStartTime = 0.005;
+        tracerEndTime = 1.8;
+        nvgOnly = 0;
+    };
 
     class MDU_B_CUAS_Pellet_762: B_762x39_Ball_F {
         hit = 3.4;
@@ -69,26 +95,26 @@ class CfgAmmo {
         airFriction = -0.0052;
         deflectionSlowDown = 0.45;
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.25;
+        tracerScale = 1.45;
         tracerStartTime = 0.005;
-        tracerEndTime = 1.5;
+        tracerEndTime = 1.8;
         nvgOnly = 0;
     };
 
-    class MDU_B_CUAS_Pellet_556: B_556x45_Ball {
+    class MDU_B_CUAS_Pellet_556: B_556x45_Ball_Tracer_Red {
         hit = 3.0;
         caliber = 0.32;
         typicalSpeed = 650;
         airFriction = -0.0054;
         deflectionSlowDown = 0.45;
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.20;
+        tracerScale = 1.40;
         tracerStartTime = 0.005;
-        tracerEndTime = 1.5;
+        tracerEndTime = 1.8;
         nvgOnly = 0;
     };
 
-    // High-density 12-Gauge tungsten anti-drone pellets (100% bright red tracer, tighter range up to ~95m!)
+    // High-density 12-Gauge tungsten anti-drone pellets (100% bright red tracer, tighter range up to ~85m!)
     class MDU_B_CUAS_Pellet_12GA: B_762x39_Ball_F {
         hit = 3.8;
         caliber = 0.38;
@@ -96,14 +122,32 @@ class CfgAmmo {
         airFriction = -0.0038;
         deflectionSlowDown = 0.45;
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.30;
+        tracerScale = 1.50;
         tracerStartTime = 0.005;
-        tracerEndTime = 1.6;
+        tracerEndTime = 1.9;
         nvgOnly = 0;
     };
 
-    // Rifle 6-pellet Full Red-Tracer Buckshot (every single pellet glows bright red against daylight sky!)
+    // Heavy high-velocity 12-Gauge Anti-Drone Red-Tracer Precision Slug (0-250m vs hover/medium UAVs!)
+    class MDU_Ammo_12GA_CUAS_Slug: B_762x39_Ball_F {
+        hit = 20;
+        caliber = 0.75;
+        typicalSpeed = 600;
+        airFriction = -0.0018;
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.70;
+        tracerStartTime = 0.005;
+        tracerEndTime = 2.2;
+        nvgOnly = 0;
+    };
+
+    // Rifle 6-pellet Full Red-Tracer Buckshot (parent ALSO carries red tracer flags so submunitions always render tracers!)
     class MDU_Ammo_762x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_762";
         submunitionConeType[] = {"poissondisc", 6};
         submunitionConeAngle = 1.45;
@@ -113,6 +157,11 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_545x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_556";
         submunitionConeType[] = {"poissondisc", 6};
         submunitionConeAngle = 1.45;
@@ -122,6 +171,11 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_556x45_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_556";
         submunitionConeType[] = {"poissondisc", 6};
         submunitionConeAngle = 1.45;
@@ -131,6 +185,11 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_65x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_762";
         submunitionConeType[] = {"poissondisc", 6};
         submunitionConeAngle = 1.45;
@@ -139,9 +198,14 @@ class CfgAmmo {
         typicalSpeed = 640;
     };
 
-    // Pure C++ 0-script Hybrid Mixed (50/50 FMJ Ball & 6-pellet Full Red-Tracer Buckshot) for ALL 4 rifle calibers!
+    // Pure C++ 0-script Hybrid Mixed (50/50 Red-Tracer FMJ Ball & 6-pellet Full Red-Tracer Buckshot) for ALL 4 rifle calibers!
     class MDU_Ammo_762x39_CUAS_Mix: B_12Gauge_Pellets_Submunition {
-        submunitionAmmo[] = {"B_762x39_Ball_F", 0.5, "MDU_Ammo_762x39_CUAS_Shot", 0.5};
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
+        submunitionAmmo[] = {"MDU_B_CUAS_FMJ_762", 0.5, "MDU_Ammo_762x39_CUAS_Shot", 0.5};
         submunitionConeType[] = {"random", 1};
         submunitionConeAngle = 0.04;
         triggerTime = 0.0005;
@@ -150,7 +214,12 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_545x39_CUAS_Mix: B_12Gauge_Pellets_Submunition {
-        submunitionAmmo[] = {"B_545x39_Ball_F", 0.5, "MDU_Ammo_545x39_CUAS_Shot", 0.5};
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
+        submunitionAmmo[] = {"MDU_B_CUAS_FMJ_545", 0.5, "MDU_Ammo_545x39_CUAS_Shot", 0.5};
         submunitionConeType[] = {"random", 1};
         submunitionConeAngle = 0.04;
         triggerTime = 0.0005;
@@ -159,7 +228,12 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_556x45_CUAS_Mix: B_12Gauge_Pellets_Submunition {
-        submunitionAmmo[] = {"B_556x45_Ball", 0.5, "MDU_Ammo_556x45_CUAS_Shot", 0.5};
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
+        submunitionAmmo[] = {"B_556x45_Ball_Tracer_Red", 0.5, "MDU_Ammo_556x45_CUAS_Shot", 0.5};
         submunitionConeType[] = {"random", 1};
         submunitionConeAngle = 0.04;
         triggerTime = 0.0005;
@@ -168,7 +242,12 @@ class CfgAmmo {
     };
 
     class MDU_Ammo_65x39_CUAS_Mix: B_12Gauge_Pellets_Submunition {
-        submunitionAmmo[] = {"B_65x39_Caseless", 0.5, "MDU_Ammo_65x39_CUAS_Shot", 0.5};
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.30;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
+        submunitionAmmo[] = {"MDU_B_CUAS_FMJ_65", 0.5, "MDU_Ammo_65x39_CUAS_Shot", 0.5};
         submunitionConeType[] = {"random", 1};
         submunitionConeAngle = 0.04;
         triggerTime = 0.0005;
@@ -176,8 +255,13 @@ class CfgAmmo {
         typicalSpeed = 710;
     };
 
-    // 12-Gauge C-UAS Tungsten Full-Choke Red-Tracer Buckshot (12 full red-tracer tungsten pellets, 1.15 deg -> lethal vs FPVs to ~95m!)
+    // 12-Gauge C-UAS Tungsten Full-Choke Red-Tracer Buckshot (12 bright red-tracer pellets, 1.15 deg -> lethal vs FPVs 0-85m!)
     class MDU_Ammo_12GA_CUAS_Tungsten: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        tracerScale = 1.40;
+        tracerStartTime = 0.001;
+        tracerEndTime = 1.6;
+        nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_12GA";
         submunitionConeType[] = {"poissondisc", 12};
         submunitionConeAngle = 1.15;
@@ -186,12 +270,12 @@ class CfgAmmo {
         typicalSpeed = 548;
     };
 
-    // 12-Gauge C-UAS Airburst Flak Slug (flies ~60m as bright red tracer slug, then bursts mid-air into 14 bright red tungsten flak pellets!)
+    // 12-Gauge C-UAS Airburst Flak 55m (flies ~55m as bright red tracer slug, then bursts mid-air into 14 bright red tungsten flak pellets!)
     class MDU_Ammo_12GA_CUAS_FlakSlug: B_12Gauge_Pellets_Submunition {
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
         hit = 14;
         caliber = 0.6;
-        tracerScale = 1.55;
+        tracerScale = 1.65;
         tracerStartTime = 0.005;
         tracerEndTime = 0.20;
         nvgOnly = 0;
@@ -199,8 +283,26 @@ class CfgAmmo {
         typicalSpeed = 548;
         submunitionAmmo = "MDU_B_CUAS_Pellet_12GA";
         submunitionConeType[] = {"poissondisc", 14};
-        submunitionConeAngle = 3.1;
-        triggerTime = 0.11;
+        submunitionConeAngle = 3.0;
+        triggerTime = 0.10;
+        simulationStep = 0.005;
+    };
+
+    // 12-Gauge C-UAS Long-Range Airburst Flak 100m (flies ~100m as bright red tracer slug, then bursts into 16 tungsten flak pellets for 95-165m!)
+    class MDU_Ammo_12GA_CUAS_FlakLR: B_12Gauge_Pellets_Submunition {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
+        hit = 16;
+        caliber = 0.65;
+        tracerScale = 1.70;
+        tracerStartTime = 0.005;
+        tracerEndTime = 0.30;
+        nvgOnly = 0;
+        airFriction = -0.0019;
+        typicalSpeed = 560;
+        submunitionAmmo = "MDU_B_CUAS_Pellet_12GA";
+        submunitionConeType[] = {"poissondisc", 16};
+        submunitionConeAngle = 2.7;
+        triggerTime = 0.185;
         simulationStep = 0.005;
     };
 };
@@ -222,163 +324,257 @@ class CfgMagazines {
     class MDU_30Rnd_762x39_CUAS_Shot: 30Rnd_762x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 7.62mm Tracer Buckshot (AK-47/AKM/AK-12)";
+        displayName = "MDU 7.62mm Red-Tracer Buckshot (AK-47/AKM/AK-12)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs; reduced armor penetration at long range).";
         ammo = "MDU_Ammo_762x39_CUAS_Shot";
         initSpeed = 630;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class MDU_30Rnd_762x39_CUAS_Mix: 30Rnd_762x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 7.62mm 50/50 FMJ+Tracer Buckshot (AK-47/AK-12)";
+        displayName = "MDU 7.62mm 50/50 Red-Tracer FMJ+Buckshot (AK-47/AK-12)";
         displayNameShort = "MDU 50/50 Mix";
-        descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_762x39_CUAS_Mix";
         initSpeed = 670;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class 30Rnd_545x39_Mag_F;
     class MDU_30Rnd_545x39_CUAS_Shot: 30Rnd_545x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 5.45mm Tracer Buckshot (AK-74/AKS-74U)";
+        displayName = "MDU 5.45mm Red-Tracer Buckshot (AK-74/AKS-74U)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 5.45x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs).";
         ammo = "MDU_Ammo_545x39_CUAS_Shot";
         initSpeed = 650;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class MDU_30Rnd_545x39_CUAS_Mix: 30Rnd_545x39_Mag_F {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 5.45mm 50/50 FMJ+Tracer Buckshot (AK-74/AKS-74U)";
+        displayName = "MDU 5.45mm 50/50 Red-Tracer FMJ+Buckshot (AK-74/AKS-74U)";
         displayNameShort = "MDU 50/50 Mix";
-        descriptionShort = "30Rnd 5.45x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        descriptionShort = "30Rnd 5.45x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_545x39_CUAS_Mix";
         initSpeed = 720;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class 30Rnd_556x45_Stanag;
     class MDU_30Rnd_556x45_CUAS_Shot: 30Rnd_556x45_Stanag {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 5.56mm Tracer Buckshot (STANAG/M4/C7/SPAR)";
+        displayName = "MDU 5.56mm Red-Tracer Buckshot (STANAG/M4/C7/SPAR)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 5.56x45mm STANAG anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, fits M4/HK416/NAF C7/C8/SPAR, effective to ~65m vs FPVs).";
         ammo = "MDU_Ammo_556x45_CUAS_Shot";
         initSpeed = 650;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class MDU_30Rnd_556x45_CUAS_Mix: 30Rnd_556x45_Stanag {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 5.56mm 50/50 FMJ+Tracer Buckshot (STANAG/M4/C7)";
+        displayName = "MDU 5.56mm 50/50 Red-Tracer FMJ+Buckshot (STANAG/M4/C7)";
         displayNameShort = "MDU 50/50 Mix";
-        descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining standard FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_556x45_CUAS_Mix";
         initSpeed = 720;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class 30Rnd_65x39_caseless_mag;
     class MDU_30Rnd_65x39_CUAS_Shot: 30Rnd_65x39_caseless_mag {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 6.5mm Tracer Buckshot (MX)";
+        displayName = "MDU 6.5mm Red-Tracer Buckshot (MX)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 6.5x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs).";
         ammo = "MDU_Ammo_65x39_CUAS_Shot";
         initSpeed = 640;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
     class MDU_30Rnd_65x39_CUAS_Mix: 30Rnd_65x39_caseless_mag {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 6.5mm 50/50 FMJ+Tracer Buckshot (MX)";
+        displayName = "MDU 6.5mm 50/50 Red-Tracer FMJ+Buckshot (MX)";
         displayNameShort = "MDU 50/50 Mix";
-        descriptionShort = "30Rnd 6.5x39mm combat-mixed magazine combining standard FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        descriptionShort = "30Rnd 6.5x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
         ammo = "MDU_Ammo_65x39_CUAS_Mix";
         initSpeed = 710;
+        tracersEvery = 1;
+        lastRoundsTracer = 4;
     };
 
-    // 12-Gauge Anti-Drone Full Red-Tracer Tungsten Buckshot & Airburst Flak Slugs (0 GM/WS dependencies via MagazineWells!)
-    // IMPORTANT: Clear Kozlice 2Rnd modelSpecial proxy on 7Rnd MZF512 and 20Rnd AA-40 magazines so the wrong double-barrel proxy never clips into the MZF512!
+    // 12-Gauge Anti-Drone Full Red-Tracer Tungsten Buckshot, Airburst Flak (55m & 100m) & Precision Slug
+    // Note: Optional auto-skipping mdu_compat_gm.pbo & mdu_compat_ws.pbo upgrade icons & models natively when GM / WS are loaded!
     class 2Rnd_12Gauge_Pellets;
     class MDU_2Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU 12GA 2Rnd Red-Tracer Tungsten Buckshot (Kozlice)";
         displayNameShort = "12G Tungsten";
-        descriptionShort = "2Rnd 12GA full-choke tungsten anti-drone buckshot (12 full red-tracer pellets, tight spread lethal vs FPVs up to ~95m).";
+        descriptionShort = "2Rnd 12GA full-choke tungsten anti-drone buckshot (12 full red-tracer pellets, tight spread lethal vs FPVs up to ~85m).";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 2;
     };
 
     class MDU_2Rnd_12GA_CUAS_Flak: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 12GA 2Rnd Red Airburst Flak Slug (Kozlice, 60-130m)";
-        displayNameShort = "12G Flak";
-        descriptionShort = "2Rnd 12GA timed airburst anti-drone slug. Flies ~60m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (60-130m!).";
+        displayName = "MDU 12GA 2Rnd Airburst Flak 55m (Kozlice, 50-110m)";
+        displayNameShort = "12G Flak 55m";
+        descriptionShort = "2Rnd 12GA timed airburst anti-drone slug. Flies ~55m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (50-110m!).";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 2;
     };
 
+    // --- MZF512 (GM HK 512) 7-Round Anti-Drone Suite (4 specialized C-UAS variants!) ---
     class MDU_7Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 12GA 7Rnd Red-Tracer Tungsten Buckshot (MZF512)";
+        displayName = "MDU 12GA 7Rnd Red-Tracer Tungsten Buckshot (MZF512, 0-85m)";
         displayNameShort = "12G Tungsten";
-        descriptionShort = "7Rnd 12GA full-choke tungsten anti-drone buckshot for MZF512 (HK 512) and 7-round shotguns (12 full red-tracer pellets, lethal vs FPVs up to ~95m).";
+        descriptionShort = "7Rnd 12GA full-choke tungsten anti-drone buckshot for MZF512 (12 full red-tracer pellets, lethal vs FPVs 0-85m).";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
         count = 7;
         mass = 12;
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 7;
     };
 
     class MDU_7Rnd_12GA_CUAS_Flak: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 12GA 7Rnd Red Airburst Flak Slug (MZF512, 60-130m)";
-        displayNameShort = "12G Flak";
-        descriptionShort = "7Rnd 12GA timed airburst anti-drone slug for MZF512 (HK 512). Flies ~60m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (60-130m!).";
+        displayName = "MDU 12GA 7Rnd Airburst Flak 55m (MZF512, 50-110m)";
+        displayNameShort = "12G Flak 55m";
+        descriptionShort = "7Rnd 12GA timed airburst anti-drone flak for MZF512. Flies ~55m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (50-110m!).";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
         count = 7;
         mass = 12;
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 7;
     };
 
+    class MDU_7Rnd_12GA_CUAS_FlakLR: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 7Rnd Airburst Flak 100m (MZF512, 95-165m)";
+        displayNameShort = "12G Flak 100m";
+        descriptionShort = "7Rnd 12GA long-range timed airburst anti-drone flak for MZF512. Flies ~100m as a bright red tracer slug then bursts mid-air into 16 red-tracer tungsten flak pellets (95-165m!).";
+        ammo = "MDU_Ammo_12GA_CUAS_FlakLR";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 7;
+        mass = 12;
+        initSpeed = 560;
+        tracersEvery = 1;
+        lastRoundsTracer = 7;
+    };
+
+    class MDU_7Rnd_12GA_CUAS_Slug: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 7Rnd Heavy Anti-Drone Tracer Slug (MZF512, 0-250m)";
+        displayNameShort = "12G Tr.Slug";
+        descriptionShort = "7Rnd 12GA high-velocity bright red tracer precision anti-drone slug for MZF512 (600 m/s, effective 0-250m vs hover drones and medium UAVs).";
+        ammo = "MDU_Ammo_12GA_CUAS_Slug";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 7;
+        mass = 12;
+        initSpeed = 600;
+        tracersEvery = 1;
+        lastRoundsTracer = 7;
+    };
+
+    // --- Western Sahara AA-40 20-Round Drum Anti-Drone Suite ---
     class MDU_20Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 12GA 20Rnd Red-Tracer Tungsten Buckshot (AA-40)";
+        displayName = "MDU 12GA 20Rnd Red-Tracer Tungsten Buckshot (AA-40, 0-85m)";
         displayNameShort = "12G Tungsten";
-        descriptionShort = "20Rnd drum of 12GA full-choke tungsten anti-drone buckshot for AA-40 (12 full red-tracer pellets, lethal vs FPVs up to ~95m).";
+        descriptionShort = "20Rnd drum of 12GA full-choke tungsten anti-drone buckshot for AA-40 (12 full red-tracer pellets, lethal vs FPVs 0-85m).";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
         count = 20;
         mass = 36;
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 20;
     };
 
     class MDU_20Rnd_12GA_CUAS_Flak: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU 12GA 20Rnd Red Airburst Flak Slug (AA-40, 60-130m)";
-        displayNameShort = "12G Flak";
-        descriptionShort = "20Rnd drum of 12GA timed airburst anti-drone flak slugs for AA-40. Bursts at ~60m into 14 red-tracer tungsten flak pellets (effective 60-130m!).";
+        displayName = "MDU 12GA 20Rnd Airburst Flak 55m (AA-40, 50-110m)";
+        displayNameShort = "12G Flak 55m";
+        descriptionShort = "20Rnd drum of 12GA timed airburst anti-drone flak slugs for AA-40. Bursts at ~55m into 14 red-tracer tungsten flak pellets (50-110m!).";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
         count = 20;
         mass = 36;
         initSpeed = 548;
+        tracersEvery = 1;
+        lastRoundsTracer = 20;
+    };
+
+    class MDU_20Rnd_12GA_CUAS_FlakLR: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 20Rnd Airburst Flak 100m (AA-40, 95-165m)";
+        displayNameShort = "12G Flak 100m";
+        descriptionShort = "20Rnd drum of 12GA long-range timed airburst anti-drone flak slugs for AA-40. Bursts at ~100m into 16 red-tracer tungsten flak pellets (95-165m!).";
+        ammo = "MDU_Ammo_12GA_CUAS_FlakLR";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 20;
+        mass = 36;
+        initSpeed = 560;
+        tracersEvery = 1;
+        lastRoundsTracer = 20;
+    };
+
+    class MDU_20Rnd_12GA_CUAS_Slug: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 20Rnd Heavy Anti-Drone Tracer Slug (AA-40, 0-250m)";
+        displayNameShort = "12G Tr.Slug";
+        descriptionShort = "20Rnd drum of 12GA high-velocity bright red tracer precision anti-drone slugs for AA-40 (0-250m).";
+        ammo = "MDU_Ammo_12GA_CUAS_Slug";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 20;
+        mass = 36;
+        initSpeed = 600;
+        tracersEvery = 1;
+        lastRoundsTracer = 20;
     };
 };
 
@@ -415,13 +611,13 @@ class CfgMagazineWells {
         MDU_Magazines[] = {"MDU_2Rnd_12GA_CUAS_Tungsten", "MDU_2Rnd_12GA_CUAS_Flak"};
     };
     class gm_magazineWell_12ga_7rnd {
-        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak"};
+        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug"};
     };
     class CBA_12g_7rnds {
-        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak"};
+        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug"};
     };
     class AA40_12Gauge {
-        MDU_Magazines[] = {"MDU_20Rnd_12GA_CUAS_Tungsten", "MDU_20Rnd_12GA_CUAS_Flak"};
+        MDU_Magazines[] = {"MDU_20Rnd_12GA_CUAS_Tungsten", "MDU_20Rnd_12GA_CUAS_Flak", "MDU_20Rnd_12GA_CUAS_FlakLR", "MDU_20Rnd_12GA_CUAS_Slug"};
     };
 };
 
@@ -595,10 +791,6 @@ class CfgVehicles {
                 weapon = "arifle_MX_Black_F";
                 count = 2;
             };
-            class _xx_sgun_HunterShotgun_01_F {
-                weapon = "sgun_HunterShotgun_01_F";
-                count = 2;
-            };
         };
         class TransportMagazines {
             class _xx_MDU_Mag_CUAS_Micro {
@@ -635,18 +827,6 @@ class CfgVehicles {
             };
             class _xx_MDU_30Rnd_65x39_CUAS_Mix {
                 magazine = "MDU_30Rnd_65x39_CUAS_Mix";
-                count = 100;
-            };
-            class _xx_2Rnd_12Gauge_Pellets {
-                magazine = "2Rnd_12Gauge_Pellets";
-                count = 100;
-            };
-            class _xx_MDU_2Rnd_12GA_CUAS_Tungsten {
-                magazine = "MDU_2Rnd_12GA_CUAS_Tungsten";
-                count = 100;
-            };
-            class _xx_MDU_2Rnd_12GA_CUAS_Flak {
-                magazine = "MDU_2Rnd_12GA_CUAS_Flak";
                 count = 100;
             };
         };

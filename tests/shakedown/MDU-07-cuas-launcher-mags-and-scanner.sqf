@@ -60,17 +60,24 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         private _gmOk = (!_hasGm) || {
             ("MDU_7Rnd_12GA_CUAS_Tungsten" in (compatibleMagazines "gm_hk512_ris_wud")) &&
             {"MDU_7Rnd_12GA_CUAS_Flak" in (compatibleMagazines "gm_hk512_ris_wud")} &&
+            {"MDU_7Rnd_12GA_CUAS_FlakLR" in (compatibleMagazines "gm_hk512_ris_wud")} &&
+            {"MDU_7Rnd_12GA_CUAS_Slug" in (compatibleMagazines "gm_hk512_ris_wud")} &&
             {"optic_ACO_grn" in (compatibleItems "gm_hk512_ris_wud")} &&
-            {(getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "modelSpecial")) == ""}
+            {((getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "picture")) find "picture_gm_7rnd_12ga_hk512_red_ca") >= 0}
         };
 
         private _hasWs = isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS");
         private _wsOk = (!_hasWs) || {
             ("MDU_20Rnd_12GA_CUAS_Tungsten" in (compatibleMagazines "sgun_aa40_lxWS")) &&
-            {"MDU_20Rnd_12GA_CUAS_Flak" in (compatibleMagazines "sgun_aa40_lxWS")}
+            {"MDU_20Rnd_12GA_CUAS_Flak" in (compatibleMagazines "sgun_aa40_lxWS")} &&
+            {"MDU_20Rnd_12GA_CUAS_FlakLR" in (compatibleMagazines "sgun_aa40_lxWS")} &&
+            {"MDU_20Rnd_12GA_CUAS_Slug" in (compatibleMagazines "sgun_aa40_lxWS")} &&
+            {((getText (configFile >> "CfgMagazines" >> "MDU_20Rnd_12GA_CUAS_Tungsten" >> "picture")) find "icon_20Rnd_12gauge_pellet_ca") >= 0}
         };
 
-        private _redOk = ((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0;
+        private _redOk = (((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0) &&
+            {(getNumber (configFile >> "CfgMagazines" >> "MDU_30Rnd_556x45_CUAS_Shot" >> "tracersEvery")) == 1} &&
+            {(getNumber (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "tracersEvery")) == 1};
         [_akOk && _ak74Ok && _stOk && _mxOk && _sgOk, _gmOk, _wsOk, _redOk, _hasGm, _hasWs]
     }] call skd_fnc_on;
 
@@ -89,7 +96,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         if (!isNull _b) then {deleteVehicle _b;};
     }, [_box]] call skd_fnc_cleanup;
 
-    ["server", { (count (magazineCargo (_this select 0))) >= 1200 }, "==", true, "MDU_Box_EW holds full 1200+ magazines without truncation", 6, [_box]] call skd_fnc_expectOn;
+    ["server", { (count (magazineCargo (_this select 0))) >= 900 }, "==", true, "MDU_Box_EW holds full 900+ base (1700+ with GM/WS) magazines without truncation", 6, [_box]] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
 ["verify Scanner Antenna 60s RF Ping runs strictly client-side on p1", {

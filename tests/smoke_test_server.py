@@ -100,8 +100,8 @@ mdu_smoke_started = true;
         "MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix",
         "MDU_30Rnd_65x39_CUAS_Shot","MDU_30Rnd_65x39_CUAS_Mix",
         "MDU_2Rnd_12GA_CUAS_Tungsten","MDU_2Rnd_12GA_CUAS_Flak",
-        "MDU_7Rnd_12GA_CUAS_Tungsten","MDU_7Rnd_12GA_CUAS_Flak",
-        "MDU_20Rnd_12GA_CUAS_Tungsten","MDU_20Rnd_12GA_CUAS_Flak"
+        "MDU_7Rnd_12GA_CUAS_Tungsten","MDU_7Rnd_12GA_CUAS_Flak","MDU_7Rnd_12GA_CUAS_FlakLR","MDU_7Rnd_12GA_CUAS_Slug",
+        "MDU_20Rnd_12GA_CUAS_Tungsten","MDU_20Rnd_12GA_CUAS_Flak","MDU_20Rnd_12GA_CUAS_FlakLR","MDU_20Rnd_12GA_CUAS_Slug"
     ] findIf {
         !(isClass (configFile >> "CfgMagazines" >> _x))
     }) < 0;
@@ -287,7 +287,7 @@ mdu_smoke_started = true;
         {"arifle_aks_f" in _wCargo} &&
         {"arifle_spar_01_blk_f" in _wCargo} &&
         {"arifle_mx_black_f" in _wCargo} &&
-        {"sgun_huntershotgun_01_f" in _wCargo} &&
+        {!("sgun_huntershotgun_01_f" in _wCargo)} &&
         {({_x == "mdu_mag_cuas_micro"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 100} &&
@@ -297,8 +297,6 @@ mdu_smoke_started = true;
         {({_x == "mdu_30rnd_556x45_cuas_mix"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_65x39_cuas_shot"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_65x39_cuas_mix"} count _mCargo) >= 100} &&
-        {({_x == "mdu_2rnd_12ga_cuas_tungsten"} count _mCargo) >= 100} &&
-        {({_x == "mdu_2rnd_12ga_cuas_flak"} count _mCargo) >= 100} &&
         {"optic_aco_grn" in _iCargo} &&
         {"optic_holosight_blk_f" in _iCargo} &&
         {"mdu_dronedetector" in _iCargo} &&
@@ -429,18 +427,21 @@ mdu_smoke_started = true;
     _mixProj setVelocity [0, 710, 0];
 
     mdu_smoke_flakSubs = [];
-    private _flakProj = createVehicle ["MDU_Ammo_12GA_CUAS_FlakSlug", [6640, 6600, 35], [], 0, "CAN_COLLIDE"];
+    private _flakProj = createVehicle ["MDU_Ammo_12GA_CUAS_FlakLR", [6640, 6600, 35], [], 0, "CAN_COLLIDE"];
     _flakProj addEventHandler ["SubmunitionCreated", {
         params ["", "_sub"];
         mdu_smoke_flakSubs pushBack (typeOf _sub);
     }];
-    _flakProj setVelocity [0, 510, 0];
-    sleep 0.25;
+    _flakProj setVelocity [0, 560, 0];
+    sleep 0.30;
     private _pelletOk = ({_x == "MDU_B_CUAS_Pellet_762"} count mdu_smoke_pellets) == 6;
-    private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["B_65x39_Caseless", "MDU_Ammo_65x39_CUAS_Shot"])};
-    private _flakOk = ({_x == "MDU_B_CUAS_Pellet_12GA"} count mdu_smoke_flakSubs) == 14;
+    private _mixOk = (count mdu_smoke_mixSubs == 1) && {((mdu_smoke_mixSubs select 0) in ["MDU_B_CUAS_FMJ_65", "MDU_Ammo_65x39_CUAS_Shot"])};
+    private _flakOk = ({_x == "MDU_B_CUAS_Pellet_12GA"} count mdu_smoke_flakSubs) == 16;
     private _mzfProxyOk = (getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "modelSpecial")) == "";
-    private _redTrOk = ((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0;
+    private _redTrOk = (((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0) &&
+        {(getNumber (configFile >> "CfgMagazines" >> "MDU_30Rnd_556x45_CUAS_Shot" >> "tracersEvery")) == 1} &&
+        {(getNumber (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "tracersEvery")) == 1} &&
+        {(getNumber (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_FlakLR" >> "tracersEvery")) == 1};
 
     // Live 3D optical guidance & 5.5m proximity airburst flak against airborne UAV (even Fiber-Optic!)
     private _cuasTgt = createVehicle ["O_UAV_01_F", [6800, 6940, 65], [], 0, "FLY"];

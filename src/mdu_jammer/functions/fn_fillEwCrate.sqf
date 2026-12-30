@@ -27,15 +27,19 @@ if (isClass (configFile >> "CfgMagazines" >> "DB_fpv_battery")) then {
 
 if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_ris_wud")) then {
     _box addWeaponCargoGlobal ["gm_hk512_ris_wud", 2];
+    if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_wud")) then {
+        _box addWeaponCargoGlobal ["gm_hk512_wud", 2];
+    };
     _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Tungsten", 100];
     _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Flak", 100];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_FlakLR", 100];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Slug", 100];
 };
 
 if (isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS")) then {
     _box addWeaponCargoGlobal ["sgun_aa40_lxWS", 2];
     _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Tungsten", 100];
     _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Flak", 100];
-    if (isClass (configFile >> "CfgMagazines" >> "20Rnd_12Gauge_AA40_Pellets_lxWS")) then {
-        _box addMagazineCargoGlobal ["20Rnd_12Gauge_AA40_Pellets_lxWS", 100];
-    };
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_FlakLR", 100];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Slug", 100];
 };

@@ -101,6 +101,18 @@ class CfgAmmo {
         nvgOnly = 0;
     };
 
+    class MDU_B_CUAS_Pellet_762_Yel: MDU_B_CUAS_Pellet_762 {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_yellow";
+    };
+
+    class MDU_B_CUAS_Pellet_762_Grn: MDU_B_CUAS_Pellet_762 {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_green";
+    };
+
+    class MDU_B_CUAS_Pellet_762_Wht: MDU_B_CUAS_Pellet_762 {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_white";
+    };
+
     class MDU_B_CUAS_Pellet_556: B_556x45_Ball_Tracer_Red {
         hit = 3.0;
         caliber = 0.32;
@@ -154,6 +166,21 @@ class CfgAmmo {
         triggerTime = 0.0005;
         simulationStep = 0.0005;
         typicalSpeed = 630;
+    };
+
+    class MDU_Ammo_762x39_CUAS_Shot_Yel: MDU_Ammo_762x39_CUAS_Shot {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_yellow";
+        submunitionAmmo = "MDU_B_CUAS_Pellet_762_Yel";
+    };
+
+    class MDU_Ammo_762x39_CUAS_Shot_Grn: MDU_Ammo_762x39_CUAS_Shot {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_green";
+        submunitionAmmo = "MDU_B_CUAS_Pellet_762_Grn";
+    };
+
+    class MDU_Ammo_762x39_CUAS_Shot_Wht: MDU_Ammo_762x39_CUAS_Shot {
+        model = "\A3\Weapons_f\Data\bullettracer\tracer_white";
+        submunitionAmmo = "MDU_B_CUAS_Pellet_762_Wht";
     };
 
     class MDU_Ammo_545x39_CUAS_Shot: B_12Gauge_Pellets_Submunition {
@@ -325,12 +352,33 @@ class CfgMagazines {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU 7.62mm Red-Tracer Buckshot (AK-47/AKM/AK-12)";
-        displayNameShort = "MDU Tr.Buck";
+        displayNameShort = "MDU Tr.Red";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs; reduced armor penetration at long range).";
         ammo = "MDU_Ammo_762x39_CUAS_Shot";
         initSpeed = 630;
         tracersEvery = 1;
         lastRoundsTracer = 4;
+    };
+
+    class MDU_30Rnd_762x39_CUAS_Shot_Yel: MDU_30Rnd_762x39_CUAS_Shot {
+        displayName = "MDU 7.62mm Yellow-Tracer Buckshot (AK-47/AKM/AK-12)";
+        displayNameShort = "MDU Tr.Yel";
+        descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten yellow/gold-tracer buckshot (6 full yellow-tracer pellets per shot, effective to ~65m vs FPVs).";
+        ammo = "MDU_Ammo_762x39_CUAS_Shot_Yel";
+    };
+
+    class MDU_30Rnd_762x39_CUAS_Shot_Grn: MDU_30Rnd_762x39_CUAS_Shot {
+        displayName = "MDU 7.62mm Green-Tracer Buckshot (AK-47/AKM/AK-12)";
+        displayNameShort = "MDU Tr.Grn";
+        descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten green-tracer buckshot (6 full green-tracer pellets per shot, effective to ~65m vs FPVs).";
+        ammo = "MDU_Ammo_762x39_CUAS_Shot_Grn";
+    };
+
+    class MDU_30Rnd_762x39_CUAS_Shot_Wht: MDU_30Rnd_762x39_CUAS_Shot {
+        displayName = "MDU 7.62mm White-Tracer Buckshot (AK-47/AKM/AK-12)";
+        displayNameShort = "MDU Tr.Wht";
+        descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten white-tracer buckshot (6 full white-tracer pellets per shot, effective to ~65m vs FPVs).";
+        ammo = "MDU_Ammo_762x39_CUAS_Shot_Wht";
     };
 
     class MDU_30Rnd_762x39_CUAS_Mix: 30Rnd_762x39_Mag_F {
@@ -581,10 +629,10 @@ class CfgMagazines {
 // Zero weapon overrides — automatically compatible with Vanilla, GM, WS, CUP, NiArms, JCA and NAF rifles & shotguns via MagazineWells!
 class CfgMagazineWells {
     class AK_762x39 {
-        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Mix"};
+        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Shot_Yel", "MDU_30Rnd_762x39_CUAS_Shot_Grn", "MDU_30Rnd_762x39_CUAS_Shot_Wht", "MDU_30Rnd_762x39_CUAS_Mix"};
     };
     class CBA_762x39_AK {
-        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Mix"};
+        MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Shot_Yel", "MDU_30Rnd_762x39_CUAS_Shot_Grn", "MDU_30Rnd_762x39_CUAS_Shot_Wht", "MDU_30Rnd_762x39_CUAS_Mix"};
     };
     class AK_545x39 {
         MDU_Magazines[] = {"MDU_30Rnd_545x39_CUAS_Shot", "MDU_30Rnd_545x39_CUAS_Mix"};
@@ -799,6 +847,18 @@ class CfgVehicles {
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot";
+                count = 100;
+            };
+            class _xx_MDU_30Rnd_762x39_CUAS_Shot_Yel {
+                magazine = "MDU_30Rnd_762x39_CUAS_Shot_Yel";
+                count = 100;
+            };
+            class _xx_MDU_30Rnd_762x39_CUAS_Shot_Grn {
+                magazine = "MDU_30Rnd_762x39_CUAS_Shot_Grn";
+                count = 100;
+            };
+            class _xx_MDU_30Rnd_762x39_CUAS_Shot_Wht {
+                magazine = "MDU_30Rnd_762x39_CUAS_Shot_Wht";
                 count = 100;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Mix {

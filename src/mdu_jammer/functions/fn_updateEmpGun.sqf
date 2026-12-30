@@ -34,11 +34,11 @@ if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) &&
     };
 };
 
-// Active directional EMP transmit! (Scales range, battery drain, AND 3D pulse intensity with ECO/STD/BOOST)
+// Active directional EMP transmit! (~20% per jammed drone on STD = ~5 jams/battery; BOOST 1.5x = ~3-4 jams!)
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 missionNamespace setVariable ["#EM_Transmit", true];
 if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
-    mdu_jam_esdCharge = (mdu_jam_esdCharge - (5.0 * _drainMult * 0.15)) max 0; // ECO ~40s, STD ~20s, BOOST ~9s
+    mdu_jam_esdCharge = (mdu_jam_esdCharge - (9.1 * _drainMult * 0.15)) max 0;
 };
 
 private _now = diag_tickTime;
@@ -103,16 +103,11 @@ if (isNull _bestDrone) then {
     ];
 
     if (mdu_jam_esdProgress >= 1.0) then {
-        private _eff = missionNamespace getVariable ["mdu_jam_effectMode", missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"]];
+        private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
         [_bestDrone, player, "EMP_GUN", _eff] remoteExecCall ["MDU_fnc_jamDroneLocal", _bestDrone];
         playSound3D ["mdu_jammer\sounds\mdu_jammer_off.wav", player, false, _eyePos, 1.4, 1.35, 18];
         hintSilent parseText format [
-            "<t color='#55EE99' size='1.05'>RF LINK SEVERED (%1)!</t><br/>Target disabled: %2<br/>Gun Battery: %3%%",
-            switch (_eff) do {
-                case "OVERLOAD": {"AIR-EXPLODE"};
-                case "IMPACT":   {"FALL + IMPACT BOOM"};
-                default          {"FALL"};
-            },
+            "<t color='#55EE99' size='1.05'>RF LINK SEVERED!</t><br/>Target disabled: %1<br/>Gun Battery: %2%%",
             _dName,
             round mdu_jam_esdCharge
         ];

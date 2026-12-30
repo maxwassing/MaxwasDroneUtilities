@@ -23,8 +23,9 @@ if (!_holdingESD || {!(missionNamespace getVariable ["mdu_jam_esdFireDown", fals
 };
 
 // Battery empty -> blocking 3D error buzzer!
+private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
 private _esdBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
-if (_esdBat <= 0.1) exitWith {
+if (!_unlimGun && {_esdBat <= 0.1}) exitWith {
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
     missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
@@ -36,9 +37,10 @@ if (_esdBat <= 0.1) exitWith {
         };
     };
 };
+// Hijacking is power-intensive: ~33% per hijacked drone on STD (~3/battery), ~49% on BOOST 1.5x (~2/battery)!
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
-if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
-    mdu_jam_esdCharge = (_esdBat - (3.0 * _drainMult * 0.15)) max 0;
+if (!_unlimGun) then {
+    mdu_jam_esdCharge = (_esdBat - (10.3 * _drainMult * 0.15)) max 0;
 };
 
 missionNamespace setVariable ["#EM_Transmit", true];

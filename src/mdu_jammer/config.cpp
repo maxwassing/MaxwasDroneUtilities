@@ -74,6 +74,7 @@ class CfgAmmo {
 
     // 2) Pure Config-Only Anti-Drone Full Red-Tracer Buckshot ("Multiball") Rifle & 12GA Shotgun Ammo (0 scripts, 0 CPU!)
     class B_762x39_Ball_F;
+    class B_762x51_Tracer_Red;
     class B_545x39_Ball_F;
     class B_556x45_Ball;
     class B_556x45_Ball_Tracer_Red;
@@ -143,30 +144,30 @@ class CfgAmmo {
         nvgOnly = 0;
     };
 
-    // High-density 12-Gauge tungsten anti-drone pellets (100% bright red tracer, tighter range up to ~85m!)
-    class MDU_B_CUAS_Pellet_12GA: B_762x39_Ball_F {
+    // High-density 12-Gauge tungsten anti-drone pellets (inherits native BIS red-tracer class for vivid daylight visibility!)
+    class MDU_B_CUAS_Pellet_12GA: B_762x51_Tracer_Red {
         hit = 3.8;
         caliber = 0.38;
         typicalSpeed = 548;
         airFriction = -0.0038;
         deflectionSlowDown = 0.45;
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.50;
-        tracerStartTime = 0.005;
-        tracerEndTime = 1.9;
+        tracerScale = 2.20;
+        tracerStartTime = 0.001;
+        tracerEndTime = 2.4;
         nvgOnly = 0;
     };
 
-    // Heavy high-velocity 12-Gauge Anti-Drone Red-Tracer Precision Slug (0-250m vs hover/medium UAVs!)
-    class MDU_Ammo_12GA_CUAS_Slug: B_762x39_Ball_F {
-        hit = 20;
-        caliber = 0.75;
+    // Heavy high-velocity 12-Gauge Anti-Drone & Anti-UGV Red-Tracer Tungsten Slug (0-250m, boosted penetration!)
+    class MDU_Ammo_12GA_CUAS_Slug: B_762x51_Tracer_Red {
+        hit = 28;
+        caliber = 1.40;
         typicalSpeed = 600;
         airFriction = -0.0018;
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.70;
-        tracerStartTime = 0.005;
-        tracerEndTime = 2.2;
+        tracerScale = 2.60;
+        tracerStartTime = 0.001;
+        tracerEndTime = 2.6;
         nvgOnly = 0;
     };
 
@@ -302,9 +303,9 @@ class CfgAmmo {
     // 12-Gauge C-UAS Tungsten Full-Choke Red-Tracer Buckshot (12 bright red-tracer pellets, 1.15 deg -> lethal vs FPVs 0-85m!)
     class MDU_Ammo_12GA_CUAS_Tungsten: B_12Gauge_Pellets_Submunition {
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
-        tracerScale = 1.40;
+        tracerScale = 2.10;
         tracerStartTime = 0.001;
-        tracerEndTime = 1.6;
+        tracerEndTime = 2.0;
         nvgOnly = 0;
         submunitionAmmo = "MDU_B_CUAS_Pellet_12GA";
         submunitionConeType[] = {"poissondisc", 12};
@@ -319,9 +320,9 @@ class CfgAmmo {
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
         hit = 14;
         caliber = 0.6;
-        tracerScale = 1.65;
-        tracerStartTime = 0.005;
-        tracerEndTime = 0.20;
+        tracerScale = 2.40;
+        tracerStartTime = 0.001;
+        tracerEndTime = 0.50;
         nvgOnly = 0;
         airFriction = -0.0022;
         typicalSpeed = 548;
@@ -337,9 +338,9 @@ class CfgAmmo {
         model = "\A3\Weapons_f\Data\bullettracer\tracer_red";
         hit = 16;
         caliber = 0.65;
-        tracerScale = 1.70;
-        tracerStartTime = 0.005;
-        tracerEndTime = 0.30;
+        tracerScale = 2.50;
+        tracerStartTime = 0.001;
+        tracerEndTime = 0.60;
         nvgOnly = 0;
         airFriction = -0.0019;
         typicalSpeed = 560;
@@ -766,7 +767,8 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU EW Spectrum Gun";
         baseWeapon = "MDU_EW_Gun";
-        weaponInfoType = "RscWeaponEmpty";
+        // Keep inherited RscWeaponSpectrumAnalyzerGeneric so the physical 3D LCD on the pistol stays alive with moving #EM_Values,
+        // while optics = 0 + empty discreteDistance ensures Contact's floating tilted popup screen (cameraview=="gunner") NEVER opens!
         discreteDistance[] = {};
         discreteDistanceInitIndex = 0;
         optics = 0;
@@ -1085,7 +1087,6 @@ class CfgFunctions {
             class toggleJammerBag {};
             class cycleJammerPower {};
             class cycleGunPower {};
-            class toggleJamEffect {};
             class swapAntenna {};
             class reloadJammer {};
             class checkJammerStatus {};

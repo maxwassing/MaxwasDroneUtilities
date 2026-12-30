@@ -158,6 +158,7 @@ class CfgFunctions {
             class updateAudio {};
             class updateSpectrumDevice {};
             class updateScannerMarker {};
+            class receiveSharedArTag {};
             class registerDroneAlarm {};
             class initAlarmServer {};
             class initAlarmClient {};
@@ -168,6 +169,7 @@ class CfgFunctions {
 class CfgRemoteExec {
     class Functions {
         class MDU_fnc_updateScannerMarker { allowedTargets = 1; };
+        class MDU_fnc_receiveSharedArTag  { allowedTargets = 1; };
         class MDU_fnc_registerDroneAlarm  { allowedTargets = 2; };
     };
 };

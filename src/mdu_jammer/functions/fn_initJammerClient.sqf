@@ -10,13 +10,12 @@ mdu_jammer_clientInitDone = true;
 
 mdu_jam_active          = false;
 mdu_jam_powerIdx        = 1;        // 0 = LOW (50m), 1 = MED (100m), 2 = HIGH / OVERDRIVE (200m)
-mdu_jam_effectMode      = missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"];
 mdu_jam_lastHumTime     = 0;
 mdu_jam_esdFireDown     = false;
 mdu_jam_esdFireStart    = 0;
 mdu_det_scnPingReq      = false;
 mdu_jam_esdCharge       = 100;
-mdu_jam_gunPowerIdx     = 1;        // 0 = ECO (55% rng, 0.5x drain), 1 = STD (100%), 2 = BOOST (150% rng, 2.25x drain)
+mdu_jam_gunPowerIdx     = 1;        // 0 = ECO (50% rng, 0.5x drain), 1 = STD (100%), 2 = BOOST (150% rng, 1.5x drain)
 mdu_jam_esdTarget       = objNull;
 mdu_jam_esdProgress     = 0;
 mdu_jam_lastPulseSound  = 0;
@@ -26,6 +25,7 @@ mdu_ew_dockHeightPx     = 0;
 mdu_cuas_target         = objNull;
 mdu_cuas_lockProg       = 0;
 mdu_cuas_locked         = false;
+mdu_cuas_arPreLocked    = false;
 mdu_cuas_dist           = 0;
 mdu_cuas_lastTone       = 0;
 mdu_cuas_lockDenyUntil  = 0;
@@ -49,10 +49,6 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
                 if ([_cw] call MDU_fnc_isEwGun) exitWith {
                     mdu_jam_esdFireDown = true;
                     mdu_jam_esdFireStart = diag_tickTime;
-                    if ((missionNamespace getVariable ["mdu_esd_activeRole", "NONE"]) == "SCANNER") then {
-                        mdu_det_scnPingReq = true;
-                        [] call MDU_fnc_updateSpectrumDevice;
-                    };
                     false
                 };
                 // Optional CBA gate: block C-UAS dumbfire if mission maker enabled Require Optical Lock to Fire

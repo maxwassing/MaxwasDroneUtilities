@@ -54,6 +54,7 @@ if (_spinDir == 0) then {
                     private _boom = createVehicle ["HelicopterExploSmall", ASLToAGL _impASL, [], 0, "CAN_COLLIDE"];
                     _boom setPosASL (_impASL vectorAdd [0, 0, 0.15]);
                 };
+                _uav setVariable ["mdu_impactDetonated", true, true];
                 _uav setHitPointDamage ["HitEngine", 1];
                 _uav setFuel 0;
                 _uav engineOn false;

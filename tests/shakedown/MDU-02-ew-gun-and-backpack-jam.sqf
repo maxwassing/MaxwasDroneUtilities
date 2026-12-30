@@ -1,4 +1,4 @@
-// @check MDU-02 EW Spectrum Gun antenna swap, jam mode toggle & Jammer Backpack 200m Overdrive bubble
+// @check MDU-02 EW Spectrum Gun antenna swap, power profile & Jammer Backpack 200m Overdrive bubble
 // @tags smoke jammer ew
 // @timeout 100
 
@@ -19,19 +19,18 @@ private _p1Pos = AGLToASL [2100, 2000, 0];
         mdu_jam_active = false;
         mdu_jam_powerIdx = 0;
         mdu_jam_battery = 100;
-        mdu_jam_effectMode = "CRASH";
-        player setVariable ["mdu_jammerEffect", "CRASH", true];
         true
     }] call skd_fnc_on;
     ["p1", { [currentWeapon player] call MDU_fnc_isEwGun }, "==", true, "p1 holds MDU_EW_Gun", 8] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
-["toggle Jam Mode (Fall / Air-Explode) via scroll-wheel action", {
-    ["p1", _p1, "MDU EW | Jam Mode: Fall / Air-Explode"] call skd_fnc_useAction;
-    ["p1", { mdu_jam_effectMode }, "==", "OVERLOAD", "jam mode switched to OVERLOAD", 5] call skd_fnc_expectOn;
-
-    ["p1", _p1, "MDU EW | Jam Mode: Fall / Air-Explode"] call skd_fnc_useAction;
-    ["p1", { mdu_jam_effectMode }, "==", "CRASH", "jam mode switched back to CRASH", 5] call skd_fnc_expectOn;
+["verify EW Gun BOOST factor is 1.5x and optics=0 prevents Contact floating screen", {
+    ["p1", {
+        mdu_jam_gunPowerIdx = 2;
+        private _p = [] call MDU_fnc_getGunPowerProfile;
+        mdu_jam_gunPowerIdx = 1;
+        (_p isEqualTo ["BOOST", 1.5, 1.5, 2]) && {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0}
+    }, "==", true, "EW Gun BOOST is 1.5x drain and optics=0", 5] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
 ["swap MDU EW Gun antenna via scroll-wheel action", {

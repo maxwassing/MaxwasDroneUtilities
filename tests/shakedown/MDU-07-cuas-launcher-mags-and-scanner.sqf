@@ -106,7 +106,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
     ["server", { (count (magazineCargo (_this select 0))) >= 900 }, "==", true, "MDU_Box_EW holds full 900+ base (1700+ with GM/WS) magazines without truncation", 6, [_box]] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
-["verify Scanner Antenna 60s RF Ping runs strictly client-side on p1", {
+["verify Scanner Antenna 60s RF Ping spends battery and shares 3D AR tag within 500m to p2", {
     // 320m north at 20m AGL (locked flyInHeight) -> +3.5 deg elevation (cleanly inside 10-deg horizontal aim cone!)
     private _rf = ["O_UAV_01_F", AGLToASL [2600, 2320, 20], east, false] call (_lib get "spawnAirDrone");
     _rf flyInHeight [20, true];
@@ -115,6 +115,15 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
     }, [[_rf]]] call skd_fnc_cleanup;
 
+    if (isMultiplayer && {(count allPlayers) >= 2}) then {
+        ["p2", AGLToASL [2620, 2000, 0], 0] call skd_fnc_place;
+        ["p2", {
+            player addGoggles "MDU_Goggles_AR";
+            mdu_det_scnPings = createHashMap;
+            true
+        }] call skd_fnc_on;
+    };
+
     ["p1", {
         params ["_tgt"];
         player removeWeapon "MDU_Launcher_CUAS";
@@ -122,7 +131,9 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         player addHandgunItem "MDU_Antenna_Scanner";
         player selectWeapon "MDU_EW_Gun";
         player setDir (player getDir _tgt);
+        mdu_jam_esdCharge = 100;
         mdu_det_lastPing = [];
+        mdu_det_scnPings = createHashMap;
         true
     }, [_rf]] call skd_fnc_on;
 
@@ -136,7 +147,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         {(_wd vectorDotProduct _td) > (cos 8)}
     }, "p1 EW Gun with Scanner Antenna aimed cleanly at RF target", 10, [_rf]] call skd_fnc_waitUntil;
 
-    // Trigger RF Ping now that the pistol barrel is genuinely aimed inside the 10-deg cone (same instant call path as MouseButtonDown!)
+    // Complete Scanner tag on p1 (spends 4% gun battery on STD and broadcasts 500m shared team AR tag!)
     ["p1", {
         params ["_tgt"];
         player setDir (player getDir _tgt);
@@ -147,9 +158,11 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
 
     ["p1", { (count (missionNamespace getVariable ["mdu_det_lastPing", []])) >= 6 }, "==", true, "p1 Scanner RF Ping locked target telemetry", 8] call skd_fnc_expectOn;
     ["p1", { ((missionNamespace getVariable ["mdu_det_lastPing", []]) param [7, 0]) == 60 }, "==", true, "Scanner RF Ping duration matches 60s CBA default", 5] call skd_fnc_expectOn;
+    ["p1", { (missionNamespace getVariable ["mdu_jam_esdCharge", 100]) <= 96.5 }, "==", true, "Scanner tag spent ~4% EW Gun battery on STD", 5] call skd_fnc_expectOn;
 
     if (isMultiplayer && {(count allPlayers) >= 2}) then {
-        ["p2", { (count (missionNamespace getVariable ["mdu_det_lastPing", []])) == 0 }, "==", true, "p2 did NOT receive p1 private client-side RF Ping", 5] call skd_fnc_expectOn;
+        ["p2", { count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap]) >= 1 }, "==", true, "p2 within 500m received shared 3D AR tag from p1", 6] call skd_fnc_expectOn;
+        ["p2", { removeGoggles player; mdu_det_scnPings = createHashMap; true }] call skd_fnc_on;
     };
 }] call skd_fnc_step;
 

@@ -82,11 +82,15 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_jammer_cuasRange", 0]) == 1000} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasMinRange", 0]) == 30} &&
         {!(missionNamespace getVariable ["mdu_jammer_cuasRequireLock", true])} &&
+        {(missionNamespace getVariable ["mdu_jammer_cuasArPreLock", false])} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasShotsPerBattery", 0]) == 5} &&
         {!(missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", true])} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 0]) == 100} &&
+        {(missionNamespace getVariable ["mdu_jammer_defaultEffect", ""]) == "IMPACT"} &&
         {!(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true])} &&
         {(missionNamespace getVariable ["mdu_detector_arRd1Link", false])} &&
+        {(missionNamespace getVariable ["mdu_detector_arShareMode", ""]) == "SIDE"} &&
+        {(missionNamespace getVariable ["mdu_detector_arShareRange", 0]) == 500} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
         {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
@@ -116,7 +120,7 @@ mdu_smoke_started = true;
     private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_CUAS_Seek","MDU_CUAS_Lock","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
         !(isClass (configFile >> "CfgSounds" >> _x))
     }) < 0;
-    private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
+    private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_receiveSharedArTag","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
         !(isClass (configFile >> "CfgRemoteExec" >> "Functions" >> _x))
     }) < 0;
     private _slot1 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot" >> "compatibleItems");
@@ -124,7 +128,9 @@ mdu_smoke_started = true;
     private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
     private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
     private _glassesOk = (isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR")) && {isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR_Blk")};
-    private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponEmpty") && {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0};
+    private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponSpectrumAnalyzerGeneric") &&
+        {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0} &&
+        {(getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "discreteDistance")) isEqualTo []};
     ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 esdClean=%8", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _esdCleanOk]] call _assert;
 
     // -------------------------------------------------------------------------
@@ -133,7 +139,7 @@ mdu_smoke_started = true;
     mdu_jam_gunPowerIdx = 0; private _p0 = [] call MDU_fnc_getGunPowerProfile;
     mdu_jam_gunPowerIdx = 1; private _p1 = [] call MDU_fnc_getGunPowerProfile;
     mdu_jam_gunPowerIdx = 2; private _p2 = [] call MDU_fnc_getGunPowerProfile;
-    private _pwrOk = (_p0 isEqualTo ["ECO", 0.5, 0.5, 0]) && {_p1 isEqualTo ["STD", 1, 1, 1]} && {_p2 isEqualTo ["BOOST", 1.5, 2.25, 2]};
+    private _pwrOk = (_p0 isEqualTo ["ECO", 0.5, 0.5, 0]) && {_p1 isEqualTo ["STD", 1, 1, 1]} && {_p2 isEqualTo ["BOOST", 1.5, 1.5, 2]};
     private _roleOk = (["MDU_Antenna_Scanner"] call MDU_fnc_getAntennaRole == "SCANNER") &&
         {(["MDU_Antenna_Jammer"] call MDU_fnc_getAntennaRole == "EMP_GUN")} &&
         {(["MDU_Antenna_Hijack"] call MDU_fnc_getAntennaRole == "HIJACKER")} &&
@@ -200,22 +206,27 @@ mdu_smoke_started = true;
         {(_dFall getVariable ["FPV_AI_Drones_disabled", false])} &&
         {(_dFall getVariable ["DB_fpv_isDetonating", false])} &&
         {(fuel _dFall == 0)};
-    private _impFpvBoom = (!alive _dImpFpv) && {(_dImpFpv getVariable ["mdu_jammed", false])};
-    private _impUavSafe = (alive _dImpUav) && {(_dImpUav getVariable ["mdu_jammed", false])} && {(fuel _dImpUav == 0)};
-    ["T05_Jam_FALL_And_IMPACT_Mode", _fallOk && _impFpvBoom && _impUavSafe, format ["fall=%1 impFpvBoom=%2 (alt=%3 dmg=%4) impUavSafe=%5 (alt=%6)", _fallOk, _impFpvBoom, round (((getPosATL _dImpFpv) select 2) * 10) / 10, round ((damage _dImpFpv) * 100) / 100, _impUavSafe, round (((getPosATL _dImpUav) select 2) * 10) / 10]] call _assert;
+    private _impFpvBoom = (!alive _dImpFpv) && {(_dImpFpv getVariable ["mdu_jammed", false])} && {(_dImpFpv getVariable ["mdu_impactDetonated", false])};
+    private _impUavSafe = !(_dImpUav getVariable ["mdu_impactDetonated", false]) && {(_dImpUav getVariable ["mdu_jammed", false])} && {(fuel _dImpUav == 0)};
+    ["T05_Jam_FALL_And_IMPACT_Mode", _fallOk && _impFpvBoom && _impUavSafe, format ["fall=%1 impFpvBoom=%2 (alt=%3 dmg=%4 det=%5) impUavSafe=%6 (det=%7)", _fallOk, _impFpvBoom, round (((getPosATL _dImpFpv) select 2) * 10) / 10, round ((damage _dImpFpv) * 100) / 100, _dImpFpv getVariable ["mdu_impactDetonated", false], _impUavSafe, _dImpUav getVariable ["mdu_impactDetonated", false]]] call _assert;
     {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _dFall + [_dFall] + crew _dImpFpv + [_dImpFpv] + crew _dImpUav + [_dImpUav]);
 
     // -------------------------------------------------------------------------
-    // TEST 6: Jamming BOOM (OVERLOAD) Mode
+    // TEST 6: Straight Dumbfire Verification (No Unwanted Pop-Up) + 12GA Slug Penetration
     // -------------------------------------------------------------------------
-    private _dBoom = createVehicle ["O_UAV_01_F", [2400, 2400, 65], [], 0, "FLY"];
-    createVehicleCrew _dBoom;
-    _dBoom setPosATL [2400, 2400, 65];
-    _dBoom engineOn true;
-    [_dBoom, _obs, "EMP_GUN", "OVERLOAD"] call MDU_fnc_jamDroneLocal;
-    sleep 0.35;
-    private _boomOk = (!alive _dBoom) && {(_dBoom getVariable ["mdu_jammed", false])};
-    ["T06_Jam_BOOM_Mode", _boomOk, format ["alive=%1 jammed=%2", alive _dBoom, _dBoom getVariable ["mdu_jammed", false]]] call _assert;
+    private _dumbProj = createVehicle ["MDU_Ammo_CUAS_Micro", [2400, 2400, 40], [], 0, "CAN_COLLIDE"];
+    _dumbProj setPosASL [2400, 2400, 40];
+    _dumbProj setVelocity [0, 72, 0];
+    [_dumbProj, objNull] call MDU_fnc_guideCuasMissile;
+    sleep 0.14;
+    private _dumbVz = if (!isNull _dumbProj) then {(velocity _dumbProj) select 2} else {0};
+    private _dumbStraightOk = (_dumbVz <= 1.5);
+    private _slugOk = (getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_CUAS_Slug" >> "hit") >= 28) &&
+        {(getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_CUAS_Slug" >> "caliber") >= 1.4)} &&
+        {(getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_CUAS_Slug" >> "tracerScale") >= 2.5)} &&
+        {(getNumber (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "tracerScale") >= 2.1)};
+    ["T06_Straight_Dumbfire_And_Slug", _dumbStraightOk && _slugOk, format ["dumbVz=%1 slugOk=%2", round (_dumbVz * 10) / 10, _slugOk]] call _assert;
+    if (!isNull _dumbProj) then {deleteVehicle _dumbProj;};
 
     // -------------------------------------------------------------------------
     // TEST 7: Server-Side Drone Hijack

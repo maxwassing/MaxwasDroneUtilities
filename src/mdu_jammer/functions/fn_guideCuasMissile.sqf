@@ -69,8 +69,9 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
         private _elapsed = _now - _t0;
         private _pPos = getPosASL _proj;
 
-        // 1) Soft-launch upward pop-up arc (0.02s - 0.14s) so low shots clear sandbags/walls safely!
-        if (_elapsed >= 0.02 && {_elapsed < 0.14}) exitWith {
+        // 1) Soft-launch upward pop-up arc (0.02s - 0.14s) ONLY on optically locked/guided shots!
+        //    Dumbfire shots (!_hasLock) fly straight ahead where aimed (with armed nose proximity fuze!).
+        if (_hasLock && {_elapsed >= 0.02} && {_elapsed < 0.14}) exitWith {
             private _popSpd = (vectorMagnitude (velocity _proj)) max 68;
             _proj setVelocity (_popDir vectorMultiply _popSpd);
             _proj setVectorDirAndUp [_popDir, [0, 0, 1]];

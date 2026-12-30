@@ -113,18 +113,13 @@ if (_showBag) then {
         missionNamespace getVariable ["mdu_jammer_highRange", 200]
     ];
     private _labels = ["LOW", "MED", "HIGH"];
-    private _effTag = switch (missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) do {
-        case "OVERLOAD": {"BOOM"};
-        case "IMPACT":   {"IMP"};
-        default          {"FALL"};
-    };
 
     if (mdu_jam_active) then {
-        _jTxtL ctrlSetText format ["JAMMER %1 %2m|%3", _labels select mdu_jam_powerIdx, round (_ranges select mdu_jam_powerIdx), _effTag];
+        _jTxtL ctrlSetText format ["JAMMER %1 %2m", _labels select mdu_jam_powerIdx, round (_ranges select mdu_jam_powerIdx)];
         _jTxtL ctrlSetTextColor [1.0, 0.86, 0.44, 1];
         _jBorder ctrlSetBackgroundColor [0.92, 0.56, 0.14, 0.90];
     } else {
-        _jTxtL ctrlSetText format ["JAMMER OFF (%1|%2)", _labels select mdu_jam_powerIdx, _effTag];
+        _jTxtL ctrlSetText format ["JAMMER OFF (%1)", _labels select mdu_jam_powerIdx];
         _jTxtL ctrlSetTextColor [0.72, 0.62, 0.48, 0.85];
         _jBorder ctrlSetBackgroundColor [0.42, 0.30, 0.14, 0.65];
     };
@@ -224,8 +219,10 @@ if (_showEsdCard) then {
                 private _cName = getText (configOf _cTgt >> "displayName");
                 private _cAlt  = round (((getPosATL _cTgt) select 2) max 0);
                 if (_cLock) then {
+                    private _isPre = missionNamespace getVariable ["mdu_cuas_arPreLocked", false];
+                    private _lkLbl = if (_isPre) then {"PRE-LOCK"} else {"LOCKED"};
                     _eBorder ctrlSetBackgroundColor [0.20, 0.96, 0.44, 0.96];
-                    _eTxtL ctrlSetText (if (_loaded > 0) then {format ["LOCKED [%1] — FIRE! %2", _magTag, _cName]} else {format ["LOCKED (RELOAD!) %1", _cName]});
+                    _eTxtL ctrlSetText (if (_loaded > 0) then {format ["%1 [%2] — FIRE! %3", _lkLbl, _magTag, _cName]} else {format ["%1 (RELOAD!) %2", _lkLbl, _cName]});
                     _eTxtL ctrlSetTextColor [0.32, 1.00, 0.50, 1];
                     _eTxtSub ctrlSetText format ["%1m | ALT %2m | CLU %3 | %4", _cDist, _cAlt, _cluStr, _magDesc];
                     _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
@@ -276,11 +273,6 @@ if (_showEsdCard) then {
         _eFill ctrlSetBackgroundColor _pCol;
         _eFill ctrlCommit 0;
     } else {
-        private _effTagE = switch (missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) do {
-            case "OVERLOAD": {"BOOM"};
-            case "IMPACT":   {"IMP"};
-            default          {"FALL"};
-        };
         private _role = _roleNow;
         ([] call MDU_fnc_getGunPowerProfile) params ["", "_rMult", "", "_gPwrIdx"];
         private _boostMark = if (_gPwrIdx == 2) then {"+"} else {""};
@@ -289,10 +281,10 @@ if (_showEsdCard) then {
         private _scnRng = (round (((missionNamespace getVariable ["mdu_detector_spectrumRange", 1600]) * _rMult) / 5)) * 5;
 
         private _roleMeta = switch (_role) do {
-            case "EMP_GUN":  {[format ["EMP %1%2|%3", _empRng, _boostMark, _effTagE], [1.00, 0.65, 0.22, 1], [0.85, 0.48, 0.14, 0.88]]};
-            case "HIJACKER": {[format ["HIJ %1%2", _hijRng, _boostMark],              [0.36, 0.92, 1.00, 1], [0.16, 0.68, 0.92, 0.90]]};
-            case "SCANNER":  {[format ["SCN %1%2", _scnRng, _boostMark],              [0.44, 0.98, 0.66, 1], [0.18, 0.66, 0.44, 0.88]]};
-            default          {["NO ANT",                                              [0.92, 0.84, 0.42, 1], [0.55, 0.50, 0.22, 0.80]]};
+            case "EMP_GUN":  {[format ["EMP %1%2", _empRng, _boostMark], [1.00, 0.65, 0.22, 1], [0.85, 0.48, 0.14, 0.88]]};
+            case "HIJACKER": {[format ["HIJ %1%2", _hijRng, _boostMark], [0.36, 0.92, 1.00, 1], [0.16, 0.68, 0.92, 0.90]]};
+            case "SCANNER":  {[format ["SCN %1%2", _scnRng, _boostMark], [0.44, 0.98, 0.66, 1], [0.18, 0.66, 0.44, 0.88]]};
+            default          {["NO ANT",                                 [0.92, 0.84, 0.42, 1], [0.55, 0.50, 0.22, 0.80]]};
         };
         _roleMeta params ["_rTag", "_rCol", "_bCol"];
         _eBorder ctrlSetBackgroundColor _bCol;
@@ -322,7 +314,7 @@ if (_showEsdCard) then {
                 private _idle = switch (_role) do {
                     case "EMP_GUN":  {"Aim + LMB"};
                     case "HIJACKER": {"Aim + LMB"};
-                    case "SCANNER":  {"LMB: Ping | Hold: CAM"};
+                    case "SCANNER":  {"Hold LMB (1.5s): Scan"};
                     default          {"Scroll: Antenna"};
                 };
                 _eTxtL ctrlSetText format ["GUN %1 | %2", _rTag, _idle];
@@ -342,7 +334,7 @@ if (_showEsdCard) then {
                     _eTxtSub ctrlSetText format ["PING %1s: [%2] %3 | %4m A:%5m %6", _rem, _pAlly, _pName, _pDist, _pAlt, _pCard];
                     _eTxtSub ctrlSetTextColor _pCol;
                 } else {
-                    _eTxtSub ctrlSetText "Aim at RF peak -> LMB: Ping IFF | Hold: CAM | PgUp/Dn: Range";
+                    _eTxtSub ctrlSetText "Aim at RF peak -> Hold LMB 1.5s: Scan & Share AR Tag";
                     _eTxtSub ctrlSetTextColor [0.58, 0.84, 0.72, 0.85];
                 };
             };

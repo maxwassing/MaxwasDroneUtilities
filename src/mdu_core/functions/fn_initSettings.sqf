@@ -240,6 +240,24 @@ MDU_fnc_parseClassList = {
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_detector_arShareMode",
+    "LIST",
+    ["MDU AR Visor: Share Scanner Tags With", "Controls who receives your Scanner Antenna 3D AR tags when wearing an MDU C-UAS AR Visor (default: Friendly Team / Side within datalink range)."],
+    _catAud,
+    [["SIDE", "GROUP", "SELF"], ["Friendly Team / Side (Default)", "Squad / Group Only", "Self Only"], 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_arShareRange",
+    "SLIDER",
+    ["MDU AR Visor: Tag Datalink Range (m)", "Maximum distance in meters from the Spotter at which teammates wearing MDU AR Visors receive shared Scanner tags (default 500m)."],
+    _catAud,
+    [100, 1500, 500, 0],
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 4. JAMMER BACKPACK & DIRECTIONAL ANTI-DRONE GUN SETTINGS
 // ============================================================================
@@ -338,18 +356,9 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 [
     "mdu_jammer_defaultEffect",
     "LIST",
-    ["Default Jammed Drone Effect", "Default behavior when a flying drone is jammed: Fall Only (safe disarm), Fall & Boom on Ground Impact (armed FPVs explode on impact; normal UAVs crash dead), or Detonate Mid-Air (Overload)."],
+    ["Jammed Drone Crash Behavior (Admin Choice)", "Controls what happens when a jammed drone hits the ground: Natural Impact (armed FPVs detonate on crash; normal recon UAVs land dead) or Safe Disarm (all jammed drones fall without exploding)."],
     _catJam,
-    [["CRASH", "IMPACT", "OVERLOAD"], ["Fall Only (Safe Disarm)", "Fall & Boom on Ground Impact (FPVs Only)", "Detonate Mid-Air (Overload)"], 0],
-    1
-] call CBA_fnc_addSetting;
-
-[
-    "mdu_jammer_allowOverloadToggle",
-    "CHECKBOX",
-    ["Allow Players to Cycle Jam Effect Mode", "Shows a scroll-wheel & ACE action letting players cycle Jammer / EMP Gun mode between Fall, Fall+Impact Boom (FPVs), and Air-Explode. Disable to lock server-wide to the admin default above."],
-    _catJam,
-    true,
+    [["IMPACT", "CRASH"], ["Natural Impact (FPVs Explode on Crash, UAVs Safe)", "Safe Disarm (All Jammed Drones Fall Safely)"], 0],
     1
 ] call CBA_fnc_addSetting;
 
@@ -410,9 +419,18 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 [
     "mdu_jammer_cuasRequireLock",
     "CHECKBOX",
-    ["C-UAS Launcher: Require Optical Lock to Fire", "When enabled, prevents dumbfire without an optical drone lock (like a real Stinger). Disabled by default so dumbfire is allowed."],
+    ["C-UAS Launcher: Require Optical Lock to Fire", "When enabled, prevents dumbfire without an optical drone lock (like a real Stinger). Disabled by default so straight dumbfire is allowed."],
     _catJam,
     false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasArPreLock",
+    "CHECKBOX",
+    ["C-UAS Launcher: AR Visor Hip-Fire Pre-Lock", "When wearing MDU AR Visor with CLU battery loaded, Scanner-tagged drones (yours or shared by teammates) acquire rapid datalink hip-fire lock without entering CLU optics."],
+    _catJam,
+    true,
     1
 ] call CBA_fnc_addSetting;
 

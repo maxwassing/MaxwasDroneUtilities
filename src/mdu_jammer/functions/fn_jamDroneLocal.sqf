@@ -8,7 +8,7 @@
  * 0: Drone / UGV <OBJECT>
  * 1: Jammer Source <OBJECT>
  * 2: Reason ("BUBBLE" / "EMP_GUN") <STRING>
- * 3: Effect Mode ("CRASH" / "OVERLOAD") <STRING>
+ * 3: Effect Mode ("IMPACT" / "CRASH") <STRING>
  */
 
 params [
@@ -19,7 +19,7 @@ params [
 ];
 
 if (_effect == "") then {
-    _effect = missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"];
+    _effect = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
 };
 
 if (isNull _drone || {!alive _drone}) exitWith {};
@@ -68,25 +68,11 @@ if (_drone isKindOf "LandVehicle" || {_drone isKindOf "Ship"} || {_drone isKindO
     };
 };
 
-// Flying UAV / FPV / Dropper:
-// Mode "OVERLOAD" (BOOM) -> real immediate mid-air explosion!
-if (_effect == "OVERLOAD") exitWith {
-    private _pos = getPosASL _drone;
-    private _cat = [_drone] call MDU_fnc_getDroneCategory;
-    // DemoCharge_Remote_Ammo detonates immediately on setDamage 1; HelicopterExploSmall detonates on spawn
-    if (_cat in ["FPV", "DROPPER"]) then {
-        private _boom = createVehicle ["DemoCharge_Remote_Ammo", ASLToAGL _pos, [], 0, "CAN_COLLIDE"];
-        _boom setPosASL _pos;
-        _boom setDamage 1;
-    } else {
-        private _boom = createVehicle ["HelicopterExploSmall", ASLToAGL _pos, [], 0, "CAN_COLLIDE"];
-        _boom setPosASL _pos;
-    };
-    _drone setHitPointDamage ["HitEngine", 1];
-    _drone setDamage 1;
+// Flying UAV / FPV / Dropper: realistic powerless fall!
+// - "IMPACT" (Natural Impact): armed FPVs retain authentic impact detonation (normal UAVs land dead without exploding).
+// - "CRASH"  (Safe Disarm): disarms Crocus/FPV warheads so all jammed drones drop cleanly without exploding.
+private _detonateOnImpact = (_effect == "IMPACT");
+if (!_detonateOnImpact) then {
+    _drone setVariable ["DB_fpv_isDetonating", true, true];
 };
-
-// Mode "CRASH" (FALL - safe disarm) or "IMPACT" (FALL+BOOM - armed FPV warheads detonate on ground impact; normal UAVs stay dead!)
-// Delegated to MDU_fnc_jamDroneTumble so mid-fall MP ownership bounces hand off cleanly!
-_drone setVariable ["DB_fpv_isDetonating", true, true];
-[_drone, 7.5, 0, 0, 0, (_effect == "IMPACT")] call MDU_fnc_jamDroneTumble;
+[_drone, 7.5, 0, 0, 0, _detonateOnImpact] call MDU_fnc_jamDroneTumble;

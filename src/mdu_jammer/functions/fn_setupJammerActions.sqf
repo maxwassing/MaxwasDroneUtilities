@@ -12,8 +12,6 @@ MDU_fnc_addScrollJamEffectAction = {
     if (_unit getVariable ["mdu_scrollJamEffectAdded", false]) exitWith {};
     _unit setVariable ["mdu_scrollJamEffectAdded", true];
 
-    _unit setVariable ["mdu_jammerEffect", missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"], true];
-
     // 1) Quick scroll-wheel antenna swap (visible ONLY when holding MDU EW Gun + carrying another antenna)
     _unit addAction [
         "<t color='#55DDFF'>MDU Gun | Swap Antenna</t>",
@@ -26,19 +24,7 @@ MDU_fnc_addScrollJamEffectAction = {
         "!(missionNamespace getVariable ['mdu_jam_swappingAntenna', false]) && {[currentWeapon player] call MDU_fnc_isEwGun} && {(items player) findIf {(toLower _x) in ['mdu_antenna_scanner','mdu_antenna_jammer','mdu_antenna_hijack','muzzle_antenna_01_f','muzzle_antenna_02_f','muzzle_antenna_03_f'] && {(toLower _x) != (toLower ((handgunItems player) param [0, '']))}} >= 0}"
     ];
 
-    // 2) Quick scroll-wheel Jam Effect cycle (FALL / IMPACT-BOOM / AIR-EXPLODE)
-    _unit addAction [
-        "<t color='#FF8844'>MDU EW | Jam Mode: Fall / Impact / Air-Boom</t>",
-        {[] call MDU_fnc_toggleJamEffect;},
-        nil,
-        0.48,
-        false,
-        true,
-        "",
-        "missionNamespace getVariable ['mdu_jammer_allowOverloadToggle', true] && {([player] call MDU_fnc_hasJammerBag) || {[currentWeapon player] call MDU_fnc_isEwGun}}"
-    ];
-
-    // 3) Quick scroll-wheel C-UAS Launcher CLU Battery load (visible when holding launcher below reload threshold!)
+    // 2) Quick scroll-wheel C-UAS Launcher CLU Battery load (visible when holding launcher below reload threshold!)
     _unit addAction [
         "<t color='#55EE99'>MDU Launcher | Load CLU Battery (RCtrl+T)</t>",
         {["CLU"] call MDU_fnc_reloadJammer;},
@@ -108,7 +94,6 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
         ["MDU_Jam_Low",       "Power: LOW (50m - Eco)",         {[0] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],
         ["MDU_Jam_Med",       "Power: MED (100m - Std)",        {[1] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],
         ["MDU_Jam_High",      "Power: HIGH (200m - Overdrive)", {[2] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],
-        ["MDU_Jam_Effect",    "Cycle Fall / Impact / Air-Boom", {[] call MDU_fnc_toggleJamEffect;},        {missionNamespace getVariable ["mdu_jammer_allowOverloadToggle", true] && {([player] call MDU_fnc_hasJammerBag) || {[player] call MDU_fnc_hasEwGun}}}],
         ["MDU_Jam_SwapAnt",   "MDU Gun: Swap Antenna",          {[] call MDU_fnc_swapAntenna;},            {[currentWeapon player] call MDU_fnc_isEwGun}],
         ["MDU_Jam_GunPwr",    "MDU Gun: Range / Power (PgUp/Dn)", {[0] call MDU_fnc_cycleGunPower;},       {[currentWeapon player] call MDU_fnc_isEwGun}],
         ["MDU_Jam_ReloadBag", "Swap Battery: Jammer Backpack",  {["BAG"] call MDU_fnc_reloadJammer;},      {[player] call MDU_fnc_hasJammerBag}],

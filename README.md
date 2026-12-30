@@ -12,7 +12,7 @@
 
 *Lightweight, asset-free Counter-UAS tools built for Dedicated Servers, Headless Clients, and large-scale clan operations.*
 
-**[Full Reference Manual (MANUAL.md)](MANUAL.md)** · **[Features](#-key-capabilities)** · **[Modules & fenAIS](#-eden-3den-zeus--fenais-modules)** · **[MP / HC Locality](#-multiplayer-locality--transparency)** · **[Installation](#-installation)**
+**[Full Reference Manual (MANUAL.md)](MANUAL.md)** · **[Changelog (CHANGELOG.md)](CHANGELOG.md)** · **[Features](#-key-capabilities)** · **[Modules & fenAIS](#-eden-3den-zeus--fenais-modules)** · **[MP / HC Locality](#-multiplayer-locality--transparency)** · **[Installation](#-installation)**
 
 </div>
 
@@ -46,18 +46,19 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 * **RD-1 Drone Detector (`MDU_DroneDetector`):** Rotating MW2-style semicircle radar (plus `360°` & `N-UP` modes), 3 range rings, **Full / Half / Off** heavy industrial 3D proximity beeps heard by nearby teammates even with HUD closed, and on-demand live PiP camera feed (`CAM`).
 * **Static FOB Drone Alarm / Siren (`MDU_Module_DroneAlarm`):** Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, or vehicle. Sounds a 3D FOB/C-RAM klaxon (realistic **850 m** audible carry with natural rolloff) with a JIP-safe flashing red warning strobe, and shuts down permanently if destroyed.
 
-### 2. Electronic Warfare (`MDU EW Spectrum Gun`, MDU AR Visor & Jammer Backpacks)
-* **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched, strips Contact's floating scrollable RF UI (`RscWeaponEmpty`) and tilted ADS screen (`optics = 0`) for crisp straight-forward pistol aiming. Swap carried antennas via scroll wheel with Arma's native hand animation (`GestureChangeAntenna`), scale range & power live via `Page Up` / `Page Down` (`ECO` / `STD` / `BOOST`), and reload with `R` (`< 50%` charge) using `MDU_Battery` or `ACE_UAVBattery`.
-  * **Scanner Antenna (`800 / 1600 / 2400 m`) + `MDU C-UAS AR Visor` (`MDU_Goggles_AR` / `MDU_Goggles_AR_Blk`):** Passively sweeps RF frequencies & bearings (`RF 442 MHz | NW ~280m`). **Click `LMB`** to actively interrogate & tag the drone for **`60 s`** (CBA adjustable) — decoding color-coded **Alliance + Exact Drone Model, Distance, Altitude & Speed**, upgrading your **RD-1 Radar** with zero-jitter IFF, and (when wearing the optional **MDU C-UAS AR Visor**) projecting a **3D AR target diamond** onto the drone that stays visible even after switching back to your shotgun or rifle! *(Zero map markers by default for pure milsim; hold `LMB >= 0.85 s` for live PiP `CAM`.)*
-  * **EMP Jammer Antenna (`200 / 400 / 600 m`):** 10° half-angle directional EMP cone (CBA adjustable) with 3 admin/player modes: **`FALL`** (disarmed dead drop), **`IMPACT`** (falls & detonates on ground impact for armed FPVs only; normal UAVs crash safely), or **`BOOM`** (mid-air overload).
-  * **Hijack Antenna (`200 / 400 / 600 m`):** Captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
+### 2. Electronic Warfare (`MDU EW Spectrum Gun`, Shared MDU AR Visor & Jammer Backpacks)
+* **Dedicated `MDU_EW_Gun`:** Leaves vanilla Contact DLC `hgun_esd_01_F` untouched. Keeps the pistol's built-in 3D LCD alive (`#EM_Values`) while disabling Contact's tilted floating overlay (`optics = 0`, empty `discreteDistance[]`) for crisp straight-forward pistol aiming. Swap carried antennas via scroll wheel (`GestureChangeAntenna`), scale range & power via `Page Up` / `Page Down` (`ECO 0.5×` / `STD 1.0×` / `BOOST 1.5×`), and reload with `R` (`< 50%` charge) using `MDU_Battery` or `ACE_UAVBattery`.
+  * **Scanner Antenna (`800 / 1600 / 2400 m`) + Shared `MDU C-UAS AR Visor` (`MDU_Goggles_AR` / `_Blk`):** Passively sweeps raw RF frequencies & bearings (`RF 442 MHz | NW ~280m`, `0%` battery). **Hold `LMB` (`1.5 s`)** to decode & tag the drone (`~4%` battery = ~25 tags on `STD`, `60 s` duration) — revealing color-coded **Alliance + Exact Drone Model, Distance, Altitude & Speed**, upgrading your **RD-1 Radar** with zero-jitter IFF, and **sharing the 3D AR target diamond with friendly teammates wearing MDU AR Visors within `500 m`** (CBA configurable: `Friendly Team / Side`, `Squad Only`, or `Self Only`; zero map markers by default). Continue holding `LMB` for live PiP `CAM`.
+  * **EMP Jammer Antenna (`200 / 400 / 600 m`):** 10° half-angle directional EMP cone (`~20%` battery per jammed drone on `STD` ≈ ~5 jams, ~3–4 on `BOOST 1.5×`). Jammed drones lose power and fall naturally (admins choose in CBA between **Natural Impact** — armed FPVs detonate on crash while normal UAVs land dead — or **Safe Disarm**).
+  * **Hijack Antenna (`200 / 400 / 600 m`):** High-power command-link takeover (`~33%` battery per hijacked drone on `STD` ≈ ~3 hijacks, ~2 on `BOOST 1.5×`) that captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`):** Unified EW battery & status strips dock cleanly beneath the radar in one screen corner.
 
 ### 3. Hard-Kill Counter-UAS Infantry Weapons (`mdu_jammer.pbo`)
-* **MDU C-UAS Interceptor Launcher (`MDU_Launcher_CUAS` + 3 Specialized Optical Canisters):** Reuses Arma's compact Titan Compact 3D model (0 custom `.p3d` assets). Realistic **optics-only CLU** (`cameraView == "GUNNER"`) powered by an **`MDU_Battery` / `ACE_UAVBattery`** (load via `Right Ctrl + T` or Scroll/ACE; default **5 guided shots per battery**, dumbfire costs `0%`): draws the **3D optical tracking/lock box** (`TRK %` → emerald `LOCK`) strictly inside the launcher sight — never in bare-eye hipfire! Features Stinger tones, optional **`Require Optical Lock to Fire`** CBA setting (`false` by default), **soft-launch pop-up (`+8.5°`)**, physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker gimbal cone**, and **`0.65 s` in-flight optical LOS loss**. Tracks **any airborne drone** — including cold `irTarget=0` **Crocus FPVs**, **Tura**, **AP-5**, **Darter**, **Falcon**, and **Fiber-Optic drones**:
-  * **`MDU_Mag_CUAS_Micro` (`mass = 28`):** Agile **5.5 m proximity airburst flak** interceptor for single drones/UAVs (including Fiber-Optic), with low ground splash for clan balance.
-  * **`MDU_Mag_CUAS_EMP` (`mass = 50`):** Heavy non-lethal **100 m Wide-Area Anti-Swarm RF EMP-Pulse Canister** *(CBA adjustable `30–250 m`)* — emits a massive 3D EMP shockwave + blue electrical burst, dropping entire spread-out RF drone swarms cleanly in safe `FALL` mode (respects Fiber-Optic RF-immunity except `< 2.5 m` direct kinetic hit, and respects `mdu_jammer_affectFriendly`).
-  * **`MDU_Mag_CUAS_Swarm` (`mass = 45`):** Heavy **18 m Triple-Burst Swarm-Flak Canister** — clears tight clustered FPV/UAV swarms (RF & Fiber-Optic) with a kinetic triple-burst proximity flak cloud.
+* **MDU C-UAS Interceptor Launcher (`MDU_Launcher_CUAS` + 3 Specialized Optical Canisters):** Reuses Arma's compact Titan Compact 3D model (0 custom `.p3d` assets). Powered by an **`MDU_Battery` / `ACE_UAVBattery`** (load via **`Right Ctrl + T`** or Scroll/ACE; default **5 guided shots per battery**, dumbfire costs `0%` and flies **100% straight ahead**!).
+  * **Standard Optical CLU (`GUNNER`):** Draws the 3D tracking/lock box strictly inside the optical sight (`1.35 s` lock) against **any airborne drone** — including cold `irTarget=0` Crocus FPVs, Tura, AP-5, Darter, Falcon, and **Fiber-Optic drones**.
+  * **AR Visor Hip-Fire Pre-Lock (`mdu_jammer_cuasArPreLock = true`):** Wearing an **MDU AR Visor** with loaded CLU battery lets you rapidly pre-lock (`0.25 s`, `12°` cone) and **hip-fire** onto any Scanner-tagged drone (yours or shared by a teammate!).
+  * **Realistic Kinematics:** Guided launches perform a `+8.5°` soft-launch pop-up, physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker cone**, and **`0.65 s` optical LOS loss**.
+  * **3 Canisters:** `MDU_Mag_CUAS_Micro` (`5.5 m` flak, `mass 28`), `MDU_Mag_CUAS_EMP` (**`100 m`** wide-area anti-swarm non-lethal RF EMP, `mass 50`, CBA `30–250 m`), and `MDU_Mag_CUAS_Swarm` (**`18 m`** triple-burst flak cloud incl. Fiber-Optic, `mass 45`).
 * **Pure-Config Anti-Drone Full Red-Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):** Works automatically on Vanilla, GM, WS, CUP, NiArms, JCA, and NAF rifles & shotguns (C7/C8/HK416/AKM/AK-74/MX/MZF512/AA-40/Kozlice) via native `CfgMagazineWells` & C++ `submunitionAmmo`:
   * **Rifle Full Red-Tracer Buckshot & 50/50 Hybrid Mix (all 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** `tracersEvery = 1` with 6 bright red-tracer tungsten micro-pellets per shot (clearly visible against daylight sky; lethal vs FPVs to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
   * **12-Gauge MZF512 & AA-40 Anti-Drone Suite (4 specialized red-tracer variants!):** Tight `1.15°` full-choke 12-pellet **Tungsten Buckshot** (`0–85 m`), **Airburst Flak 55 m** (14 flak pellets, `50–110 m`), **Long-Range Airburst Flak 100 m** (16 flak pellets, `95–165 m`), and **Heavy Anti-Drone Tracer Slug** (`0–250 m`).
@@ -90,7 +91,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 | `LMB` *(holding EW Gun)* | Scanner: Lock PiP `CAM` · EMP: Jam Drone · Hijack: Capture Drone |
 | `Page Up` / `Page Down` *(EW Gun)* | Scale EW Gun Range & Drain (`ECO` / `STD` / `BOOST`) |
 | `R` *(holding EW Gun)* | Reload EW Gun Battery (`< 50%`) |
-| Scroll Wheel *(holding EW Gun)* | Swap MDU Antenna · Cycle `FALL / IMPACT / BOOM` Jam Effect |
+| Scroll Wheel *(holding EW Gun)* | Swap MDU Antenna |
 
 > See **[MANUAL.md](MANUAL.md)** for the full CBA Addon Options reference, exact battery drain table, crate classnames, and mission-making guide.
 
@@ -156,5 +157,5 @@ shakedown run --setup dedicated-ws
 
 ## Roadmap
 
-* **Team / Squad Scanner Datalink (Optional):** Share active Scanner Antenna RF Pings with friendly teammates' RD-1 Radars & minimaps (configurable via CBA) for coordinated spotter-to-shotgunner drone defense.
+* **Modular Detector / Signal-Amplifier Backpacks & RD-1 Balance:** Exploring dedicated Detector / Datalink Relay Backpacks that boost shared AR range & squad RF awareness when combined with handheld tools, while keeping standalone RD-1 / Jammer / AR Visor roles balanced and modular.
 * **Mobile Counter-UAS Radar / EMP Vehicle:** Dedicated vehicle/radar system capable of passive wide-area drone tracking and firing a directional or 360° **EMP shockwave blast** (with cooldown and 3D audio) against incoming swarms.

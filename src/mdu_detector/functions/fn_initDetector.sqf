@@ -203,7 +203,12 @@ addMissionEventHandler ["Draw3D", {
     private _now = diag_tickTime;
     private _drawn = [];
 
-    // (A) Actively Scanner-tagged drones (full color-coded IFF + Type + Distance — persists while holding shotgun/rifle!)
+    // (A) Actively Scanner-tagged drones (yours OR shared by friendly spotters within 500m — persists while holding shotgun/launcher!)
+    private _cuasPreTgt = if ((currentWeapon player) == "MDU_Launcher_CUAS") then {missionNamespace getVariable ["mdu_cuas_target", objNull]} else {objNull};
+    private _cuasLocked = missionNamespace getVariable ["mdu_cuas_locked", false];
+    private _cuasProg   = round ((missionNamespace getVariable ["mdu_cuas_lockProg", 0]) * 100);
+    private _cuasLoaded = if (!isNull _cuasPreTgt) then {player ammo "MDU_Launcher_CUAS"} else {1};
+
     private _pings = missionNamespace getVariable ["mdu_det_scnPings", nil];
     if (!isNil "_pings" && {count _pings > 0}) then {
         {
@@ -211,21 +216,44 @@ addMissionEventHandler ["Draw3D", {
             if (!isNull _d && {alive _d} && {_now < _exp}) then {
                 private _rem = _exp - _now;
                 private _alpha = if (_rem < 5) then {(_rem / 5) max 0.25} else {0.92};
-                private _c = [_col select 0, _col select 1, _col select 2, _alpha];
                 private _dist = round (player distance _d);
                 private _pos = _d modelToWorldVisual [0, 0, 0.18];
-                drawIcon3D [mdu_det_arIconDiamond, _c, _pos, 0.92, 0.92, 0, format ["[%1] %2 | %3m", _ally, _name, _dist], 2, 0.029, "PuristaBold", "center", false];
+
+                if (_d isEqualTo _cuasPreTgt) then {
+                    // C-UAS Launcher AR Datalink Hip-Fire Pre-Lock overlay!
+                    private _pCol = if (_cuasLocked) then {
+                        if (_cuasLoaded > 0) then {[0.24, 1.00, 0.46, 0.98]} else {[1.00, 0.30, 0.24, 0.96]}
+                    } else {
+                        [1.00, 0.78, 0.20, 0.95]
+                    };
+                    private _pTxt = if (_cuasLocked) then {
+                        if (_cuasLoaded > 0) then {format ["PRE-LOCK %1m [FIRE]", _dist]} else {format ["RELOAD (%1m)", _dist]}
+                    } else {
+                        format ["LINK %1%% | %2m", _cuasProg, _dist]
+                    };
+                    drawIcon3D [mdu_det_arIconDiamond, _pCol, _pos, 1.12, 1.12, 0, _pTxt, 2, 0.032, "PuristaBold", "center", false];
+                } else {
+                    private _c = [_col select 0, _col select 1, _col select 2, _alpha];
+                    drawIcon3D [mdu_det_arIconDiamond, _c, _pos, 0.92, 0.92, 0, format ["[%1] %2 | %3m", _ally, _name, _dist], 2, 0.029, "PuristaBold", "center", false];
+                };
                 _drawn pushBack _d;
             };
         } forEach _pings;
     };
 
-    // (B) Untapped RF signature currently under Scanner Antenna aim -> amber preview bracket ("LMB: TAG")
+    // (B) Untagged RF signature currently under Scanner Antenna aim -> amber preview / live 1.5s scan progress!
     private _aimObj = missionNamespace getVariable ["mdu_esd_scnAimObj", objNull];
     if (!isNull _aimObj && {alive _aimObj} && {!(_aimObj in _drawn)}) then {
         private _dist = round (player distance _aimObj);
         private _pos = _aimObj modelToWorldVisual [0, 0, 0.18];
-        drawIcon3D [mdu_det_arIconBox, [1.00, 0.78, 0.22, 0.88], _pos, 1.00, 1.00, 0, format ["RF? %1m [LMB]", _dist], 2, 0.028, "PuristaMedium", "center", false];
+        private _holdProg = round ((missionNamespace getVariable ["mdu_det_scnHoldProg", 0]) * 100);
+        private _aTxt = if (_holdProg > 5) then {
+            format ["SCAN %1%% | %2m", _holdProg, _dist]
+        } else {
+            format ["RF? %1m [HOLD LMB]", _dist]
+        };
+        private _aCol = if (_holdProg > 5) then {[0.42, 0.96, 1.00, 0.94]} else {[1.00, 0.78, 0.22, 0.88]};
+        drawIcon3D [mdu_det_arIconBox, _aCol, _pos, 1.00, 1.00, 0, _aTxt, 2, 0.028, "PuristaMedium", "center", false];
         _drawn pushBack _aimObj;
     };
 

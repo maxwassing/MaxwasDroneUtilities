@@ -105,8 +105,7 @@ if (isNil "mdu_jammer_staticSources") then {
                     _meter = _meter + (_maxStrength * 0.40);
                     _drone setVariable ["mdu_jamMeter", _meter];
                     if (_meter >= 1.0) then {
-                        private _defEff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "CRASH"];
-                        private _eff = if (!isNull _bestSrc) then {_bestSrc getVariable ["mdu_jammerEffect", _defEff]} else {_defEff};
+                        private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
                         [_drone, _bestSrc, "BUBBLE", _eff] remoteExecCall ["MDU_fnc_jamDroneLocal", _drone];
                     };
                 } else {

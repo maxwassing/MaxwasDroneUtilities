@@ -35,18 +35,27 @@ private _gapPx = 4;
 private _marginPx = 18;
 
 private _corner = missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"];
+private _useLayout = (_corner == "LAYOUT_EDITOR");
 private _isRight = (_corner in ["BOTTOM_RIGHT", "TOP_RIGHT"]);
 private _isBottom = (_corner in ["BOTTOM_RIGHT", "BOTTOM_LEFT"]);
 
-private _x0 = if (_isRight) then {
-    safeZoneX + safeZoneW - ((_wPx + _marginPx) * _pxW)
+private _x0 = if (_useLayout) then {
+    profileNamespace getVariable ["igui_grid_mdu_hud_x", safeZoneX + safeZoneW - ((_wPx + _marginPx) * _pxW)]
 } else {
-    safeZoneX + (_marginPx * _pxW)
+    if (_isRight) then {
+        safeZoneX + safeZoneW - ((_wPx + _marginPx) * _pxW)
+    } else {
+        safeZoneX + (_marginPx * _pxW)
+    }
 };
-private _yEdge = if (_isBottom) then {
-    safeZoneY + safeZoneH - (_marginPx * _pxH)
+private _yEdge = if (_useLayout) then {
+    profileNamespace getVariable ["igui_grid_mdu_hud_y", safeZoneY + safeZoneH - (_marginPx * _pxH)]
 } else {
-    safeZoneY + (_marginPx * _pxH)
+    if (_isBottom) then {
+        safeZoneY + safeZoneH - (_marginPx * _pxH)
+    } else {
+        safeZoneY + (_marginPx * _pxH)
+    }
 };
 
 // --- Strip 1: Jammer Backpack (Amber/Orange tactical accent) ---

@@ -9,7 +9,13 @@ if (missionNamespace getVariable ["mdu_jammer_clientInitDone", false]) exitWith 
 mdu_jammer_clientInitDone = true;
 
 mdu_jam_active          = false;
+mdu_jam_smartMode       = false;    // SMART / Auto-Reactive mode (pairs with RD-1: 0.10x standby drain, auto-TX on threat!)
+mdu_jam_smartTxUntil    = 0;        // diag_tickTime until current reactive jam burst ends
 mdu_jam_powerIdx        = 1;        // 0 = LOW (50m), 1 = MED (100m), 2 = HIGH / OVERDRIVE (200m)
+mdu_tre_bagJamId        = "";       // Optional @LT_TRE active jammer ID for backpack
+mdu_tre_bagWatts        = 0;
+mdu_tre_gunJamId        = "";       // Optional @LT_TRE active jammer ID for EW gun EMP
+mdu_tre_gunWatts        = 0;
 mdu_jam_lastHumTime     = 0;
 mdu_jam_esdFireDown     = false;
 mdu_jam_esdFireStart    = 0;
@@ -100,6 +106,8 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
 // Respawn-safe FiredMan hook for MDU C-UAS Optical Micro-Interceptor Launcher (guides locked shots + soft-launch on all shots!)
 ["unit", {
     params ["_newUnit", "_oldUnit"];
+    ["BAG", false] call MDU_fnc_syncTreJammer;
+    ["GUN", false] call MDU_fnc_syncTreJammer;
     if (!isNull _oldUnit && {!alive _oldUnit}) then {
         mdu_cuas_cluCharge = 0;
     };

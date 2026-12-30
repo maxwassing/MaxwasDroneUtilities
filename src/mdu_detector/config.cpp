@@ -3,7 +3,11 @@ class CfgPatches {
         name = "Maxwa's Drone Utilities - Detector";
         author = "Maxwa";
         units[] = {
-            "MDU_Box_Detector"
+            "MDU_Box_Detector",
+            "MDU_Sensor_Bag_Black",
+            "MDU_Sensor_Bag_WDL",
+            "MDU_Sensor_Bag_MTP",
+            "MDU_Sensor_Bag_EAF"
         };
         weapons[] = {
             "MDU_DroneDetector"
@@ -13,6 +17,7 @@ class CfgPatches {
             "A3_Characters_F",
             "A3_Characters_F_Beta",
             "A3_Data_F",
+            "A3_Supplies_F_Enoch",
             "A3_UI_F",
             "A3_Weapons_F",
             "A3_Weapons_F_Items",
@@ -26,6 +31,37 @@ class CfgPatches {
 };
 
 #include "ui\detectorUI.hpp"
+
+// Register draggable HUD box inside Arma 3's native Layout Editor (Esc -> Options -> Layout)
+class CfgUIGrids {
+    class IGUI {
+        class Presets {
+            class Arma3 {
+                class Variables {
+                    grid_MDU_HUD[] = {
+                        {
+                            "safeZoneX + safeZoneW - (330 * pixelW)",
+                            "safeZoneY + safeZoneH - (260 * pixelH)",
+                            "312 * pixelW",
+                            "242 * pixelH"
+                        },
+                        "pixelW",
+                        "pixelH"
+                    };
+                };
+            };
+        };
+        class Variables {
+            class grid_MDU_HUD {
+                displayName = "MDU Drone Detector & EW HUD";
+                description = "Position of the MDU RD-1 Drone Detector radar and docked EW status strips (enable 'Arma Layout Editor' in MDU CBA HUD Position).";
+                preview = "#(argb,8,8,3)color(0.08,0.45,0.24,0.65)";
+                saveToProfile[] = {0, 1};
+                canResize = 0;
+            };
+        };
+    };
+};
 
 class CfgGlasses {
     class G_Tactical_Clear;
@@ -67,6 +103,44 @@ class CfgWeapons {
 };
 
 class CfgVehicles {
+    class B_RadioBag_01_black_F;
+    class B_RadioBag_01_wdl_F;
+    class B_RadioBag_01_mtp_F;
+    class B_RadioBag_01_eaf_F;
+
+    class MDU_Sensor_Bag_Black: B_RadioBag_01_black_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Sensor / Data-Relay Backpack (Black)";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        mass = 55;
+        maximumLoad = 160;
+    };
+    class MDU_Sensor_Bag_WDL: B_RadioBag_01_wdl_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Sensor / Data-Relay Backpack (Woodland)";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        mass = 55;
+        maximumLoad = 160;
+    };
+    class MDU_Sensor_Bag_MTP: B_RadioBag_01_mtp_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Sensor / Data-Relay Backpack (MTP)";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        mass = 55;
+        maximumLoad = 160;
+    };
+    class MDU_Sensor_Bag_EAF: B_RadioBag_01_eaf_F {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Sensor / Data-Relay Backpack (Geometric)";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        mass = 55;
+        maximumLoad = 160;
+    };
+
     class Box_NATO_Support_F;
     class MDU_Box_Detector: Box_NATO_Support_F {
         scope = 1; // Replaced in Eden by the All-in-One MDU_Box_EW crate (kept at scope 1 for backwards save compatibility)
@@ -140,6 +214,7 @@ class CfgFunctions {
             class initDetector {};
             class hasDetector {};
             class hasArGoggles {};
+            class hasSensorBag {};
             class keyGuard {};
             class setupACEActions {};
             class toggleHUD {};

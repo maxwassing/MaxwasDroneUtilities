@@ -14,7 +14,8 @@ params [
     ["_dispName", "Drone", [""]],
     ["_roleTag", "UAV", [""]],
     ["_cat", "AIR_UAV", [""]],
-    ["_pingDur", 60, [0]]
+    ["_pingDur", 60, [0]],
+    ["_shareRangeOverride", -1, [0]]
 ];
 
 if (!hasInterface || {isNull player} || {!alive player}) exitWith {};
@@ -25,7 +26,11 @@ if (_shareMode == "SELF") exitWith {};
 if (_shareMode == "GROUP" && {group player != group _sender}) exitWith {};
 if (_shareMode == "SIDE" && {side group player != side group _sender}) exitWith {};
 
-private _maxRange = (missionNamespace getVariable ["mdu_detector_arShareRange", 500]) max 50;
+private _maxRange = if (_shareRangeOverride > 0) then {
+    _shareRangeOverride max 50
+} else {
+    (missionNamespace getVariable ["mdu_detector_arShareRange", 500]) max 50
+};
 if ((player distance _sender) > _maxRange) exitWith {};
 
 if (isNil "mdu_det_scnPings") then {

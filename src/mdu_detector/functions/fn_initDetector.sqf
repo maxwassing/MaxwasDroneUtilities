@@ -17,8 +17,8 @@ mdu_det_audioOn         = true;          // Synced helper (mdu_det_audioLevel > 
 mdu_det_hudOpen         = false;         // Compact corner HUD visible
 mdu_det_hudWasOpen      = false;         // Restored when closing clickable dialog
 mdu_det_camOpen         = false;         // Live PiP camera intercept panel active
-mdu_det_rangeIdx        = 1;             // 0 = 250m, 1 = 500m, 2 = 1000m
-mdu_det_ranges          = [250, 500, 1000];
+mdu_det_rangeIdx        = 2;             // 0 = Close (35%), 1 = Mid (65%), 2 = Full Tier Range (300m solo / 1000m array)
+mdu_det_ranges          = [100, 200, 300];
 mdu_det_modeIdx         = 0;             // 0 = ARC (MW2 semicircle HDG-UP), 1 = 360 (HDG-UP), 2 = N-UP
 mdu_det_modes           = ["ARC", "360", "N-UP"];
 mdu_det_camIndex        = 0;             // Active camera channel index
@@ -29,6 +29,12 @@ mdu_det_knownDrones     = [];            // Drones already alerted with "new con
 mdu_det_nextBeepTime    = 0;             // Next proximity beep diag_tickTime
 mdu_det_lastNewAlert    = 0;             // Anti-spam cooldown for simultaneous swarm spawn
 mdu_det_spectrumActive  = false;         // Tracks whether we currently control #EM_Values
+mdu_det_triTier         = 0;             // 0=SOLO Tsukorok (300m), 1=2-Man Sector (350m), 2=3+ Triangulated (450m), 3=Sensor Array (1000m)
+mdu_det_triCount        = 1;             // Friendly RD-1 nodes participating in squad triangulation
+mdu_det_effMaxRange     = 300;           // Effective current max RD-1 range
+mdu_det_hasSensorBoost  = false;         // Wearing or within 100m of a friendly MDU Sensor/Data-Relay Backpack
+mdu_det_rfNoiseLevel    = 0;             // Local RF interference from nearby active Overdrive jammer (0..1)
+mdu_det_lastRd1Net      = false;         // Cached network flag to avoid periodic broadcast spam
 mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 10 Hz, 0 raycasts in Draw3D!)
 mdu_det_arIconDiamond   = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
 if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\diamond_ca.paa";};
@@ -138,8 +144,45 @@ mdu_det_rctrlDown       = false;
 
         private _hasDet = [] call MDU_fnc_hasDetector;
         private _isUnconscious = (lifeState player == "INCAPACITATED") || {player getVariable ["ACE_isUnconscious", false]};
+        private _rd1ActiveNow = _hasDet && {mdu_det_powerOn} && {!_isUnconscious};
+        if (_rd1ActiveNow isNotEqualTo mdu_det_lastRd1Net) then {
+            mdu_det_lastRd1Net = _rd1ActiveNow;
+            player setVariable ["mdu_rd1_active", _rd1ActiveNow, true];
+        };
 
-        if (!_hasDet || {!mdu_det_powerOn} || {_isUnconscious}) then {
+        // Check if wearing or within 100m of a friendly MDU Sensor/Data-Relay Backpack (works for Scanner & RD-1!)
+        private _pSide = side group player;
+        private _sensorBoost = [player] call MDU_fnc_hasSensorBag;
+        if (!_sensorBoost) then {
+            {
+                if (!isNull _x && {alive _x} && {_x != player} && {side group _x == _pSide} && {(player distance _x) <= 100} && {[_x] call MDU_fnc_hasSensorBag}) exitWith {
+                    _sensorBoost = true;
+                };
+            } forEach allPlayers;
+        };
+        mdu_det_hasSensorBoost = _sensorBoost;
+
+        // Check local RF noise from nearby active Jammer Backpacks (especially HIGH / OVERDRIVE 200m!)
+        private _noise = 0;
+        {
+            if (!isNull _x && {alive _x}) then {
+                private _st = _x getVariable ["mdu_jammerState", [false, 0, 0]];
+                if (_st param [0, false]) then {
+                    private _jPwr = _st param [2, 1];
+                    private _jDist = player distance _x;
+                    if (_jPwr >= 2 && {_jDist <= 45}) then {
+                        _noise = _noise max (0.45 + 0.50 * (1 - (_jDist / 45)));
+                    } else {
+                        if (_jPwr == 1 && {_jDist <= 18}) then {
+                            _noise = _noise max (0.20 * (1 - (_jDist / 18)));
+                        };
+                    };
+                };
+            };
+        } forEach allPlayers;
+        mdu_det_rfNoiseLevel = _noise;
+
+        if (!_rd1ActiveNow) then {
             mdu_det_lastContacts = [];
             mdu_det_arRd1Visible = [];
             if (!_hasDet || {!mdu_det_powerOn}) then {
@@ -149,9 +192,56 @@ mdu_det_rctrlDown       = false;
                 [false] call MDU_fnc_updateCamera;
             };
         } else {
-            // Respect server/mission CBA cap on max range (RD-1 detects ALL raw RF signals; use Scanner Antenna for IFF!)
-            private _maxCap = missionNamespace getVariable ["mdu_detector_maxRange", 1000];
-            private _selRange = (mdu_det_ranges select mdu_det_rangeIdx) min _maxCap;
+            private _maxCap  = missionNamespace getVariable ["mdu_detector_maxRange", 1000];
+            private _soloCap = (missionNamespace getVariable ["mdu_detector_soloRange", 300]) min _maxCap;
+            private _useTri  = missionNamespace getVariable ["mdu_detector_triangulation", true];
+
+            if (_sensorBoost) then {
+                mdu_det_triTier = 3; // Full 1000m Sensor Array!
+                mdu_det_triCount = 3;
+                mdu_det_effMaxRange = _maxCap;
+            } else {
+                if (!_useTri) then {
+                    mdu_det_triTier = 2; // Classic solo pinpoint radar when triangulation disabled in CBA
+                    mdu_det_triCount = 3;
+                    mdu_det_effMaxRange = _maxCap;
+                } else {
+                    // Count spaced friendly RD-1 nodes within 180m (at least 12m apart so stacked players can't fake trilateration!)
+                    private _nodes = 1;
+                    private _pool = if (isMultiplayer) then {allPlayers} else {units group player};
+                    {
+                        if (!isNull _x && {alive _x} && {_x != player} && {side group _x == _pSide}) then {
+                            private _d = player distance _x;
+                            if (_d >= 12 && {_d <= 180}) then {
+                                private _peerActive = (_x getVariable ["mdu_rd1_active", false]) || {!isPlayer _x && {"MDU_DroneDetector" in (items _x)}};
+                                if (_peerActive) then {_nodes = _nodes + 1;};
+                            };
+                        };
+                    } forEach _pool;
+                    mdu_det_triCount = _nodes;
+                    if (_nodes >= 3) then {
+                        mdu_det_triTier = 2; // 3+ spaced RD-1 nodes -> true pinpoint squad triangulation!
+                        mdu_det_effMaxRange = ((_soloCap * 1.5) max 450) min _maxCap;
+                    } else {
+                        if (_nodes == 2) then {
+                            mdu_det_triTier = 1; // 2 spaced RD-1 nodes -> rough directional sector!
+                            mdu_det_effMaxRange = ((_soloCap * 1.2) max 350) min _maxCap;
+                        } else {
+                            mdu_det_triTier = 0; // Solo pocket RD-1 -> Tsukorok + Chuika (300m beep + strength + live CAM!)
+                            mdu_det_effMaxRange = _soloCap;
+                        };
+                    };
+                };
+            };
+
+            // Scale the 3 selectable range rings smoothly to current effMaxRange (without ever changing HUD size!)
+            private _rMax = mdu_det_effMaxRange;
+            mdu_det_ranges = [
+                ((round ((_rMax * 0.35) / 25)) * 25) max 100,
+                ((round ((_rMax * 0.65) / 25)) * 25) max 150,
+                round _rMax
+            ];
+            private _selRange = (mdu_det_ranges select mdu_det_rangeIdx) min _rMax;
 
             mdu_det_lastContacts = [player, _selRange, false] call MDU_fnc_scanDrones;
 
@@ -184,6 +274,20 @@ mdu_det_rctrlDown       = false;
                 if (!isNull mdu_det_camera) then {
                     [false] call MDU_fnc_updateCamera;
                 };
+            };
+        };
+
+        // Rebuild HUD live if the user dragged grid_MDU_HUD in Arma's Layout Editor (Esc -> Options -> Layout)
+        if ((missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"]) == "LAYOUT_EDITOR" && {mdu_det_hudOpen}) then {
+            private _lx = profileNamespace getVariable ["igui_grid_mdu_hud_x", -99];
+            private _ly = profileNamespace getVariable ["igui_grid_mdu_hud_y", -99];
+            if (
+                (abs (_lx - (missionNamespace getVariable ["mdu_det_lastLayoutX", _lx])) > 0.001) ||
+                {abs (_ly - (missionNamespace getVariable ["mdu_det_lastLayoutY", _ly])) > 0.001}
+            ) then {
+                mdu_det_lastLayoutX = _lx;
+                mdu_det_lastLayoutY = _ly;
+                [] call MDU_fnc_rebuildHudIfOpen;
             };
         };
 

@@ -10,6 +10,7 @@ private _p1Pos = AGLToASL [2100, 2000, 0];
     ["p1", _p1Pos, 0] call skd_fnc_place;
     ["p1", {
         removeBackpack player;
+        player removeItem "MDU_DroneDetector";
         player addBackpack "MDU_Jammer_Bag_Black";
         player addWeapon "MDU_EW_Gun";
         player addHandgunItem "MDU_Antenna_Jammer";
@@ -17,6 +18,8 @@ private _p1Pos = AGLToASL [2100, 2000, 0];
         player addItem "MDU_Battery";
         player selectWeapon "MDU_EW_Gun";
         mdu_jam_active = false;
+        mdu_jam_smartMode = false;
+        mdu_jam_smartTxUntil = 0;
         mdu_jam_powerIdx = 0;
         mdu_jam_battery = 100;
         true
@@ -47,6 +50,13 @@ private _p1Pos = AGLToASL [2100, 2000, 0];
 
     ["p1", "Maxwa's Drone Utilities", "mdu_jammer_power"] call skd_fnc_pressKey;
     ["p1", { mdu_jam_powerIdx }, "==", 2, "Jammer Backpack at HIGH Overdrive (200m)", 5] call skd_fnc_expectOn;
+
+    // If @LT_TRE is loaded, verify native TRE jammer registered cleanly at 180W!
+    private _hasTre = ["p1", { !isNil "tre_api_fnc_addJammer" }] call skd_fnc_on;
+    ["tre_loaded", _hasTre] call skd_fnc_evidence;
+    if (_hasTre) then {
+        ["p1", { (missionNamespace getVariable ["mdu_tre_bagJamId", ""]) != "" && {(missionNamespace getVariable ["mdu_tre_bagWatts", 0]) == 180} }, "==", true, "@LT_TRE native jammer active at 180W during HIGH Overdrive", 6] call skd_fnc_expectOn;
+    };
 }] call skd_fnc_step;
 
 ["verify RF drone at 150m is jammed across every machine while Fiber-Optic at 120m stays immune", {
@@ -62,9 +72,36 @@ private _p1Pos = AGLToASL [2100, 2000, 0];
     ["server", { (_this select 0) getVariable ["mdu_jammed", false] }, "==", false, "Fiber-Optic drone remains unjammed inside bubble", 5, [_fo]] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
+["verify SMART Auto-Reactive Jammer Mode with RD-1 Detector (0.10x standby + auto-TX on threat)", {
+    ["p1", {
+        ["OFF"] call MDU_fnc_toggleJammerBag;
+        player addItem "MDU_DroneDetector";
+        mdu_det_powerOn = true;
+        mdu_jam_powerIdx = 1; // MED 100m -> triggers <= 120m
+        true
+    }] call skd_fnc_on;
+    ["p1", "Maxwa's Drone Utilities", "mdu_jammer_toggle"] call skd_fnc_pressKey;
+    ["p1", { (missionNamespace getVariable ["mdu_jam_smartMode", false]) && {!mdu_jam_active} }, "==", true, "1st toggle with RD-1 arms SMART standby mode", 5] call skd_fnc_expectOn;
+    if (["p1", { !isNil "tre_api_fnc_addJammer" }] call skd_fnc_on) then {
+        ["p1", { (missionNamespace getVariable ["mdu_tre_bagJamId", ""]) == "" }, "==", true, "@LT_TRE jammer stays silent/OFF during SMART standby", 5] call skd_fnc_expectOn;
+    };
+
+    private _rf2 = ["O_UAV_01_F", AGLToASL [2100, 2090, 35], east, false] call (_lib get "spawnAirDrone");
+    [{
+        params ["_list"];
+        [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
+    }, [[_rf2]]] call skd_fnc_cleanup;
+
+    ["p1", { diag_tickTime < (missionNamespace getVariable ["mdu_jam_smartTxUntil", 0]) }, "==", true, "SMART jammer auto-triggered TX on hostile drone within 120m", 8] call skd_fnc_expectOn;
+    ["all", { (_this select 0) getVariable ["mdu_jammed", false] }, "==", true, "every machine sees RF drone jammed by SMART reactive burst", 10, [_rf2]] call skd_fnc_expectEach;
+}] call skd_fnc_step;
+
 [{
-    if (mdu_jam_active) then { [] call MDU_fnc_toggleJammerBag; };
+    ["OFF"] call MDU_fnc_toggleJammerBag;
+    ["BAG", false] call MDU_fnc_syncTreJammer;
+    ["GUN", false] call MDU_fnc_syncTreJammer;
     removeBackpack player;
+    player removeItem "MDU_DroneDetector";
     player removeWeapon "MDU_EW_Gun";
     player removeItem "MDU_Antenna_Jammer";
     player removeItem "MDU_Antenna_Scanner";

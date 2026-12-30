@@ -111,11 +111,29 @@ MDU_fnc_parseClassList = {
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_detector_soloRange",
+    "SLIDER",
+    ["Solo Pocket RD-1 Range (m)", "Detection range in meters for a lone player carrying only the pocket RD-1 Drone Detector without a Sensor/Relay Backpack (default 300m; Sensor Backpack boosts to Max Range below)."],
+    _catUI,
+    [150, 1000, 300, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_detector_maxRange",
     "SLIDER",
-    ["Max Detection Range (m)", "Maximum RF detection distance in meters for the MDU Drone Detector."],
+    ["Sensor Backpack / Full Radar Max Range (m)", "Maximum RF detection distance in meters when wearing or near an MDU Sensor/Data-Relay Backpack (or when triangulation is disabled)."],
     _catUI,
     [250, 2000, 1000, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_triangulation",
+    "CHECKBOX",
+    ["Realistic RD-1 Triangulation (1 / 2 / 3+ Players)", "Solo RD-1 acts like a real Tsukorok/Chuika (beeps + signal-strength rings + live CAM); 2 players unlock rough direction sectors; 3+ spaced players or a Sensor Backpack unlock pinpoint 2D radar blips."],
+    _catUI,
+    true,
     1
 ] call CBA_fnc_addSetting;
 
@@ -140,9 +158,9 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_hudCorner",
     "LIST",
-    ["Radar HUD Screen Position", "Choose which corner of the screen displays the compact MW2-style drone radar."],
+    ["Radar HUD Screen Position", "Choose a quick corner preset OR select Arma Layout Editor to drag the MDU HUD freely under Esc -> Options -> Layout."],
     _catUI,
-    [["BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_RIGHT", "TOP_LEFT"], ["Bottom Right", "Bottom Left", "Top Right", "Top Left"], 0],
+    [["BOTTOM_RIGHT", "BOTTOM_LEFT", "TOP_RIGHT", "TOP_LEFT", "LAYOUT_EDITOR"], ["Bottom Right", "Bottom Left", "Top Right", "Top Left", "Arma Layout Editor"], 0],
     0,
     {
         if (hasInterface && {!isNil "MDU_fnc_rebuildHudIfOpen"}) then {
@@ -252,9 +270,36 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_arShareRange",
     "SLIDER",
-    ["MDU AR Visor: Tag Datalink Range (m)", "Maximum distance in meters from the Spotter at which teammates wearing MDU AR Visors receive shared Scanner tags (default 500m)."],
+    ["MDU AR Visor: Solo Tag Datalink Range (m)", "Maximum distance in meters from a Spotter WITHOUT a Sensor Backpack at which teammates receive shared Scanner tags (default 500m)."],
     _catAud,
     [100, 1500, 500, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_sensorTagDuration",
+    "SLIDER",
+    ["Sensor Backpack: Extended AR Tag Duration (s)", "How many seconds Scanner tags persist when scanned by a Spotter carrying an MDU Sensor/Data-Relay Backpack (default 300s / 5 min)."],
+    _catAud,
+    [60, 600, 300, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_sensorShareRange",
+    "SLIDER",
+    ["Sensor Backpack: Extended AR Datalink Range (m)", "Extended team AR datalink radius in meters when the Spotter carries an MDU Sensor/Data-Relay Backpack (default 1500m)."],
+    _catAud,
+    [500, 3000, 1500, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_sensorTagVehicles",
+    "CHECKBOX",
+    ["Sensor Backpack: Tag Enemy Helicopters & Vehicles", "Allows Spotters wearing an MDU Sensor/Data-Relay Backpack to also scan & share 3D AR tags on active enemy helicopters, aircraft, and armored vehicles."],
+    _catAud,
+    true,
     1
 ] call CBA_fnc_addSetting;
 
@@ -312,6 +357,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     "mdu_jammer_affectFriendly",
     "CHECKBOX",
     ["Jammer Affects Friendly RF Drones", "Realistic broadband RF jamming: friendly UAVs/UGVs inside the active jamming bubble also lose control."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_treInterference",
+    "CHECKBOX",
+    ["TRE / ACRE2 Radio Voice Distortion on Jamming", "When @LT_TRE (or ACRE2) is loaded, active Jammer Backpacks and EW Gun EMP beams realistically distort nearby radio voices during speech (zero constant background static!)."],
     _catJam,
     true,
     1

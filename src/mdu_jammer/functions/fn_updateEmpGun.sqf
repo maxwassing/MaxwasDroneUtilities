@@ -9,12 +9,15 @@
 if !(missionNamespace getVariable ["mdu_jammer_enabled", true]) exitWith {};
 
 private _role = missionNamespace getVariable ["mdu_esd_activeRole", "NONE"];
-if (_role != "EMP_GUN") exitWith {};
+if (_role != "EMP_GUN") exitWith {
+    ["GUN", false] call MDU_fnc_syncTreJammer;
+};
 
 private _curWpn = if (!isNull player && {alive player}) then {currentWeapon player} else {""};
 private _holdingESD = (_curWpn != "") && {[_curWpn] call MDU_fnc_isEwGun};
 
 if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith {
+    ["GUN", false] call MDU_fnc_syncTreJammer;
     if (mdu_jam_esdProgress > 0 || {missionNamespace getVariable ["#EM_Transmit", false]}) then {
         missionNamespace setVariable ["#EM_Transmit", false];
         missionNamespace setVariable ["#EM_Progress", 0];
@@ -25,6 +28,7 @@ if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith
 
 // Battery empty -> loud blocking 3D error buzzer whenever trying to fire!
 if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) && {mdu_jam_esdCharge <= 0.1}) exitWith {
+    ["GUN", false] call MDU_fnc_syncTreJammer;
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
     missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
@@ -37,6 +41,7 @@ if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) &&
 // Active directional EMP transmit! (~20% per jammed drone on STD = ~5 jams/battery; BOOST 1.5x = ~3-4 jams!)
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 missionNamespace setVariable ["#EM_Transmit", true];
+["GUN", true, [18, 35, 65] select _pwrIdx] call MDU_fnc_syncTreJammer;
 if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
     mdu_jam_esdCharge = (mdu_jam_esdCharge - (9.1 * _drainMult * 0.15)) max 0;
 };

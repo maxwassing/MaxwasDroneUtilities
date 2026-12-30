@@ -83,7 +83,7 @@ if (isNull _bestDrone) then {
     };
 
     private _ant = toLower ((handgunItems player) param [0, ""]);
-    private _speedMult = if (_ant in ["mdu_antenna_hijack", "muzzle_antenna_01_f"]) then {1.25} else {1.0};
+    private _speedMult = if (_ant in ["mdu_antenna_hijack", "muzzle_antenna_02_f"]) then {1.25} else {1.0};
     private _dur = (missionNamespace getVariable ["mdu_hijack_duration", 3.2]) max 0.8;
 
     mdu_hijack_esdProgress = (mdu_hijack_esdProgress + ((0.15 / _dur) * _speedMult)) min 1.0;

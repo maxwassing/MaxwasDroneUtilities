@@ -44,7 +44,7 @@ MDU_fnc_addVanillaJammerActions = {
     _unit setVariable ["mdu_vanillaJammerAdded", true];
 
     _unit addAction [
-        "<t color='#FFBB44'>MDU RF Jammer | Toggle ON/OFF</t>",
+        "<t color='#FFBB44'>MDU RF Jammer | Cycle Mode (OFF/SMART/ON)</t>",
         {[] call MDU_fnc_toggleJammerBag;},
         nil, 0.45, false, true, "",
         "[player] call MDU_fnc_hasJammerBag"
@@ -71,8 +71,12 @@ MDU_fnc_addVanillaJammerActions = {
             _oldUnit setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
         };
         mdu_jam_active = false;
+        mdu_jam_smartMode = false;
+        mdu_jam_smartTxUntil = 0;
         mdu_jam_esdFireDown = false;
         mdu_jam_swappingAntenna = false;
+        ["BAG", false] call MDU_fnc_syncTreJammer;
+        ["GUN", false] call MDU_fnc_syncTreJammer;
         [_newUnit] call MDU_fnc_addScrollJamEffectAction;
     },
     true
@@ -90,7 +94,8 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _root, true] call ace_interact_menu_fnc_addActionToClass;
 
     private _actions = [
-        ["MDU_Jam_Toggle",    "Toggle Jammer ON / OFF",         {[] call MDU_fnc_toggleJammerBag;},        {[player] call MDU_fnc_hasJammerBag}],
+        ["MDU_Jam_Toggle",    "Cycle Jammer (OFF / SMART / ON)", {[] call MDU_fnc_toggleJammerBag;},        {[player] call MDU_fnc_hasJammerBag}],
+        ["MDU_Jam_Smart",     "Mode: SMART Auto-Reactive (RD-1)", {["SMART"] call MDU_fnc_toggleJammerBag;}, {[player] call MDU_fnc_hasJammerBag && {!isNil "MDU_fnc_hasDetector"} && {[] call MDU_fnc_hasDetector}}],
         ["MDU_Jam_Low",       "Power: LOW (50m - Eco)",         {[0] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],
         ["MDU_Jam_Med",       "Power: MED (100m - Std)",        {[1] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],
         ["MDU_Jam_High",      "Power: HIGH (200m - Overdrive)", {[2] call MDU_fnc_cycleJammerPower;},      {[player] call MDU_fnc_hasJammerBag}],

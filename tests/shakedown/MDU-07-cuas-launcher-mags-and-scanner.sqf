@@ -115,7 +115,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
         [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
     }, [[_rf]]] call skd_fnc_cleanup;
 
-    if (isMultiplayer && {(count allPlayers) >= 2}) then {
+    if (isMultiplayer && {(count (allPlayers - (entities "HeadlessClient_F"))) >= 2}) then {
         ["p2", AGLToASL [2620, 2000, 0], 0] call skd_fnc_place;
         ["p2", {
             player addGoggles "MDU_Goggles_AR";
@@ -160,15 +160,44 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
     ["p1", { ((missionNamespace getVariable ["mdu_det_lastPing", []]) param [7, 0]) == 60 }, "==", true, "Scanner RF Ping duration matches 60s CBA default", 5] call skd_fnc_expectOn;
     ["p1", { (missionNamespace getVariable ["mdu_jam_esdCharge", 100]) <= 96.5 }, "==", true, "Scanner tag spent ~4% EW Gun battery on STD", 5] call skd_fnc_expectOn;
 
-    if (isMultiplayer && {(count allPlayers) >= 2}) then {
+    if (isMultiplayer && {(count (allPlayers - (entities "HeadlessClient_F"))) >= 2}) then {
         ["p2", { count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap]) >= 1 }, "==", true, "p2 within 500m received shared 3D AR tag from p1", 6] call skd_fnc_expectOn;
         ["p2", { removeGoggles player; mdu_det_scnPings = createHashMap; true }] call skd_fnc_on;
     };
+
+    // Equip MDU Sensor / Data-Relay Backpack -> boosts RD-1 to 1000m Tier 3 AND extends Scanner tag to 300s (5 min)!
+    ["p1", {
+        params ["_tgt"];
+        removeBackpack player;
+        player addBackpack "MDU_Sensor_Bag_Black";
+        player addItem "MDU_DroneDetector";
+        player setDir (player getDir _tgt);
+        mdu_det_lastPing = [];
+        true
+    }, [_rf]] call skd_fnc_on;
+    ["p1", { ([player] call MDU_fnc_hasSensorBag) && {(missionNamespace getVariable ["mdu_det_triTier", 0]) == 3} && {(missionNamespace getVariable ["mdu_det_effMaxRange", 0]) == 1000} }, "==", true, "MDU Sensor Backpack upgrades RD-1 to Tier 3 (1000m pinpoint array)", 6] call skd_fnc_expectOn;
+    ["p1", {
+        params ["_tgt"];
+        player setDir (player getDir _tgt);
+        private _wd = vectorNormalized (player weaponDirection "MDU_EW_Gun");
+        private _td = vectorNormalized ((getPosASL _tgt) vectorDiff (eyePos player));
+        (_wd vectorDotProduct _td) > (cos 8)
+    }, "p1 re-aligned EW Gun with Sensor Backpack toward RF target", 8, [_rf]] call skd_fnc_waitUntil;
+    ["p1", {
+        params ["_tgt"];
+        player setDir (player getDir _tgt);
+        mdu_det_scnPings = createHashMap;
+        missionNamespace setVariable ["mdu_det_scnPingReq", true];
+        [] call MDU_fnc_updateSpectrumDevice;
+        true
+    }, [_rf]] call skd_fnc_on;
+    ["p1", { ((missionNamespace getVariable ["mdu_det_lastPing", []]) param [7, 0]) == 300 }, "==", true, "Sensor Backpack extends Scanner RF Ping duration to 300s (5 min)", 6] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
 [{
     removeBackpack player;
     removeGoggles player;
+    player removeItem "MDU_DroneDetector";
     player removeWeapon "MDU_Launcher_CUAS";
     player removeWeapon "MDU_EW_Gun";
     player removeItem "MDU_Antenna_Scanner";

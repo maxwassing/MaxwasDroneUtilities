@@ -12,9 +12,9 @@ private _allValid = [
     "MDU_Antenna_Scanner",
     "MDU_Antenna_Jammer",
     "MDU_Antenna_Hijack",
-    "muzzle_antenna_02_f",
+    "muzzle_antenna_01_f",
     "muzzle_antenna_03_f",
-    "muzzle_antenna_01_f"
+    "muzzle_antenna_02_f"
 ];
 private _allValidL = _allValid apply {toLower _x};
 

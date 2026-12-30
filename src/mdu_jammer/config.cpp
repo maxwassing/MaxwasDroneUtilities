@@ -722,30 +722,33 @@ class CfgWeapons {
         };
     };
 
-    // Custom MDU Antennas inheriting the 3 Enoch Spectrum Device 3D models & Arsenal silhouettes
+    // Custom MDU Antennas matching authentic RF hardware silhouettes:
+    //   - MDU_Antenna_Scanner : flat triangular LPDA wideband directional scanner (muzzle_antenna_01_f)
+    //   - MDU_Antenna_Hijack  : multi-element command-link transceiver (muzzle_antenna_02_f)
+    //   - MDU_Antenna_Jammer  : high-power cylindrical radome EMP jammer (muzzle_antenna_03_f)
     class muzzle_antenna_01_f;
     class muzzle_antenna_02_f;
     class muzzle_antenna_03_f;
 
-    class MDU_Antenna_Hijack: muzzle_antenna_01_f {
+    class MDU_Antenna_Scanner: muzzle_antenna_01_f {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Scanner Antenna (LPDA 1600m)";
+        descriptionShort = "Flat triangular LPDA wideband directional RF scanner for MDU EW Spectrum Gun (800/1600/2400m via PageUp/PageDown). Hold LMB to decode IFF and share 3D AR tags with your team (faster and 5-min persistence with Sensor Backpack).";
+    };
+
+    class MDU_Antenna_Hijack: muzzle_antenna_02_f {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Hijack Antenna (400m)";
-        descriptionShort = "Command-link RF capture antenna for MDU EW Spectrum Gun (200/400/600m via PageUp/PageDown). Hold Fire while aiming at an enemy RF drone/UGV to hijack it.";
-    };
-
-    class MDU_Antenna_Scanner: muzzle_antenna_02_f {
-        scope = 2;
-        author = "Maxwa";
-        displayName = "MDU Scanner Antenna (1600m)";
-        descriptionShort = "Long-range directional RF scanner for MDU EW Spectrum Gun (800/1600/2400m via PageUp/PageDown). Tap LMB for 60s RF Ping (IFF/Type/Alt), hold LMB for live PiP Video Intercept.";
+        descriptionShort = "Multi-element command-link RF capture antenna for MDU EW Spectrum Gun (200/400/600m via PageUp/PageDown). Hold Fire while aiming at an enemy RF drone/UGV to hijack it.";
     };
 
     class MDU_Antenna_Jammer: muzzle_antenna_03_f {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU EMP Jammer Antenna (400m)";
-        descriptionShort = "Directional EMP/RF anti-drone antenna for MDU EW Spectrum Gun (200/400/600m via PageUp/PageDown). Hold Fire to knock drones/UGVs out of control (Fall or Air-Explode).";
+        descriptionShort = "Cylindrical directional EMP/RF anti-drone antenna for MDU EW Spectrum Gun (200/400/600m via PageUp/PageDown). Hold Fire to knock drones/UGVs out of control.";
     };
 
     // Dedicated MDU EW Spectrum Gun (keeps vanilla Contact hgun_esd_01_F 100% clean for Contact campaign!)
@@ -777,10 +780,10 @@ class CfgWeapons {
         descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, or Hijack antennas (scroll-wheel swap, R to reload battery below 50%).";
         class WeaponSlotsInfo: WeaponSlotsInfo {
             class MuzzleSlot: MuzzleSlot {
-                compatibleItems[] = {"MDU_Antenna_Hijack", "muzzle_antenna_01_f"};
+                compatibleItems[] = {"MDU_Antenna_Scanner", "muzzle_antenna_01_f"};
             };
             class MuzzleSlot2: MuzzleSlot2 {
-                compatibleItems[] = {"MDU_Antenna_Scanner", "muzzle_antenna_02_f"};
+                compatibleItems[] = {"MDU_Antenna_Hijack", "muzzle_antenna_02_f"};
             };
             class MuzzleSlot3: MuzzleSlot3 {
                 compatibleItems[] = {"MDU_Antenna_Jammer", "muzzle_antenna_03_f"};
@@ -959,6 +962,22 @@ class CfgVehicles {
                 backpack = "MDU_Jammer_Bag_EAF";
                 count = 5;
             };
+            class _xx_MDU_Sensor_Black {
+                backpack = "MDU_Sensor_Bag_Black";
+                count = 5;
+            };
+            class _xx_MDU_Sensor_WDL {
+                backpack = "MDU_Sensor_Bag_WDL";
+                count = 5;
+            };
+            class _xx_MDU_Sensor_MTP {
+                backpack = "MDU_Sensor_Bag_MTP";
+                count = 5;
+            };
+            class _xx_MDU_Sensor_EAF {
+                backpack = "MDU_Sensor_Bag_EAF";
+                count = 5;
+            };
             class _xx_B_Carryall_oli {
                 backpack = "B_Carryall_oli";
                 count = 10;
@@ -1095,6 +1114,7 @@ class CfgFunctions {
             class updateEmpGun {};
             class updateCuasLauncher {};
             class guideCuasMissile {};
+            class syncTreJammer {};
             class jamDroneLocal {};
             class jamDroneTumble {};
             class notifyJammedLink {};

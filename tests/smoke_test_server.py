@@ -91,6 +91,12 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_detector_arRd1Link", false])} &&
         {(missionNamespace getVariable ["mdu_detector_arShareMode", ""]) == "SIDE"} &&
         {(missionNamespace getVariable ["mdu_detector_arShareRange", 0]) == 500} &&
+        {(missionNamespace getVariable ["mdu_detector_soloRange", 0]) == 300} &&
+        {(missionNamespace getVariable ["mdu_detector_triangulation", false])} &&
+        {(missionNamespace getVariable ["mdu_detector_sensorTagDuration", 0]) == 300} &&
+        {(missionNamespace getVariable ["mdu_detector_sensorShareRange", 0]) == 1500} &&
+        {(missionNamespace getVariable ["mdu_detector_sensorTagVehicles", false])} &&
+        {(missionNamespace getVariable ["mdu_jammer_treInterference", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
         {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
@@ -114,7 +120,7 @@ mdu_smoke_started = true;
     ] findIf {
         !(isClass (configFile >> "CfgMagazines" >> _x))
     }) < 0;
-    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
+    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Sensor_Bag_Black","MDU_Sensor_Bag_WDL","MDU_Sensor_Bag_MTP","MDU_Sensor_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
         !(isClass (configFile >> "CfgVehicles" >> _x))
     }) < 0;
     private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_CUAS_Seek","MDU_CUAS_Lock","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
@@ -126,23 +132,27 @@ mdu_smoke_started = true;
     private _slot1 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot" >> "compatibleItems");
     private _slot2 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot2" >> "compatibleItems");
     private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
-    private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
+    private _slotsOk = ("MDU_Antenna_Scanner" in _slot1) && {"MDU_Antenna_Hijack" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
     private _glassesOk = (isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR")) && {isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR_Blk")};
+    private _gridOk = isClass (configFile >> "CfgUIGrids" >> "IGUI" >> "Variables" >> "grid_MDU_HUD");
     private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponSpectrumAnalyzerGeneric") &&
         {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0} &&
         {(getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "discreteDistance")) isEqualTo []};
-    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 esdClean=%8", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _esdCleanOk]] call _assert;
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 esdClean=%9", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _esdCleanOk]] call _assert;
 
     // -------------------------------------------------------------------------
-    // TEST 3: Gun Power Profile (200/400/600m & 600/1200/1800m) + Antenna Role
+    // TEST 3: Gun Power Profile (200/400/600m & 800/1600/2400m) + Swapped Antenna Roles
     // -------------------------------------------------------------------------
     mdu_jam_gunPowerIdx = 0; private _p0 = [] call MDU_fnc_getGunPowerProfile;
     mdu_jam_gunPowerIdx = 1; private _p1 = [] call MDU_fnc_getGunPowerProfile;
     mdu_jam_gunPowerIdx = 2; private _p2 = [] call MDU_fnc_getGunPowerProfile;
     private _pwrOk = (_p0 isEqualTo ["ECO", 0.5, 0.5, 0]) && {_p1 isEqualTo ["STD", 1, 1, 1]} && {_p2 isEqualTo ["BOOST", 1.5, 1.5, 2]};
     private _roleOk = (["MDU_Antenna_Scanner"] call MDU_fnc_getAntennaRole == "SCANNER") &&
+        {(["muzzle_antenna_01_f"] call MDU_fnc_getAntennaRole == "SCANNER")} &&
         {(["MDU_Antenna_Jammer"] call MDU_fnc_getAntennaRole == "EMP_GUN")} &&
+        {(["muzzle_antenna_03_f"] call MDU_fnc_getAntennaRole == "EMP_GUN")} &&
         {(["MDU_Antenna_Hijack"] call MDU_fnc_getAntennaRole == "HIJACKER")} &&
+        {(["muzzle_antenna_02_f"] call MDU_fnc_getAntennaRole == "HIJACKER")} &&
         {(["MDU_EW_Gun"] call MDU_fnc_isEwGun)};
     ["T03_GunPower_And_Roles", _pwrOk && _roleOk, format ["pwr=%1 roles=%2", _pwrOk, _roleOk]] call _assert;
 
@@ -350,7 +360,11 @@ mdu_smoke_started = true;
         {({_x == "mdu_jammer_bag_black"} count _bCargo) >= 5} &&
         {({_x == "mdu_jammer_bag_wdl"} count _bCargo) >= 5} &&
         {({_x == "mdu_jammer_bag_mtp"} count _bCargo) >= 5} &&
-        {({_x == "mdu_jammer_bag_eaf"} count _bCargo) >= 5};
+        {({_x == "mdu_jammer_bag_eaf"} count _bCargo) >= 5} &&
+        {({_x == "mdu_sensor_bag_black"} count _bCargo) >= 5} &&
+        {({_x == "mdu_sensor_bag_wdl"} count _bCargo) >= 5} &&
+        {({_x == "mdu_sensor_bag_mtp"} count _bCargo) >= 5} &&
+        {({_x == "mdu_sensor_bag_eaf"} count _bCargo) >= 5};
 
     ["T10_FenAIS_And_Crate", _fenOk && _crateOk, format ["fenOk=%1 crateOk=%2 w=%3 m=%4 i=%5 b=%6", _fenOk, _crateOk, count _wCargo, count _mCargo, count _iCargo, count _bCargo]] call _assert;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);

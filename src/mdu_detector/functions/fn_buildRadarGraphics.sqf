@@ -62,23 +62,39 @@ private _camGapPx   = 6;
 
 private _marginPx   = 18;
 private _corner     = missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"];
+private _useLayout  = (_corner == "LAYOUT_EDITOR");
 private _isRight    = (_corner in ["BOTTOM_RIGHT", "TOP_RIGHT"]);
 private _isBottom   = (_corner in ["BOTTOM_RIGHT", "BOTTOM_LEFT"]);
 private _ewDockPx   = missionNamespace getVariable ["mdu_ew_dockHeightPx", 0];
 
-private _x0 = if (_isRight) then {
-    safeZoneX + safeZoneW - ((_panelWpx + _marginPx) * _pxW)
+private _x0 = if (_useLayout) then {
+    profileNamespace getVariable ["igui_grid_mdu_hud_x", safeZoneX + safeZoneW - ((_panelWpx + _marginPx) * _pxW)]
 } else {
-    safeZoneX + (_marginPx * _pxW)
+    if (_isRight) then {
+        safeZoneX + safeZoneW - ((_panelWpx + _marginPx) * _pxW)
+    } else {
+        safeZoneX + (_marginPx * _pxW)
+    }
 };
 
-private _y0 = if (_isBottom) then {
-    safeZoneY + safeZoneH - ((_panelHpx + _marginPx + _ewDockPx) * _pxH)
+private _y0 = if (_useLayout) then {
+    private _ly = profileNamespace getVariable ["igui_grid_mdu_hud_y", safeZoneY + safeZoneH - ((_panelHpx + _marginPx + _ewDockPx) * _pxH)];
+    private _maxY = (safeZoneY + safeZoneH) - ((_panelHpx + _ewDockPx + 6) * _pxH);
+    (_ly min _maxY) max (safeZoneY + 4 * _pxH)
 } else {
-    safeZoneY + (_marginPx * _pxH)
+    if (_isBottom) then {
+        safeZoneY + safeZoneH - ((_panelHpx + _marginPx + _ewDockPx) * _pxH)
+    } else {
+        safeZoneY + (_marginPx * _pxH)
+    }
+};
+if (_useLayout) then {
+    missionNamespace setVariable ["mdu_det_lastLayoutX", profileNamespace getVariable ["igui_grid_mdu_hud_x", _x0]];
+    missionNamespace setVariable ["mdu_det_lastLayoutY", profileNamespace getVariable ["igui_grid_mdu_hud_y", _y0]];
 };
 
-// Expose radar bottom Y so unified EW status strips dock seamlessly under radar in TOP corners too
+// Expose exact radar anchor X & bottom Y so unified EW status strips dock cleanly even when dragged in Arma Layout Editor!
+missionNamespace setVariable ["mdu_det_radarX0", _x0];
 missionNamespace setVariable ["mdu_det_radarBottomY", _y0 + (_panelHpx * _pxH)];
 
 private _w = _panelWpx * _pxW;
@@ -308,8 +324,10 @@ if (_isInteractive) then {
 // ============================================================================
 private _camCtrls = [];
 if (_camShown) then {
-    private _cy0 = if (_isBottom) then {
-        _y0 - ((_camHpx + _camGapPx) * _pxH)
+    private _camAboveY = _y0 - ((_camHpx + _camGapPx) * _pxH);
+    private _placeAbove = if (_useLayout) then {_camAboveY >= (safeZoneY + 4 * _pxH)} else {_isBottom};
+    private _cy0 = if (_placeAbove) then {
+        _camAboveY
     } else {
         _y0 + ((_panelHpx + _ewDockPx + _camGapPx) * _pxH)
     };

@@ -7,7 +7,9 @@
 
 if (!hasInterface || {isNull player}) exitWith {};
 
-private _showBag = (alive player) && {[player] call MDU_fnc_hasJammerBag} && {mdu_jam_active || {missionNamespace getVariable ["mdu_det_hudOpen", false]}};
+private _isSmart = missionNamespace getVariable ["mdu_jam_smartMode", false];
+private _smartTx = _isSmart && {diag_tickTime < (missionNamespace getVariable ["mdu_jam_smartTxUntil", 0])};
+private _showBag = (alive player) && {[player] call MDU_fnc_hasJammerBag} && {mdu_jam_active || _isSmart || {missionNamespace getVariable ["mdu_det_hudOpen", false]}};
 private _showEsd = (alive player) && {[currentWeapon player] call MDU_fnc_isEwGun};
 private _showCuas = (alive player) && {(currentWeapon player) == "MDU_Launcher_CUAS"};
 private _roleNow = missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"];
@@ -50,11 +52,17 @@ if (isNil "_refs") exitWith {};
 
 _refs params ["_jCtrls", "_eCtrls", "_maxBarW", "_x0", "_yEdge", "_pxW", "_pxH", "_barHpx", "_gapPx", "_isBottom", "_builtCorner", ["_builtScale", 1.0]];
 
-// Rebuild if user changed radar corner, scale, or old HUD refs lack _eTxtSub
+// Rebuild if user changed radar corner, scale, Arma Layout Editor position, or old HUD refs lack _eTxtSub
+private _curCorner = missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"];
+private _layoutMoved = (_curCorner == "LAYOUT_EDITOR") && {
+    (abs ((profileNamespace getVariable ["igui_grid_mdu_hud_x", _x0]) - _x0) > 0.001) ||
+    {abs ((profileNamespace getVariable ["igui_grid_mdu_hud_y", _yEdge]) - _yEdge) > 0.001}
+};
 if (
     (count _eCtrls < 6) ||
-    {_builtCorner != (missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"])} ||
-    {_builtScale != (missionNamespace getVariable ["mdu_detector_hudScale", 1.0])}
+    {_builtCorner != _curCorner} ||
+    {_builtScale != (missionNamespace getVariable ["mdu_detector_hudScale", 1.0])} ||
+    {_layoutMoved}
 ) exitWith {
     [_disp] call MDU_fnc_buildJammerHud;
 };
@@ -87,6 +95,9 @@ if (_isBottom) then {
     } else {
         _yEdge
     };
+    private _totalH = (if (_showBag) then {_barHpx} else {0}) + (if (_showEsdCard) then {_esdHpx} else {0}) + (if (_showBag && _showEsdCard) then {_gapPx} else {0});
+    private _maxTop = (safeZoneY + safeZoneH) - ((_totalH + 6) * _pxH);
+    _topStart = (_topStart min _maxTop) max (safeZoneY + 4 * _pxH);
     _slot1Y = _topStart;
     _slot2Y = if (_showBag) then {_topStart + ((_barHpx + _gapPx) * _pxH)} else {_topStart};
 };
@@ -114,14 +125,29 @@ if (_showBag) then {
     ];
     private _labels = ["LOW", "MED", "HIGH"];
 
+    private _radCur = round (_ranges select mdu_jam_powerIdx);
+    private _txActive = mdu_jam_active || _smartTx;
     if (mdu_jam_active) then {
-        _jTxtL ctrlSetText format ["JAMMER %1 %2m", _labels select mdu_jam_powerIdx, round (_ranges select mdu_jam_powerIdx)];
+        _jTxtL ctrlSetText format ["JAMMER %1 %2m", _labels select mdu_jam_powerIdx, _radCur];
         _jTxtL ctrlSetTextColor [1.0, 0.86, 0.44, 1];
         _jBorder ctrlSetBackgroundColor [0.92, 0.56, 0.14, 0.90];
     } else {
-        _jTxtL ctrlSetText format ["JAMMER OFF (%1)", _labels select mdu_jam_powerIdx];
-        _jTxtL ctrlSetTextColor [0.72, 0.62, 0.48, 0.85];
-        _jBorder ctrlSetBackgroundColor [0.42, 0.30, 0.14, 0.65];
+        if (_smartTx) then {
+            private _pulse = 0.55 + 0.45 * abs (sin (diag_tickTime * 360));
+            _jTxtL ctrlSetText format ["JAMMER AUTO-TX %1m!", _radCur];
+            _jTxtL ctrlSetTextColor [1.0, 0.78, 0.24, 1];
+            _jBorder ctrlSetBackgroundColor [1.0, 0.48, 0.12, _pulse];
+        } else {
+            if (_isSmart) then {
+                _jTxtL ctrlSetText format ["JAMMER SMART (%1m STBY)", _radCur];
+                _jTxtL ctrlSetTextColor [0.46, 0.94, 1.0, 0.95];
+                _jBorder ctrlSetBackgroundColor [0.18, 0.74, 0.88, 0.82];
+            } else {
+                _jTxtL ctrlSetText format ["JAMMER OFF (%1)", _labels select mdu_jam_powerIdx];
+                _jTxtL ctrlSetTextColor [0.72, 0.62, 0.48, 0.85];
+                _jBorder ctrlSetBackgroundColor [0.42, 0.30, 0.14, 0.65];
+            };
+        };
     };
     _jTxtR ctrlSetText (if (_unlimBag) then {"INF"} else {format ["%1%% (%2B)", round _charge, _spares]});
 
@@ -135,10 +161,14 @@ if (_showBag) then {
         if (_charge < 15) then {
             [1.0, 0.22, 0.18, 0.45 + 0.55 * abs (sin (diag_tickTime * 360))]
         } else {
-            if (!mdu_jam_active) then {
-                [0.62, 0.46, 0.22, 0.72]
+            if (_isSmart && {!_smartTx}) then {
+                [0.34, 0.86, 0.96, 0.85]
             } else {
-                if (_charge < 40) then {[1.0, 0.68, 0.16, 0.96]} else {[0.98, 0.76, 0.22, 0.96]}
+                if (!_txActive) then {
+                    [0.62, 0.46, 0.22, 0.72]
+                } else {
+                    if (_charge < 40) then {[1.0, 0.68, 0.16, 0.96]} else {[0.98, 0.76, 0.22, 0.96]}
+                }
             }
         }
     };

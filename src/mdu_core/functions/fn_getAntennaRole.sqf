@@ -13,13 +13,13 @@ params [["_muzzle", "", [""]]];
 
 switch (toLower _muzzle) do {
     case "mdu_antenna_scanner";
-    case "muzzle_antenna_02_f": {"SCANNER"};
+    case "muzzle_antenna_01_f": {"SCANNER"};
 
     case "mdu_antenna_jammer";
     case "muzzle_antenna_03_f": {"EMP_GUN"};
 
     case "mdu_antenna_hijack";
-    case "muzzle_antenna_01_f": {"HIJACKER"};
+    case "muzzle_antenna_02_f": {"HIJACKER"};
 
     default {"BARE"};
 };

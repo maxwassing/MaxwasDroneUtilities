@@ -22,14 +22,14 @@ All keybinds can be customized via **Esc → Options → Controls → Configure 
 ### Jammer Backpack, MDU EW Spectrum Gun & Hijacking
 | Keybind / Action | Function |
 |---|---|
-| **`Right Ctrl + J`** | Toggle **RF Jammer Backpack** ON / OFF *(amber status strip docks directly under radar)* |
+| **`Right Ctrl + J`** | Cycle **RF Jammer Backpack**: **`OFF → SMART (Auto-Reactive with RD-1) → ON (Manual) → OFF`** *(without RD-1: `OFF ↔ ON`)* |
 | **`Right Ctrl + U`** | Cycle Jammer Backpack power: **`LOW (50m, ~6 min)`** → **`MED (100m, ~3 min)`** → **`HIGH / OVERDRIVE (200m, ~1 min)`** |
 | **`Right Ctrl + R`** | Reload **Jammer Backpack** battery *(allowed below 50% threshold to prevent waste)* |
 | **`Right Ctrl + T`** | Load **C-UAS Launcher CLU** battery (`MDU_Battery` / `ACE_UAVBattery`, allowed below 50%) |
 | **Standard `R`** *(holding MDU EW Gun)* | Reload **MDU EW Spectrum Gun** battery *(allowed below 50%; never interferes with rifles)* |
 | **`Page Up` / `Page Down`** *(standard weapon zeroing keys, holding MDU EW Gun)* | Adjust MDU EW Gun range & power: **`ECO` (50% range, 0.5× drain)** → **`STD` (100%, 1.0×)** → **`BOOST` (150%, 1.5×)** |
 | **Scroll Wheel (`MDU Gun \| Swap Antenna`)** | Cycle carried MDU antennas with native hand animation (`GestureChangeAntenna`) & 3D swap audio |
-| **Left Mouse Button (LMB)** *(holding MDU EW Gun)* | Scanner: **Hold `1.5 s`** to identify & share 3D AR tag (`500 m`) · EMP: Jam Drone · Hijack: Capture Drone |
+| **Left Mouse Button (LMB)** *(holding MDU EW Gun)* | Scanner: **Hold `2.2 s` (`1.0 s` w/ Sensor Bag)** to identify & share 3D AR tag (`500 m` / `1500 m`) · EMP: Jam Drone · Hijack: Capture Drone |
 | **`Right Ctrl + N`** | Direct non-gun RF Hijack via UAV Terminal / Detector *(or manual role override when holding MDU Gun)* |
 
 All actions are also available via **ACE Self-Interaction → Equipment → Drone Detector (RD-1) / RF Jammer / EW** (or vanilla scroll-wheel actions when ACE3 is absent).
@@ -46,7 +46,7 @@ Found in Eden under *Props → Supplies* and in Zeus:
   * **50× of every compatible rifle & shotgun:** `AKM`, `AK-12`, `AKS-74U`, `SPAR-16 (5.56)`, `MX 6.5 Black` *(+ automatically adds `50× GM MZF512` & `50× WS AA-40` whenever GM/WS are loaded)*
   * **500× of EVERY C-UAS anti-drone magazine:** `500×` of ALL rifle Tracer Buckshot & 50/50 Mix mags (7.62 / 5.45 / 5.56 / 6.5) + `500×` of every GM MZF512 & WS AA-40 12GA shell type
   * **40× per scope:** `40× optic_ACO_grn`, `40× optic_Holosight_blk_F`, `40× optic_ERCO_blk_F`
-  * **5× of every Jammer Backpack color** (`5× Black`, `5× Woodland`, `5× MTP`, `5× Geometric`) + `10× Carryall`
+  * **5× of every Jammer Backpack color** (`5× Black`, `5× Woodland`, `5× MTP`, `5× Geometric`) **+ 5× of every MDU Sensor / Data-Relay Backpack color** (`MDU_Sensor_Bag_Black/WDL/MTP/EAF`) + `10× Carryall`
   * **1000× `MDU EW Power Cell`** (`MDU_Battery`) **+ 1000× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 200× `DB_fpv_battery`** *(if ArmaFPV loaded)*
   * **50× UAV Terminals per side** (`50× BLUFOR`, `50× OPFOR`, `50× INDFOR`) + **50× `ToolKit`**
 
@@ -58,19 +58,33 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 
 | Antenna (Classname) | Role | Range (`ECO` / `STD` / `BOOST`) | Active Behavior, Telemetry & 3D Audio |
 |---|---|---|---|
-| **MDU Scanner Antenna (1600m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** | **800 / 1600 / 2400 m** | Passively sweeps raw RF frequencies & bearings (`0%` battery). **Hold LMB (`1.5 s`)** to decode & tag (`~4%` battery on `STD` ≈ **~25 tags/battery**, ~16 on `BOOST 1.5×`): reveals alliance + exact drone model, altitude & speed, upgrades **RD-1 Radar**, and **shares the 3D AR target diamond with friendly teammates wearing MDU AR Visors within `500 m`** (CBA configurable)! Hold longer (`≥ 2.3 s`, or `0.85 s` on already-tagged drone) for live PiP `CAM`. |
-| **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** | **200 / 400 / 600 m** | Fires directional EMP pulses (`~2.2 s` lock, `~20%` battery per jammed drone on `STD` ≈ **~5 jams/battery**, ~3–4 on `BOOST 1.5×`) dropping RF drones and halting UGVs. Ground crash behavior (**Natural Impact** vs **Safe Disarm**) is controlled by admins in CBA. |
-| **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** | **200 / 400 / 600 m** | High-power command-link takeover (`~3.2 s` lock, `~33%` battery per captured drone on `STD` ≈ **~3 hijacks/battery**, ~2 on `BOOST 1.5×`), stops enemy AI, swaps drone to your side, and auto-connects your UAV Terminal. |
+| **MDU LPDA Scanner Antenna (1600m)** (`MDU_Antenna_Scanner`, flat triangle `muzzle_antenna_01_f`) | **LR SCANNER** | **800 / 1600 / 2400 m** | Passively sweeps raw RF frequencies & rotates the pistol's 3D LCD compass arrow (`Muzzle_8`, `0%` battery). **Hold LMB (`2.2 s` solo / `1.0 s` with Sensor Bag)** to decode & tag (`~4%` battery on `STD` ≈ **~25 tags/battery**): reveals alliance + exact model, altitude & speed, upgrades **RD-1 Radar**, and **shares the 3D AR target diamond with teammates wearing MDU AR Visors within `500 m` (`1500 m` & `5 min` with Sensor Bag, plus enemy helis/aircraft/vehicles!)**. Hold longer for live PiP `CAM`. |
+| **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`, cylindrical rod `muzzle_antenna_03_f`) | **EMP GUN** | **200 / 400 / 600 m** | Fires directional EMP pulses (`~2.2 s` lock, `~20%` battery per jammed drone on `STD` ≈ **~5 jams/battery**, ~3–4 on `BOOST 1.5×`) dropping RF drones, halting UGVs, and briefly distorting nearby `@LT_TRE` radio voices while transmitting. |
+| **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`, multi-element `muzzle_antenna_02_f`) | **HIJACKER** | **200 / 400 / 600 m** | High-power command-link takeover (`~3.2 s` lock, `~33%` battery per captured drone on `STD` ≈ **~3 hijacks/battery**, ~2 on `BOOST 1.5×`), stops enemy AI, swaps drone to your side, and auto-connects your UAV Terminal. |
 
 ---
 
-## 4. RF Jammer Backpack — Ranges & Battery Durations
+## 4. RD-1 Squad Triangulation, Sensor Backpack & RF Jammer (`SMART` + `@LT_TRE`)
 
-| Power Mode | Bubble Radius | Battery Drain | Duration per Battery *(default `MED = 3.0 min`)* |
+### RD-1 Pocket Detector & Squad Triangulation Tiers *(Fixed HUD Size — Never Resizes!)*
+| Tier / Badge | Condition | Range | Radar Precision |
 |---|---|---|---|
-| **`LOW`** | **50 m** | **0.5×** | **~6 minutes** |
-| **`MED`** *(default)* | **100 m** | **1.0×** | **~3 minutes** |
-| **`HIGH / OVERDRIVE`** | **200 m** | **3.0×** | **~1 minute** |
+| **`SOLO`** *(Tier 0)* | Carrying RD-1 alone | **`300 m`** *(CBA adjustable)* | *Tsukorok + Chuika*: 3D proximity beeps, signal-strength warning rings & live PiP `CAM` (no fake bearing — Scanner-tagged drones still plot pinpoint IFF diamonds!) |
+| **`TRI-2`** *(Tier 1)* | 2 spaced friendly RD-1s (`12–180 m` apart) | **`350 m`** | Rough 45° directional sector markers + distance |
+| **`TRI-3+`** *(Tier 2)* | 3+ spaced friendly RD-1s (`12–180 m` apart) | **`450 m`** | Full pinpoint 2D radar blips |
+| **`ARR`** *(Tier 3)* | Wearing or within `100 m` of **`MDU Sensor / Data-Relay Backpack`** | **`1000 m`** | Full long-range pinpoint DF radar array + fast `1.0 s` Scanner tags + `5 min / 1500 m` AR relay + air/vehicle tagging |
+
+### RF Jammer Backpack — Modes, Ranges, `@LT_TRE` & Battery Durations
+
+| Mode / Power | Bubble Radius | `@LT_TRE` Power | Battery Drain | Duration per Battery *(default `MED = 3.0 min`)* |
+|---|---|---|---|---|
+| **`SMART` Standby** *(requires RD-1)* | Auto-triggers `≤ (Rad+20m)` | **0 W** *(Silent)* | **0.10×** | **~30 minutes** *(auto-fires 14 s jam burst on threat!)* |
+| **`LOW`** | **50 m** | **12 W** | **0.5×** | **~6 minutes** |
+| **`MED`** *(default)* | **100 m** | **45 W** | **1.0×** | **~3 minutes** |
+| **`HIGH / OVERDRIVE`** | **200 m** | **180 W** *(+ RD-1 `RF NOISE!` ≤45m)* | **3.0×** | **~1 minute** |
+
+* **Native `@LT_TRE` / ACRE2 Radio Distortion (`mdu_jammer_treInterference = true`):** Only distorts voices cleanly during speech (0% constant background static!). Excludes your own side automatically if `mdu_jammer_affectFriendly = false`.
+* **Arma 3 Layout Editor:** Set CBA `HUD Screen Position` to **`Arma Layout Editor`** (`LAYOUT_EDITOR`) to drag **`MDU Drone Detector & EW HUD`** anywhere in `Esc → Options → Layout`.
 
 * Accepts both `ACE_UAVBattery` and `MDU_Battery`.
 * Emits a loud blocking low-tone 3D error buzzer whenever depleted to 0% or used empty.
@@ -146,10 +160,12 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | CBA Variable | Default | Description |
 |---|---|---|
 | `mdu_detector_requireItem` | `true` | Require `MDU_DroneDetector` in inventory |
-| `mdu_detector_maxRange` | `1000` m | Maximum RD-1 radar detection range (`250–2000 m`, raw RF — use Scanner Antenna for IFF!) |
+| `mdu_detector_maxRange` | `1000` m | Maximum RD-1 radar range with Sensor Backpack / full array (`250–2000 m`) |
+| `mdu_detector_soloRange` | `300` m | Solo pocket RD-1 range without squad triangulation or Sensor Backpack (`150–1000 m`) |
+| `mdu_detector_triangulation` | `true` | Enable realistic Solo (`300 m` no-bearing) → 2-Man (`350 m` sector) → 3+ Man (`450 m` pinpoint) → Sensor Bag (`1000 m`) tiers (`false` = classic solo pinpoint radar) |
 | `mdu_detector_allowCameraIntercept` | `true` | Allow on-demand live PiP camera intercept (`CAM`) |
 | `mdu_detector_rightCtrlOnly` | `true` | Ignore `Left Ctrl` so Arma stance adjust is protected |
-| `mdu_detector_hudCorner` | `BOTTOM_RIGHT` | Screen corner for Radar + docked EW strips |
+| `mdu_detector_hudCorner` | `BOTTOM_RIGHT` | Screen corner (`BOTTOM_RIGHT/LEFT`, `TOP_RIGHT/LEFT`) or **`LAYOUT_EDITOR`** (drag in `Esc → Options → Layout`) |
 | `mdu_detector_hudScale` | `1.0` | Visual scale multiplier (`0.75–1.50`) |
 | `mdu_detector_audioVolume` | `2.2` | 3D beep volume multiplier at `FULL (100%)` (`0.2–5.0`) |
 | `mdu_detector_audioDistance` | `22` m | Max 3D audible distance for teammates at `FULL` (`5–50 m`) |
@@ -160,7 +176,10 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping / AR Visor 3D tag duration (`10–180 s`) on EW strip, MDU AR Visor, and RD-1 Radar IFF |
 | `mdu_detector_arRd1Link` | `true` | When wearing MDU AR Visor with powered-ON RD-1 Detector, also show muted unidentified `RF` brackets on close-range (`≤ 300 m`) LOS drones |
 | `mdu_detector_arShareMode` | `SIDE` | Share Scanner Antenna 3D AR tags with: `SIDE` (Friendly Team, default), `GROUP` (Squad Only), or `SELF` |
-| `mdu_detector_arShareRange` | `500` m | Maximum datalink range (`100–1500 m`) from Spotter for shared 3D AR tags |
+| `mdu_detector_arShareRange` | `500` m | Maximum datalink range (`100–1500 m`) from a solo Spotter for shared 3D AR tags |
+| `mdu_detector_sensorTagDuration` | `300` s | Extended Scanner AR tag duration (`60–600 s`, 5 min default) when wearing / within 100 m of an MDU Sensor Backpack |
+| `mdu_detector_sensorShareRange` | `1500` m | Extended team AR share range (`500–3000 m`) when wearing / within 100 m of an MDU Sensor Backpack |
+| `mdu_detector_sensorTagVehicles` | `true` | Allow Sensor Backpack spotters to also scan & AR-tag active enemy helicopters, aircraft & vehicles |
 
 ### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
 | CBA Variable | Default | Description |
@@ -168,7 +187,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_enabled` | `true` | Master toggle for Jammer system |
 | `mdu_jammer_lowRange` / `medRange` / `highRange` | `50` / `100` / `200` m | Jammer Backpack bubble radii (`LOW / MED / HIGH OVERDRIVE`) |
 | `mdu_jammer_batteryMinutesMed` | `3.0` min | Battery duration on `MED` (`LOW` = ~6 min, `HIGH OVERDRIVE` = ~1 min) |
-| `mdu_jammer_affectFriendly` | `true` | Broadband jamming also disrupts friendly RF drones inside the bubble |
+| `mdu_jammer_affectFriendly` | `true` | Broadband jamming also disrupts friendly RF drones (and friendly `@LT_TRE` radios) inside the bubble |
+| `mdu_jammer_treInterference` | `true` | Active Jammer Backpacks & EW Gun EMP distort nearby `@LT_TRE` / ACRE2 radio voices during speech (0% constant static; 0 hard dependencies) |
 | `mdu_jammer_gunRange` | `400` m | Standard (`STD`) EMP Jammer Antenna range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_jammer_gunCone` | `10`° | Directional aim half-angle (per side) for **all** MDU EW Gun antennas (`4–35°`, default `20°` total cone) |
 | `mdu_jammer_gunTimeToJam` | `2.2` s | Seconds of continuous EMP beam needed to knock down a drone (`0.5–8.0 s`) |

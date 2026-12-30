@@ -18,10 +18,14 @@ private _spares = {_x in ["ACE_UAVBattery", "MDU_Battery"]} count ((items player
 
 private _lines = ["<t color='#55EE99' size='1.1'>MDU EW POWER STATUS</t>"];
 if (_bagCharge >= 0) then {
+    private _isSmart = missionNamespace getVariable ["mdu_jam_smartMode", false];
+    private _smartTx = _isSmart && {diag_tickTime < (missionNamespace getVariable ["mdu_jam_smartTxUntil", 0])};
+    private _stCol = if (mdu_jam_active) then {"#55EE99"} else {if (_smartTx) then {"#FFAA33"} else {if (_isSmart) then {"#55DDFF"} else {"#EE6655"}}};
+    private _stTxt = if (mdu_jam_active) then {"ACTIVE"} else {if (_smartTx) then {"SMART AUTO-TX"} else {if (_isSmart) then {"SMART STBY"} else {"OFF"}}};
     _lines pushBack format [
         "Jammer Bag: <t color='%1'>%2</t> (%3 - %4m) | <t color='#FFCC44'>%5%%</t>",
-        ["#EE6655", "#55EE99"] select mdu_jam_active,
-        ["OFF", "ACTIVE"] select mdu_jam_active,
+        _stCol,
+        _stTxt,
         _labels select mdu_jam_powerIdx,
         round (_ranges select mdu_jam_powerIdx),
         _bagCharge

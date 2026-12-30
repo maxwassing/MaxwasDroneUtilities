@@ -847,38 +847,39 @@ class CfgVehicles {
         scopeCurator = 2;
         author = "Maxwa";
         displayName = "MDU All-in-One EW Crate";
-        maximumLoad = 100000;
-        transportMaxWeapons = 500;
-        transportMaxMagazines = 5000;
-        transportMaxBackpacks = 100;
+        maximumLoad = 1000000;
+        transportMaxWeapons = 2000;
+        transportMaxMagazines = 25000;
+        transportMaxItems = 10000;
+        transportMaxBackpacks = 200;
         class TransportWeapons {
             class _xx_MDU_EW_Gun {
                 weapon = "MDU_EW_Gun";
-                count = 4;
+                count = 50;
             };
             class _xx_MDU_Launcher_CUAS {
                 weapon = "MDU_Launcher_CUAS";
-                count = 4;
+                count = 50;
             };
             class _xx_arifle_AKM_F {
                 weapon = "arifle_AKM_F";
-                count = 2;
+                count = 50;
             };
             class _xx_arifle_AK12_F {
                 weapon = "arifle_AK12_F";
-                count = 2;
+                count = 50;
             };
             class _xx_arifle_AKS_F {
                 weapon = "arifle_AKS_F";
-                count = 2;
+                count = 50;
             };
             class _xx_arifle_SPAR_01_blk_F {
                 weapon = "arifle_SPAR_01_blk_F";
-                count = 2;
+                count = 50;
             };
             class _xx_arifle_MX_Black_F {
                 weapon = "arifle_MX_Black_F";
-                count = 2;
+                count = 50;
             };
         };
         class TransportMagazines {
@@ -896,127 +897,127 @@ class CfgVehicles {
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot_Yel {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot_Yel";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot_Grn {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot_Grn";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot_Wht {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot_Wht";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Mix {
                 magazine = "MDU_30Rnd_762x39_CUAS_Mix";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_545x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_545x39_CUAS_Shot";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_545x39_CUAS_Mix {
                 magazine = "MDU_30Rnd_545x39_CUAS_Mix";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_556x45_CUAS_Shot {
                 magazine = "MDU_30Rnd_556x45_CUAS_Shot";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_556x45_CUAS_Mix {
                 magazine = "MDU_30Rnd_556x45_CUAS_Mix";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_65x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_65x39_CUAS_Shot";
-                count = 100;
+                count = 500;
             };
             class _xx_MDU_30Rnd_65x39_CUAS_Mix {
                 magazine = "MDU_30Rnd_65x39_CUAS_Mix";
-                count = 100;
+                count = 500;
             };
         };
         class TransportBackpacks {
             class _xx_MDU_Jammer_Black {
                 backpack = "MDU_Jammer_Bag_Black";
-                count = 3;
+                count = 5;
             };
             class _xx_MDU_Jammer_WDL {
                 backpack = "MDU_Jammer_Bag_WDL";
-                count = 2;
+                count = 5;
             };
             class _xx_MDU_Jammer_MTP {
                 backpack = "MDU_Jammer_Bag_MTP";
-                count = 2;
+                count = 5;
             };
             class _xx_MDU_Jammer_EAF {
                 backpack = "MDU_Jammer_Bag_EAF";
-                count = 2;
+                count = 5;
             };
             class _xx_B_Carryall_oli {
                 backpack = "B_Carryall_oli";
-                count = 2;
+                count = 10;
             };
         };
         class TransportItems {
             class _xx_MDU_Detector {
                 name = "MDU_DroneDetector";
-                count = 8;
+                count = 50;
             };
             class _xx_MDU_Goggles_AR {
                 name = "MDU_Goggles_AR";
-                count = 4;
+                count = 50;
             };
             class _xx_MDU_Goggles_AR_Blk {
                 name = "MDU_Goggles_AR_Blk";
-                count = 4;
+                count = 50;
             };
             class _xx_MDU_Battery {
                 name = "MDU_Battery";
-                count = 100;
+                count = 1000;
             };
             class _xx_MDU_Antenna_Scanner {
                 name = "MDU_Antenna_Scanner";
-                count = 4;
+                count = 50;
             };
             class _xx_MDU_Antenna_Jammer {
                 name = "MDU_Antenna_Jammer";
-                count = 4;
+                count = 50;
             };
             class _xx_MDU_Antenna_Hijack {
                 name = "MDU_Antenna_Hijack";
-                count = 4;
+                count = 50;
             };
             class _xx_optic_ACO_grn {
                 name = "optic_ACO_grn";
-                count = 8;
+                count = 40;
             };
             class _xx_optic_Holosight_blk_F {
                 name = "optic_Holosight_blk_F";
-                count = 4;
+                count = 40;
             };
             class _xx_optic_ERCO_blk_F {
                 name = "optic_ERCO_blk_F";
-                count = 4;
+                count = 40;
             };
             class _xx_B_UavTerminal {
                 name = "B_UavTerminal";
-                count = 4;
+                count = 50;
             };
             class _xx_O_UavTerminal {
                 name = "O_UavTerminal";
-                count = 2;
+                count = 50;
             };
             class _xx_I_UavTerminal {
                 name = "I_UavTerminal";
-                count = 2;
+                count = 50;
             };
             class _xx_ToolKit {
                 name = "ToolKit";
-                count = 2;
+                count = 50;
             };
         };
     };

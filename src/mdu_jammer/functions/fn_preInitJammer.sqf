@@ -45,27 +45,32 @@ private _addonName = "Maxwa's Drone Utilities";
     [DIK_U, [false, true, false]]
 ] call CBA_fnc_addKeybind;
 
-// Right Ctrl + R -> Reload C-UAS Launcher CLU Battery (when holding launcher) OR Jammer Backpack Battery
+// Right Ctrl + R -> Reload Jammer Backpack Battery (< 50%)
 [
     _addonName,
     "mdu_jammer_reload_bag",
-    ["Jammer Bag / C-UAS CLU: Swap Battery", "Inserts a fresh MDU EW Power Cell or ACE_UAVBattery into your C-UAS Launcher CLU (when holding launcher) or Jammer Backpack."],
+    ["Jammer Backpack: Swap UAV Battery", "Inserts a fresh ACE_UAVBattery or MDU EW Power Cell into your Jammer Backpack (below reload threshold, default 50%)."],
     {
         if (missionNamespace getVariable ["mdu_detector_rightCtrlOnly", true] && {missionNamespace getVariable ["mdu_det_lctrlDown", false]} && {!(missionNamespace getVariable ["mdu_det_rctrlDown", false])}) exitWith {false};
-        if ((currentWeapon player) == "MDU_Launcher_CUAS") exitWith {
-            ["CLU"] call MDU_fnc_reloadJammer;
-            true
-        };
-        if ([player] call MDU_fnc_hasJammerBag) exitWith {
-            ["BAG"] call MDU_fnc_reloadJammer;
-            true
-        };
-        if ((secondaryWeapon player) == "MDU_Launcher_CUAS") exitWith {
-            ["CLU"] call MDU_fnc_reloadJammer;
-            true
-        };
-        false
+        if !([player] call MDU_fnc_hasJammerBag) exitWith {false};
+        ["BAG"] call MDU_fnc_reloadJammer;
+        true
     },
     {},
     [DIK_R, [false, true, false]]
+] call CBA_fnc_addKeybind;
+
+// Right Ctrl + T -> Load / Swap C-UAS Launcher CLU Battery
+[
+    _addonName,
+    "mdu_jammer_reload_clu",
+    ["C-UAS Launcher CLU: Load Battery", "Inserts an MDU EW Power Cell or ACE_UAVBattery into your MDU C-UAS Interceptor Launcher optical CLU."],
+    {
+        if (missionNamespace getVariable ["mdu_detector_rightCtrlOnly", true] && {missionNamespace getVariable ["mdu_det_lctrlDown", false]} && {!(missionNamespace getVariable ["mdu_det_rctrlDown", false])}) exitWith {false};
+        if ((secondaryWeapon player) != "MDU_Launcher_CUAS") exitWith {false};
+        ["CLU"] call MDU_fnc_reloadJammer;
+        true
+    },
+    {},
+    [DIK_T, [false, true, false]]
 ] call CBA_fnc_addKeybind;

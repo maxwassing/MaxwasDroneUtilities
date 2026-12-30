@@ -170,21 +170,40 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _uav1 + [_uav1] + crew _ugv1 + [_ugv1]);
 
     // -------------------------------------------------------------------------
-    // TEST 5: Jamming FALL (CRASH) Mode
+    // TEST 5: Jamming FALL (CRASH) + IMPACT (Fall & Ground-Impact Boom for FPVs ONLY!)
     // -------------------------------------------------------------------------
     private _dFall = createVehicle ["O_UAV_01_F", [2300, 2300, 60], [], 0, "FLY"];
     createVehicleCrew _dFall;
     _dFall setPosATL [2300, 2300, 60];
     _dFall engineOn true;
     [_dFall, _obs, "EMP_GUN", "CRASH"] call MDU_fnc_jamDroneLocal;
-    sleep 0.35;
+
+    // IMPACT mode: FPV-category drone falls & detonates on ground impact; normal recon UAV lands dead WITHOUT exploding!
+    private _dImpFpv = createVehicle ["O_UAV_01_F", [2330, 2300, 12], [], 0, "FLY"];
+    createVehicleCrew _dImpFpv;
+    _dImpFpv setPosATL [2330, 2300, 12];
+    _dImpFpv engineOn true;
+    _dImpFpv setVariable ["mdu_category", "FPV", true];
+    [_dImpFpv, _obs, "EMP_GUN", "IMPACT"] call MDU_fnc_jamDroneLocal;
+
+    private _dImpUav = createVehicle ["O_UAV_01_F", [2360, 2300, 12], [], 0, "FLY"];
+    createVehicleCrew _dImpUav;
+    _dImpUav setPosATL [2360, 2300, 12];
+    _dImpUav engineOn true;
+    [_dImpUav, _obs, "EMP_GUN", "IMPACT"] call MDU_fnc_jamDroneLocal;
+
+    private _tImpEnd = diag_tickTime + 4.5;
+    waitUntil {sleep 0.1; (!alive _dImpFpv && {((getPosATL _dImpUav) select 2) < 1.2}) || {diag_tickTime > _tImpEnd}};
+    sleep 0.25;
     private _fallOk = (_dFall getVariable ["mdu_jammed", false]) &&
         {(_dFall getVariable ["mdu_ai_stop", false])} &&
         {(_dFall getVariable ["FPV_AI_Drones_disabled", false])} &&
         {(_dFall getVariable ["DB_fpv_isDetonating", false])} &&
         {(fuel _dFall == 0)};
-    ["T05_Jam_FALL_Mode", _fallOk, format ["jammed=%1 disarmed=%2 fuel=%3 alive=%4", _dFall getVariable ["mdu_jammed", false], _dFall getVariable ["DB_fpv_isDetonating", false], fuel _dFall, alive _dFall]] call _assert;
-    {deleteVehicle _x;} forEach (crew _dFall + [_dFall]);
+    private _impFpvBoom = (!alive _dImpFpv) && {(_dImpFpv getVariable ["mdu_jammed", false])};
+    private _impUavSafe = (alive _dImpUav) && {(_dImpUav getVariable ["mdu_jammed", false])} && {(fuel _dImpUav == 0)};
+    ["T05_Jam_FALL_And_IMPACT_Mode", _fallOk && _impFpvBoom && _impUavSafe, format ["fall=%1 impFpvBoom=%2 (alt=%3 dmg=%4) impUavSafe=%5 (alt=%6)", _fallOk, _impFpvBoom, round (((getPosATL _dImpFpv) select 2) * 10) / 10, round ((damage _dImpFpv) * 100) / 100, _impUavSafe, round (((getPosATL _dImpUav) select 2) * 10) / 10]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _dFall + [_dFall] + crew _dImpFpv + [_dImpFpv] + crew _dImpUav + [_dImpUav]);
 
     // -------------------------------------------------------------------------
     // TEST 6: Jamming BOOM (OVERLOAD) Mode
@@ -288,34 +307,39 @@ mdu_smoke_started = true;
     private _mCargo = (magazineCargo _box) apply {toLower _x};
     private _iCargo = (itemCargo _box) apply {toLower _x};
     private _bCargo = (backpackCargo _box) apply {toLower _x};
-    private _crateOk = ("mdu_ew_gun" in _wCargo) &&
-        {"mdu_launcher_cuas" in _wCargo} &&
-        {"arifle_ak12_f" in _wCargo} &&
-        {"arifle_aks_f" in _wCargo} &&
-        {"arifle_spar_01_blk_f" in _wCargo} &&
-        {"arifle_mx_black_f" in _wCargo} &&
+    private _crateOk = (({_x == "mdu_ew_gun"} count _wCargo) >= 50) &&
+        {({_x == "mdu_launcher_cuas"} count _wCargo) >= 50} &&
+        {({_x == "arifle_ak12_f"} count _wCargo) >= 50} &&
+        {({_x == "arifle_aks_f"} count _wCargo) >= 50} &&
+        {({_x == "arifle_spar_01_blk_f"} count _wCargo) >= 50} &&
+        {({_x == "arifle_mx_black_f"} count _wCargo) >= 50} &&
         {!("sgun_huntershotgun_01_f" in _wCargo)} &&
         {({_x == "mdu_mag_cuas_micro"} count _mCargo) >= 100} &&
         {({_x == "mdu_mag_cuas_emp"} count _mCargo) >= 100} &&
         {({_x == "mdu_mag_cuas_swarm"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_545x39_cuas_mix"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_556x45_cuas_shot"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_556x45_cuas_mix"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_65x39_cuas_shot"} count _mCargo) >= 100} &&
-        {({_x == "mdu_30rnd_65x39_cuas_mix"} count _mCargo) >= 100} &&
-        {"optic_aco_grn" in _iCargo} &&
-        {"optic_holosight_blk_f" in _iCargo} &&
-        {"mdu_dronedetector" in _iCargo} &&
-        {"mdu_goggles_ar" in _iCargo} &&
-        {"mdu_goggles_ar_blk" in _iCargo} &&
-        {({_x == "mdu_battery"} count _iCargo) >= 100} &&
-        {"mdu_antenna_scanner" in _iCargo} &&
-        {"mdu_antenna_jammer" in _iCargo} &&
-        {"mdu_antenna_hijack" in _iCargo} &&
-        {"mdu_jammer_bag_black" in _bCargo};
+        {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_545x39_cuas_mix"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_556x45_cuas_shot"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_556x45_cuas_mix"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_65x39_cuas_shot"} count _mCargo) >= 500} &&
+        {({_x == "mdu_30rnd_65x39_cuas_mix"} count _mCargo) >= 500} &&
+        {({_x == "optic_aco_grn"} count _iCargo) >= 40} &&
+        {({_x == "optic_holosight_blk_f"} count _iCargo) >= 40} &&
+        {({_x == "optic_erco_blk_f"} count _iCargo) >= 40} &&
+        {({_x == "mdu_dronedetector"} count _iCargo) >= 50} &&
+        {({_x == "mdu_goggles_ar"} count _iCargo) >= 50} &&
+        {({_x == "mdu_goggles_ar_blk"} count _iCargo) >= 50} &&
+        {({_x == "mdu_battery"} count _iCargo) >= 1000} &&
+        {({_x == "mdu_antenna_scanner"} count _iCargo) >= 50} &&
+        {({_x == "mdu_antenna_jammer"} count _iCargo) >= 50} &&
+        {({_x == "mdu_antenna_hijack"} count _iCargo) >= 50} &&
+        {({_x == "b_uavterminal"} count _iCargo) >= 50} &&
+        {({_x == "mdu_jammer_bag_black"} count _bCargo) >= 5} &&
+        {({_x == "mdu_jammer_bag_wdl"} count _bCargo) >= 5} &&
+        {({_x == "mdu_jammer_bag_mtp"} count _bCargo) >= 5} &&
+        {({_x == "mdu_jammer_bag_eaf"} count _bCargo) >= 5};
 
     ["T10_FenAIS_And_Crate", _fenOk && _crateOk, format ["fenOk=%1 crateOk=%2 w=%3 m=%4 i=%5 b=%6", _fenOk, _crateOk, count _wCargo, count _mCargo, count _iCargo, count _bCargo]] call _assert;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);

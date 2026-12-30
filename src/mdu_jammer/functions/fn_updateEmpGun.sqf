@@ -108,7 +108,11 @@ if (isNull _bestDrone) then {
         playSound3D ["mdu_jammer\sounds\mdu_jammer_off.wav", player, false, _eyePos, 1.4, 1.35, 18];
         hintSilent parseText format [
             "<t color='#55EE99' size='1.05'>RF LINK SEVERED (%1)!</t><br/>Target disabled: %2<br/>Gun Battery: %3%%",
-            if (_eff == "OVERLOAD") then {"AIR-EXPLODE"} else {"FALL"},
+            switch (_eff) do {
+                case "OVERLOAD": {"AIR-EXPLODE"};
+                case "IMPACT":   {"FALL + IMPACT BOOM"};
+                default          {"FALL"};
+            },
             _dName,
             round mdu_jam_esdCharge
         ];

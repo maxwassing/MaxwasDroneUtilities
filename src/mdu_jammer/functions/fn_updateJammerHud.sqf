@@ -113,7 +113,11 @@ if (_showBag) then {
         missionNamespace getVariable ["mdu_jammer_highRange", 200]
     ];
     private _labels = ["LOW", "MED", "HIGH"];
-    private _effTag = if ((missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) == "OVERLOAD") then {"BOOM"} else {"FALL"};
+    private _effTag = switch (missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) do {
+        case "OVERLOAD": {"BOOM"};
+        case "IMPACT":   {"IMP"};
+        default          {"FALL"};
+    };
 
     if (mdu_jam_active) then {
         _jTxtL ctrlSetText format ["JAMMER %1 %2m|%3", _labels select mdu_jam_powerIdx, round (_ranges select mdu_jam_powerIdx), _effTag];
@@ -203,7 +207,7 @@ if (_showEsdCard) then {
             _eBorder ctrlSetBackgroundColor [0.96, 0.42, 0.14, 0.94];
             _eTxtL ctrlSetText format ["CUAS [%1] | CLU NO BATTERY", _magTag];
             _eTxtL ctrlSetTextColor [1.00, 0.56, 0.24, 1];
-            _eTxtSub ctrlSetText "RCtrl+R / Scroll: Load MDU Battery (Dumbfire OK)";
+            _eTxtSub ctrlSetText "RCtrl+T / Scroll: Load MDU Battery (Dumbfire OK)";
             _eTxtSub ctrlSetTextColor [1.00, 0.84, 0.62, 0.95];
             _eFill ctrlSetBackgroundColor [0.96, 0.34, 0.16, 0.90];
             _cProg = 0.02;
@@ -272,7 +276,11 @@ if (_showEsdCard) then {
         _eFill ctrlSetBackgroundColor _pCol;
         _eFill ctrlCommit 0;
     } else {
-        private _effTagE = if ((missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) == "OVERLOAD") then {"BOOM"} else {"FALL"};
+        private _effTagE = switch (missionNamespace getVariable ["mdu_jam_effectMode", "CRASH"]) do {
+            case "OVERLOAD": {"BOOM"};
+            case "IMPACT":   {"IMP"};
+            default          {"FALL"};
+        };
         private _role = _roleNow;
         ([] call MDU_fnc_getGunPowerProfile) params ["", "_rMult", "", "_gPwrIdx"];
         private _boostMark = if (_gPwrIdx == 2) then {"+"} else {""};

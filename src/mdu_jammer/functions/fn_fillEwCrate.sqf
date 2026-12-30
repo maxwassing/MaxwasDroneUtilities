@@ -14,32 +14,32 @@ if (_box getVariable ["mdu_crateFilled", false]) exitWith {};
 _box setVariable ["mdu_crateFilled", true, true];
 
 if (isClass (configFile >> "CfgWeapons" >> "ACE_UAVBattery")) then {
-    _box addItemCargoGlobal ["ACE_UAVBattery", 100];
+    _box addItemCargoGlobal ["ACE_UAVBattery", 1000];
 };
 
 if (isClass (configFile >> "CfgMagazines" >> "DB_fpv_battery")) then {
-    _box addMagazineCargoGlobal ["DB_fpv_battery", 40];
+    _box addMagazineCargoGlobal ["DB_fpv_battery", 200];
 } else {
     if (isClass (configFile >> "CfgWeapons" >> "DB_fpv_battery")) then {
-        _box addItemCargoGlobal ["DB_fpv_battery", 40];
+        _box addItemCargoGlobal ["DB_fpv_battery", 200];
     };
 };
 
 if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_ris_wud")) then {
-    _box addWeaponCargoGlobal ["gm_hk512_ris_wud", 2];
+    _box addWeaponCargoGlobal ["gm_hk512_ris_wud", 50];
     if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_wud")) then {
-        _box addWeaponCargoGlobal ["gm_hk512_wud", 2];
+        _box addWeaponCargoGlobal ["gm_hk512_wud", 50];
     };
-    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Tungsten", 100];
-    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Flak", 100];
-    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_FlakLR", 100];
-    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Slug", 100];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Tungsten", 500];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Flak", 500];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_FlakLR", 500];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Slug", 500];
 };
 
 if (isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS")) then {
-    _box addWeaponCargoGlobal ["sgun_aa40_lxWS", 2];
-    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Tungsten", 100];
-    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Flak", 100];
-    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_FlakLR", 100];
-    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Slug", 100];
+    _box addWeaponCargoGlobal ["sgun_aa40_lxWS", 50];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Tungsten", 500];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Flak", 500];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_FlakLR", 500];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Slug", 500];
 };

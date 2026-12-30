@@ -338,16 +338,16 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 [
     "mdu_jammer_defaultEffect",
     "LIST",
-    ["Default Jammed Drone Effect", "Default behavior when a flying drone is jammed: lose control & fall (CRASH) or detonate mid-air (OVERLOAD)."],
+    ["Default Jammed Drone Effect", "Default behavior when a flying drone is jammed: Fall Only (safe disarm), Fall & Boom on Ground Impact (armed FPVs explode on impact; normal UAVs crash dead), or Detonate Mid-Air (Overload)."],
     _catJam,
-    [["CRASH", "OVERLOAD"], ["Lose Control & Fall (Crash)", "Detonate Mid-Air (Overload)"], 0],
+    [["CRASH", "IMPACT", "OVERLOAD"], ["Fall Only (Safe Disarm)", "Fall & Boom on Ground Impact (FPVs Only)", "Detonate Mid-Air (Overload)"], 0],
     1
 ] call CBA_fnc_addSetting;
 
 [
     "mdu_jammer_allowOverloadToggle",
     "CHECKBOX",
-    ["Allow Players to Toggle Crash / Air-Explode", "Shows a scroll-wheel & ACE action letting players switch their Jammer / EMP Gun between Fall (CRASH) and Air-Explode (OVERLOAD)."],
+    ["Allow Players to Cycle Jam Effect Mode", "Shows a scroll-wheel & ACE action letting players cycle Jammer / EMP Gun mode between Fall, Fall+Impact Boom (FPVs), and Air-Explode. Disable to lock server-wide to the admin default above."],
     _catJam,
     true,
     1

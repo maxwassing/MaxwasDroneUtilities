@@ -86,7 +86,7 @@ if (_effect == "OVERLOAD") exitWith {
     _drone setDamage 1;
 };
 
-// Mode "CRASH" (FALL - default) -> disarm Crocus warhead & tumble dead to the ground WITHOUT exploding!
+// Mode "CRASH" (FALL - safe disarm) or "IMPACT" (FALL+BOOM - armed FPV warheads detonate on ground impact; normal UAVs stay dead!)
 // Delegated to MDU_fnc_jamDroneTumble so mid-fall MP ownership bounces hand off cleanly!
 _drone setVariable ["DB_fpv_isDetonating", true, true];
-[_drone, 7.5] call MDU_fnc_jamDroneTumble;
+[_drone, 7.5, 0, 0, 0, (_effect == "IMPACT")] call MDU_fnc_jamDroneTumble;

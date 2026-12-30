@@ -28,6 +28,13 @@ mdu_cuas_lockProg       = 0;
 mdu_cuas_locked         = false;
 mdu_cuas_dist           = 0;
 mdu_cuas_lastTone       = 0;
+mdu_cuas_lockDenyUntil  = 0;
+
+// Resolve native Arma 3 optical targeting cursor textures once (100% vanilla, 0 missing-texture risk!)
+mdu_cuas_iconTrack = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
+if (mdu_cuas_iconTrack == "") then {mdu_cuas_iconTrack = "\a3\ui_f\data\map\markers\military\box_ca.paa";};
+mdu_cuas_iconLock = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
+if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\markers\military\diamond_ca.paa";};
 
 // Track Left Mouse transmit & normal R-key reload while holding MDU EW Spectrum Gun
 [
@@ -36,12 +43,26 @@ mdu_cuas_lastTone       = 0;
         private _disp = findDisplay 46;
         _disp displayAddEventHandler ["MouseButtonDown", {
             params ["", "_btn"];
-            if (_btn == 0 && {!visibleMap} && {!dialog} && {alive player} && {[currentWeapon player] call MDU_fnc_isEwGun}) then {
-                mdu_jam_esdFireDown = true;
-                mdu_jam_esdFireStart = diag_tickTime;
-                if ((missionNamespace getVariable ["mdu_esd_activeRole", "NONE"]) == "SCANNER") then {
-                    mdu_det_scnPingReq = true;
-                    [] call MDU_fnc_updateSpectrumDevice;
+            if (_btn == 0 && {!visibleMap} && {!dialog} && {alive player}) then {
+                private _cw = currentWeapon player;
+                if ([_cw] call MDU_fnc_isEwGun) exitWith {
+                    mdu_jam_esdFireDown = true;
+                    mdu_jam_esdFireStart = diag_tickTime;
+                    if ((missionNamespace getVariable ["mdu_esd_activeRole", "NONE"]) == "SCANNER") then {
+                        mdu_det_scnPingReq = true;
+                        [] call MDU_fnc_updateSpectrumDevice;
+                    };
+                    false
+                };
+                // Optional CBA gate: block C-UAS dumbfire if mission maker enabled Require Optical Lock to Fire
+                if (
+                    _cw == "MDU_Launcher_CUAS" &&
+                    {missionNamespace getVariable ["mdu_jammer_cuasRequireLock", false]} &&
+                    {!(missionNamespace getVariable ["mdu_cuas_locked", false])}
+                ) exitWith {
+                    mdu_cuas_lockDenyUntil = diag_tickTime + 1.4;
+                    playSound "MDU_UI_Click";
+                    true
                 };
             };
             false
@@ -79,7 +100,7 @@ mdu_cuas_lastTone       = 0;
 
 [] call MDU_fnc_setupJammerActions;
 
-// Respawn-safe FiredMan hook for MDU C-UAS Optical Micro-Interceptor Launcher
+// Respawn-safe FiredMan hook for MDU C-UAS Optical Micro-Interceptor Launcher (guides locked shots + soft-launch on all shots!)
 ["unit", {
     params ["_newUnit"];
     if (isNull _newUnit || {_newUnit getVariable ["mdu_cuas_firedEhAdded", false]}) exitWith {};
@@ -88,14 +109,44 @@ mdu_cuas_lastTone       = 0;
         params ["", "_weapon", "", "", "", "", "_projectile"];
         if (_weapon == "MDU_Launcher_CUAS" && {!isNull _projectile}) then {
             private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
-            if ((missionNamespace getVariable ["mdu_cuas_locked", false]) && {!isNull _tgt} && {alive _tgt}) then {
-                [_projectile, _tgt] call MDU_fnc_guideCuasMissile;
+            private _locked = (missionNamespace getVariable ["mdu_cuas_locked", false]) && {!isNull _tgt} && {alive _tgt};
+            [_projectile, if (_locked) then {_tgt} else {objNull}] call MDU_fnc_guideCuasMissile;
+            if (_locked) then {
                 mdu_cuas_lockProg = 0;
                 mdu_cuas_locked = false;
             };
         };
     }];
 }, true] call CBA_fnc_addPlayerEventHandler;
+
+// Client-side 3D Optical Tracking Box inside launcher sight (0 server CPU; idle-returns in 1 check when not holding launcher!)
+addMissionEventHandler ["Draw3D", {
+    if (isNull player || {!alive player} || {visibleMap} || {dialog}) exitWith {};
+    if ((currentWeapon player) != "MDU_Launcher_CUAS") exitWith {};
+    private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
+    if (isNull _tgt || {!alive _tgt}) exitWith {};
+
+    private _pos = _tgt modelToWorldVisual [0, 0, 0.15];
+    private _locked = missionNamespace getVariable ["mdu_cuas_locked", false];
+    private _prog = round ((missionNamespace getVariable ["mdu_cuas_lockProg", 0]) * 100);
+    private _dist = round (missionNamespace getVariable ["mdu_cuas_dist", player distance _tgt]);
+    private _loaded = player ammo "MDU_Launcher_CUAS";
+
+    private _col = if (_locked) then {
+        if (_loaded > 0) then {[0.24, 1.00, 0.46, 0.96]} else {[1.00, 0.30, 0.24, 0.95]}
+    } else {
+        [1.00, 0.74, 0.18, 0.90]
+    };
+    private _icon = if (_locked) then {mdu_cuas_iconLock} else {mdu_cuas_iconTrack};
+    private _sz = if (_locked) then {1.15} else {0.95 + (0.25 * (1 - (_prog / 100)))};
+    private _txt = if (_locked) then {
+        if (_loaded > 0) then {format ["LOCK %1m", _dist]} else {format ["RELOAD (%1m)", _dist]}
+    } else {
+        format ["TRK %1%% | %2m", _prog, _dist]
+    };
+
+    drawIcon3D [_icon, _col, _pos, _sz, _sz, 0, _txt, 2, 0.032, "PuristaBold", "center", false];
+}];
 
 // Client PFH (~6.6 Hz): backpack battery drain, 3D hum, EMP Gun, C-UAS optical seeker, and unified corner HUD
 [

@@ -39,20 +39,37 @@ class CfgPatches {
 #include "ui\jammerUI.hpp"
 
 class CfgAmmo {
-    // 1) Compact C-UAS Micro-Interceptor Missile (30-1000m optical lock + proximity airburst flak!)
+    // 1) Compact C-UAS Micro-Interceptor Missiles (30-1000m optical lock, soft-launch, realistic G-limit & 3 specialized payloads!)
     class M_Titan_AA;
     class MDU_Ammo_CUAS_Micro: M_Titan_AA {
-        hit = 42;
-        indirectHit = 20;
-        indirectHitRange = 4.5;
+        hit = 28;
+        indirectHit = 12;
+        indirectHitRange = 3.5;
         fuseDistance = 12;
-        thrust = 175;
+        thrust = 170;
         thrustTime = 6.5;
         maxSpeed = 190;
-        maneuvrability = 36;
+        maneuvrability = 28;
         timeToLive = 10;
         weaponLockSystem = 0;
         cmImmunity = 0.95;
+    };
+
+    // Non-lethal EMP-Pulse Interceptor (minimal explosive blast; fires an 18m RF EMP jam bubble on proximity!)
+    class MDU_Ammo_CUAS_EMP: MDU_Ammo_CUAS_Micro {
+        hit = 12;
+        indirectHit = 2;
+        indirectHitRange = 1.5;
+        maxSpeed = 178;
+    };
+
+    // Heavy Swarm-Flak Canister (heavier slower airframe, 16m triple-burst proximity flak cloud against drone swarms!)
+    class MDU_Ammo_CUAS_Swarm: MDU_Ammo_CUAS_Micro {
+        hit = 34;
+        indirectHit = 16;
+        indirectHitRange = 5.0;
+        thrust = 155;
+        maxSpeed = 170;
     };
 
     // 2) Pure Config-Only Anti-Drone Full Red-Tracer Buckshot ("Multiball") Rifle & 12GA Shotgun Ammo (0 scripts, 0 CPU!)
@@ -340,11 +357,28 @@ class CfgMagazines {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU C-UAS Micro-Missile (30-1000m)";
-        displayNameShort = "MDU Missile";
-        descriptionShort = "Lightweight optical-guided micro-interceptor canister for MDU C-UAS Launcher. Proximity airburst flak kills micro-UAVs, Crocus FPVs, Tura, AP-5 and Fiber-Optic drones (30-1000m).";
+        displayNameShort = "MDU Micro";
+        descriptionShort = "Lightweight optical-guided micro-interceptor canister for MDU C-UAS Launcher. 5.5m proximity airburst flak kills micro-UAVs, Crocus FPVs, Tura, AP-5 and Fiber-Optic drones (30-1000m).";
         ammo = "MDU_Ammo_CUAS_Micro";
         mass = 28;
         initSpeed = 48;
+    };
+
+    class MDU_Mag_CUAS_EMP: MDU_Mag_CUAS_Micro {
+        displayName = "MDU C-UAS EMP-Pulse Interceptor (30-1000m)";
+        displayNameShort = "MDU EMP";
+        descriptionShort = "Non-lethal optical-guided EMP interceptor canister. Triggers an 18m RF EMP pulse at proximity that drops enemy RF drones safely in FALL mode without collateral explosion.";
+        ammo = "MDU_Ammo_CUAS_EMP";
+        mass = 30;
+    };
+
+    class MDU_Mag_CUAS_Swarm: MDU_Mag_CUAS_Micro {
+        displayName = "MDU C-UAS Swarm-Flak Canister (30-1000m)";
+        displayNameShort = "MDU Flak";
+        descriptionShort = "Heavy anti-swarm optical-guided canister (mass 45). Detonates in a wide 16m triple-burst airburst flak cloud to clear clustered FPV and UAV swarms.";
+        ammo = "MDU_Ammo_CUAS_Swarm";
+        mass = 45;
+        initSpeed = 44;
     };
 
     class 30Rnd_762x39_Mag_F;
@@ -753,7 +787,7 @@ class CfgWeapons {
         displayName = "MDU C-UAS Interceptor Launcher";
         baseWeapon = "MDU_Launcher_CUAS";
         descriptionShort = "Optical-guided anti-drone micro-missile launcher (30-1000m). Tracks and intercepts Crocus FPVs, Tura, AP-5, Darter and Fiber-Optic drones with proximity airburst flak.";
-        magazines[] = {"MDU_Mag_CUAS_Micro"};
+        magazines[] = {"MDU_Mag_CUAS_Micro", "MDU_Mag_CUAS_EMP", "MDU_Mag_CUAS_Swarm"};
         magazineWell[] = {};
         modes[] = {"Single"};
         canLock = 0;
@@ -843,6 +877,14 @@ class CfgVehicles {
         class TransportMagazines {
             class _xx_MDU_Mag_CUAS_Micro {
                 magazine = "MDU_Mag_CUAS_Micro";
+                count = 100;
+            };
+            class _xx_MDU_Mag_CUAS_EMP {
+                magazine = "MDU_Mag_CUAS_EMP";
+                count = 100;
+            };
+            class _xx_MDU_Mag_CUAS_Swarm {
+                magazine = "MDU_Mag_CUAS_Swarm";
                 count = 100;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {

@@ -1,10 +1,17 @@
 /*
  * Author: Maxwa
- * Client-local 3D optical proportional-lead guidance & proximity airburst flak
- * for fired MDU C-UAS Micro-Interceptor projectiles (MDU_Ammo_CUAS_Micro).
+ * Realistic client-local 3D optical proportional-lead guidance & proximity detonation
+ * for MDU C-UAS Interceptor Launcher canisters:
+ *   - MDU_Ammo_CUAS_Micro : Agile 5.5m proximity airburst flak (kills single drone/UAV incl. Fiber-Optic)
+ *   - MDU_Ammo_CUAS_EMP   : Non-lethal 18m RF EMP pulse burst (drops nearby RF drones cleanly in FALL mode!)
+ *   - MDU_Ammo_CUAS_Swarm : Heavy 16m triple-burst proximity flak cloud (clears clustered drone swarms!)
  *
- * Works against tiny high-G dodging micro-UAVs (Crocus FPVs, Tura, AP-5, Fiber-Optic)
- * from 30m to 1000m, 100% MP & Headless Client locality-safe!
+ * Realistic flight kinematics:
+ *   - Soft-launch upward pop-up (+8.5 deg for 0.14s) to clear low walls/berms safely
+ *   - Physical G-limited turn rate (95-115 deg/s) & forward 70-deg seeker FOV (no magic 180-deg U-turns;
+ *     close-in sharp-dodging FPVs can realistically slip past!)
+ *   - In-flight optical LOS check (loses lock after > 0.65s full occlusion behind terrain/buildings -> flies ballistic)
+ *   - 100% MP & Headless Client locality-safe!
  *
  * Arguments:
  * 0: Fired Projectile <OBJECT>
@@ -16,57 +23,205 @@ params [
     ["_tgt", objNull, [objNull]]
 ];
 
-if (isNull _proj || {isNull _tgt} || {!alive _tgt}) exitWith {};
+if (isNull _proj) exitWith {};
+
+private _pType = toLower (typeOf _proj);
+private _kind = if (_pType == "mdu_ammo_cuas_emp") then {
+    "EMP"
+} else {
+    if (_pType == "mdu_ammo_cuas_swarm") then {"SWARM"} else {"MICRO"}
+};
+
+// [proxRadius, effectRadius, maxSpeed, maxTurnDegPerSec]
+private _prof = switch (_kind) do {
+    case "EMP":   {[8.0, 18.0, 175, 105]};
+    case "SWARM": {[9.5, 16.0, 165,  95]};
+    default       {[5.5,  5.5, 185, 115]};
+};
+_prof params ["_proxRad", "_effRad", "_maxSpd", "_maxTurnDeg"];
 
 private _startTime = diag_tickTime;
+private _hasLock = (!isNull _tgt && {alive _tgt});
+private _initDir = velocity _proj;
+if (vectorMagnitude _initDir > 1) then {
+    _initDir = vectorNormalized _initDir;
+} else {
+    _initDir = vectorDir _proj;
+};
+private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
 
+// State: [_proj, _tgt, _t0, _kind, _proxRad, _effRad, _maxSpd, _maxTurnDeg, _popDir, _hasLock, _losLostDur, _lastLosCheck, _seekerLost]
 [
     {
         params ["_args", "_pfhId"];
-        _args params ["_proj", "_tgt", "_t0"];
+        _args params [
+            "_proj", "_tgt", "_t0", "_kind", "_proxRad", "_effRad", "_maxSpd", "_maxTurnDeg",
+            "_popDir", "_hasLock", "_losLostDur", "_lastLosCheck", "_seekerLost"
+        ];
 
         if (isNull _proj || {!alive _proj} || {(diag_tickTime - _t0) > 9.0}) exitWith {
             [_pfhId] call CBA_fnc_removePerFrameHandler;
         };
 
-        if (isNull _tgt || {!alive _tgt}) exitWith {
-            [_pfhId] call CBA_fnc_removePerFrameHandler;
+        private _now = diag_tickTime;
+        private _elapsed = _now - _t0;
+        private _pPos = getPosASL _proj;
+
+        // 1) Soft-launch upward pop-up arc (0.02s - 0.14s) so low shots clear sandbags/walls safely!
+        if (_elapsed >= 0.02 && {_elapsed < 0.14}) exitWith {
+            private _popSpd = (vectorMagnitude (velocity _proj)) max 68;
+            _proj setVelocity (_popDir vectorMultiply _popSpd);
+            _proj setVectorDirAndUp [_popDir, [0, 0, 1]];
         };
 
-        private _pPos = getPosASL _proj;
-        private _tPos = getPosASL _tgt;
-        private _dist = _pPos distance _tPos;
-        private _elapsed = diag_tickTime - _t0;
+        private _tPos = if (!isNull _tgt && {alive _tgt}) then {getPosASL _tgt} else {[0, 0, 0]};
+        private _dist = if (!isNull _tgt && {alive _tgt}) then {_pPos distance _tPos} else {99999};
 
-        // Proximity Airburst Flak (armed after 0.18s / ~12m safe distance -> explodes cleanly within 5.5m of target!)
-        if (_elapsed >= 0.18 && {_dist <= 5.5}) exitWith {
-            private _fx = createVehicle ["HelicopterExploSmall", ASLToAGL _pPos, [], 0, "CAN_COLLIDE"];
-            _fx setPosASL _pPos;
-            if (!isNull _tgt && {alive _tgt}) then {
-                [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
-                _tgt setDamage 1;
+        // Armed nose proximity fuze check (triggers on locked target OR any airborne drone passed in flight after 0.18s safe arming!)
+        private _proxHit = false;
+        private _proxTarget = objNull;
+        if (_elapsed >= 0.18) then {
+            if (!isNull _tgt && {alive _tgt} && {_dist <= _proxRad}) then {
+                _proxHit = true;
+                _proxTarget = _tgt;
+            } else {
+                // Dumbfire / ballistic proximity fuze (slightly tighter 4.5m on unguided MICRO; full 8m/9.5m on EMP/SWARM!)
+                private _ungRad = if (_kind == "MICRO") then {4.5} else {_proxRad};
+                private _ungSq = _ungRad * _ungRad;
+                {
+                    if (!isNull _x && {alive _x} && {[_x] call MDU_fnc_isDrone} && {((getPosASL _x) distanceSqr _pPos) <= _ungSq}) exitWith {
+                        _proxHit = true;
+                        _proxTarget = _x;
+                    };
+                } forEach allUnitsUAV;
             };
+        };
+
+        // 2) Proximity Detonation
+        if (_proxHit) exitWith {
+            switch (_kind) do {
+                case "EMP": {
+                    // Non-lethal 18m RF EMP pulse burst: drops all nearby RF drones cleanly in FALL mode without big blast!
+                    playSound3D ["mdu_jammer\sounds\mdu_emp_pulse.wav", objNull, false, _pPos, 3.2, 0.78, 120];
+                    if (hasInterface) then {
+                        private _pAGL = ASLToAGL _pPos;
+                        for "_k" from 0 to 11 do {
+                            private _v = [(random 18) - 9, (random 18) - 9, (random 14) - 7];
+                            drop [
+                                ["\A3\data_f\ParticleEffects\Universal\Universal", 16, 12, 8, 0], "", "Billboard",
+                                1, 0.55, _pAGL, _v, 0, 1.25, 1.0, 0.08, [0.9, 2.2, 0.4],
+                                [[0.35, 0.78, 1.0, 0.95], [0.55, 0.90, 1.0, 0.55], [0.8, 0.95, 1.0, 0]],
+                                [0.08], 1, 0, "", "", objNull
+                            ];
+                        };
+                    };
+                    // Jam every active RF drone within 18m in safe FALL (CRASH) mode; direct kinetic hit (<2.5m) still kills even Fiber-Optic!
+                    {
+                        if (!isNull _x && {alive _x} && {[_x] call MDU_fnc_isDrone}) then {
+                            private _d = (getPosASL _x) distance _pPos;
+                            if (_d <= _effRad) then {
+                                if !([_x] call MDU_fnc_isFiberOptic) then {
+                                    [_x, player, "EMP_GUN", "CRASH"] remoteExecCall ["MDU_fnc_jamDroneLocal", _x];
+                                } else {
+                                    if (_d <= 2.5) then {
+                                        [_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];
+                                        _x setDamage 1;
+                                    };
+                                };
+                            };
+                        };
+                    } forEach allUnitsUAV;
+                };
+
+                case "SWARM": {
+                    // Wide 16m triple-burst anti-swarm proximity airburst flak cloud!
+                    private _fx0 = createVehicle ["HelicopterExploSmall", ASLToAGL _pPos, [], 0, "CAN_COLLIDE"];
+                    _fx0 setPosASL _pPos;
+                    [_pPos] spawn {
+                        params ["_cASL"];
+                        sleep 0.06;
+                        {
+                            private _oASL = _cASL vectorAdd _x;
+                            private _fx = createVehicle ["HelicopterExploSmall", ASLToAGL _oASL, [], 0, "CAN_COLLIDE"];
+                            _fx setPosASL _oASL;
+                        } forEach [[4.5, -3.5, 2.0], [-4.5, 3.5, -1.5]];
+                    };
+                    // Destroy all drones/UAVs caught inside the 16m swarm-flak cloud (RF & Fiber-Optic!)
+                    {
+                        if (!isNull _x && {alive _x} && {[_x] call MDU_fnc_isDrone} && {((getPosASL _x) distance _pPos) <= _effRad}) then {
+                            [_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];
+                            _x setDamage 1;
+                        };
+                    } forEach allUnitsUAV;
+                };
+
+                default {
+                    // Standard MICRO proximity airburst flak (5.5m)
+                    private _fx = createVehicle ["HelicopterExploSmall", ASLToAGL _pPos, [], 0, "CAN_COLLIDE"];
+                    _fx setPosASL _pPos;
+                    if (!isNull _proxTarget && {alive _proxTarget}) then {
+                        [_proxTarget, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _proxTarget];
+                        _proxTarget setDamage 1;
+                    };
+                };
+            };
+
             deleteVehicle _proj;
             [_pfhId] call CBA_fnc_removePerFrameHandler;
         };
 
-        // Smooth 3D velocity-lead guidance starting after brief tube exit (0.06s)
-        if (_elapsed >= 0.06) then {
-            private _curVel = velocity _proj;
-            private _spd = ((vectorMagnitude _curVel) max 95) min 185;
-            private _accelSpd = (_spd + 6.5) min 180;
-            private _tLead = ((_dist / (_accelSpd max 100)) min 0.85) max 0.02;
-            private _aimASL = _tPos vectorAdd ((velocity _tgt) vectorMultiply _tLead);
-            private _wantDir = vectorNormalized (_aimASL vectorDiff _pPos);
-            private _curDir = if (vectorMagnitude _curVel > 1) then {vectorNormalized _curVel} else {_wantDir};
-            // High-G micro-interceptor agility (tightens close-in so dodging Crocus FPVs can't slip past!)
-            private _turnRate = if (_dist < 40) then {0.55} else {0.32};
-            private _newDir = vectorNormalized ((_curDir vectorMultiply (1 - _turnRate)) vectorAdd (_wantDir vectorMultiply _turnRate));
+        // If fired dumbfire (no optical lock) or seeker lost target -> let projectile fly naturally (proximity fuze still armed above!)
+        if (!_hasLock || {_seekerLost} || {isNull _tgt} || {!alive _tgt}) exitWith {};
 
-            _proj setVelocity (_newDir vectorMultiply _accelSpd);
-            _proj setVectorDirAndUp [_newDir, [0, 0, 1]];
+        private _toTgt = _tPos vectorDiff _pPos;
+        private _dirToTgt = if (_dist > 0.1) then {_toTgt vectorMultiply (1 / _dist)} else {vectorDir _proj};
+
+        // 3) Check forward seeker cone (+/-70 deg): if missile overshoots a sharp-dodging FPV, it CANNOT pull a magic 180 U-turn!
+        private _curVel = velocity _proj;
+        private _curSpd = vectorMagnitude _curVel;
+        private _curDir = if (_curSpd > 1) then {_curVel vectorMultiply (1 / _curSpd)} else {vectorDir _proj};
+
+        if (_elapsed > 0.25 && {(_curDir vectorDotProduct _dirToTgt) < (cos 70)}) exitWith {
+            _args set [12, true]; // Seeker gimbal limit exceeded -> realistic miss, flies inertial!
         };
+
+        // 4) Periodic in-flight optical LOS check (every 0.10s): > 0.65s full occlusion behind hill/building breaks optical lock!
+        if ((_now - _lastLosCheck) >= 0.10) then {
+            _args set [11, _now];
+            private _occluded = terrainIntersectASL [_pPos, _tPos vectorAdd [0, 0, 0.35]] ||
+                {lineIntersects [_pPos, _tPos vectorAdd [0, 0, 0.25], _proj, _tgt]};
+            if (_occluded) then {
+                _losLostDur = _losLostDur + 0.10;
+                _args set [10, _losLostDur];
+                if (_losLostDur >= 0.65) then {
+                    _args set [12, true];
+                };
+            } else {
+                _args set [10, 0];
+            };
+        };
+        if (_args select 12) exitWith {};
+
+        // 5) Realistic G-limited 3D velocity-lead proportional homing
+        private _accelSpd = ((_curSpd max 95) + 5.5) min _maxSpd;
+        private _tLead = ((_dist / (_accelSpd max 100)) min 0.85) max 0.02;
+        private _aimASL = _tPos vectorAdd ((velocity _tgt) vectorMultiply _tLead);
+        private _wantDir = vectorNormalized (_aimASL vectorDiff _pPos);
+
+        // Enforce physical max turn rate (deg/s) per 0.02s tick so close-in sharp-jinking FPVs can genuinely evade!
+        private _dot = ((_curDir vectorDotProduct _wantDir) min 1) max -1;
+        private _angDiff = acos _dot;
+        private _maxStep = _maxTurnDeg * 0.02;
+        private _newDir = if (_angDiff <= _maxStep || {_angDiff < 0.01}) then {
+            _wantDir
+        } else {
+            private _frac = (_maxStep / _angDiff) min 1;
+            vectorNormalized ((_curDir vectorMultiply (1 - _frac)) vectorAdd (_wantDir vectorMultiply _frac))
+        };
+
+        _proj setVelocity (_newDir vectorMultiply _accelSpd);
+        _proj setVectorDirAndUp [_newDir, [0, 0, 1]];
     },
     0.02,
-    [_proj, _tgt, _startTime]
+    [_proj, _tgt, _startTime, _kind, _proxRad, _effRad, _maxSpd, _maxTurnDeg, _popDir, _hasLock, 0, _startTime, false]
 ] call CBA_fnc_addPerFrameHandler;

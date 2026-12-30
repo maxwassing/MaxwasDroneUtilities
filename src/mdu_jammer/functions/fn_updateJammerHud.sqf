@@ -171,11 +171,20 @@ if (_showEsdCard) then {
         private _minRng = round (missionNamespace getVariable ["mdu_jammer_cuasMinRange", 30]);
         private _maxRng = round (missionNamespace getVariable ["mdu_jammer_cuasRange", 1000]);
         private _loaded = player ammo "MDU_Launcher_CUAS";
-        private _spares = {_x == "MDU_Mag_CUAS_Micro"} count (magazines player);
+        private _spares = {_x in ["MDU_Mag_CUAS_Micro", "MDU_Mag_CUAS_EMP", "MDU_Mag_CUAS_Swarm"]} count (magazines player);
+        private _curMag = (secondaryWeaponMagazine player) param [0, "MDU_Mag_CUAS_Micro"];
+        private _magMeta = switch (_curMag) do {
+            case "MDU_Mag_CUAS_EMP":   {["EMP 18m",   "18m Non-Lethal RF EMP Pulse (FALL)"]};
+            case "MDU_Mag_CUAS_Swarm": {["SWARM 16m", "16m Triple-Burst Anti-Swarm Flak"]};
+            default                    {["MICRO",     "5.5m Proximity Airburst Flak"]};
+        };
+        _magMeta params ["_magTag", "_magDesc"];
+
         private _cTgt   = missionNamespace getVariable ["mdu_cuas_target", objNull];
         private _cProg  = missionNamespace getVariable ["mdu_cuas_lockProg", 0];
         private _cLock  = missionNamespace getVariable ["mdu_cuas_locked", false];
         private _cDist  = round (missionNamespace getVariable ["mdu_cuas_dist", 0]);
+        private _denied = diag_tickTime < (missionNamespace getVariable ["mdu_cuas_lockDenyUntil", 0]);
 
         _eTxtR ctrlSetText format ["%1+%2", _loaded, _spares];
         _eTxtR ctrlSetTextColor (
@@ -186,31 +195,40 @@ if (_showEsdCard) then {
             }
         );
 
-        if (!isNull _cTgt && {alive _cTgt}) then {
-            private _cName = getText (configOf _cTgt >> "displayName");
-            private _cAlt  = round (((getPosATL _cTgt) select 2) max 0);
-            if (_cLock) then {
-                _eBorder ctrlSetBackgroundColor [0.20, 0.96, 0.44, 0.96];
-                _eTxtL ctrlSetText (if (_loaded > 0) then {format ["CUAS LOCKED — FIRE! [%1]", _cName]} else {format ["CUAS LOCKED (RELOAD!) [%1]", _cName]});
-                _eTxtL ctrlSetTextColor [0.32, 1.00, 0.50, 1];
-                _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | 5.5m Proximity Airburst", _cDist, _cAlt];
-                _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
-                _eFill ctrlSetBackgroundColor [0.26, 0.98, 0.48, 0.96];
-            } else {
-                _eBorder ctrlSetBackgroundColor [0.96, 0.66, 0.16, 0.92];
-                _eTxtL ctrlSetText format ["CUAS LOCKING %1%% — %2", round (_cProg * 100), _cName];
-                _eTxtL ctrlSetTextColor [1.00, 0.84, 0.34, 1];
-                _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | Keep optics on target", _cDist, _cAlt];
-                _eTxtSub ctrlSetTextColor [0.96, 0.90, 0.72, 0.94];
-                _eFill ctrlSetBackgroundColor [0.98, 0.72, 0.18, 0.96];
-            };
+        if (_denied && {!_cLock}) then {
+            _eBorder ctrlSetBackgroundColor [1.00, 0.24, 0.20, 0.96];
+            _eTxtL ctrlSetText format ["CUAS [%1] — OPTICAL LOCK REQUIRED!", _magTag];
+            _eTxtL ctrlSetTextColor [1.00, 0.36, 0.28, 1];
+            _eTxtSub ctrlSetText "Track drone in optics until 100% LOCK before firing";
+            _eTxtSub ctrlSetTextColor [1.00, 0.76, 0.70, 0.96];
+            _eFill ctrlSetBackgroundColor [1.00, 0.26, 0.20, 0.96];
         } else {
-            _eBorder ctrlSetBackgroundColor [0.22, 0.62, 0.88, 0.86];
-            _eTxtL ctrlSetText format ["MDU C-UAS OPTICAL | %1-%2m", _minRng, _maxRng];
-            _eTxtL ctrlSetTextColor [0.76, 0.92, 1.00, 1];
-            _eTxtSub ctrlSetText "Aim optics at any drone (inc. Crocus FPV / Fiber-Optic)";
-            _eTxtSub ctrlSetTextColor [0.62, 0.82, 0.94, 0.88];
-            _eFill ctrlSetBackgroundColor [0.26, 0.68, 0.94, 0.80];
+            if (!isNull _cTgt && {alive _cTgt}) then {
+                private _cName = getText (configOf _cTgt >> "displayName");
+                private _cAlt  = round (((getPosATL _cTgt) select 2) max 0);
+                if (_cLock) then {
+                    _eBorder ctrlSetBackgroundColor [0.20, 0.96, 0.44, 0.96];
+                    _eTxtL ctrlSetText (if (_loaded > 0) then {format ["LOCKED [%1] — FIRE! %2", _magTag, _cName]} else {format ["LOCKED (RELOAD!) %1", _cName]});
+                    _eTxtL ctrlSetTextColor [0.32, 1.00, 0.50, 1];
+                    _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | %3", _cDist, _cAlt, _magDesc];
+                    _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
+                    _eFill ctrlSetBackgroundColor [0.26, 0.98, 0.48, 0.96];
+                } else {
+                    _eBorder ctrlSetBackgroundColor [0.96, 0.66, 0.16, 0.92];
+                    _eTxtL ctrlSetText format ["LOCKING %1%% [%2] — %3", round (_cProg * 100), _magTag, _cName];
+                    _eTxtL ctrlSetTextColor [1.00, 0.84, 0.34, 1];
+                    _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | Keep optics on target", _cDist, _cAlt];
+                    _eTxtSub ctrlSetTextColor [0.96, 0.90, 0.72, 0.94];
+                    _eFill ctrlSetBackgroundColor [0.98, 0.72, 0.18, 0.96];
+                };
+            } else {
+                _eBorder ctrlSetBackgroundColor [0.22, 0.62, 0.88, 0.86];
+                _eTxtL ctrlSetText format ["CUAS [%1] | %2-%3m", _magTag, _minRng, _maxRng];
+                _eTxtL ctrlSetTextColor [0.76, 0.92, 1.00, 1];
+                _eTxtSub ctrlSetText format ["%1 | Aim optics at drone", _magDesc];
+                _eTxtSub ctrlSetTextColor [0.62, 0.82, 0.94, 0.88];
+                _eFill ctrlSetBackgroundColor [0.26, 0.68, 0.94, 0.80];
+            };
         };
 
         private _clampedC = (_cProg max 0.005) min 1;

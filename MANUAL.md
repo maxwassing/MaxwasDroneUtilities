@@ -45,7 +45,7 @@ Found in Eden under *Props → Supplies* and in Zeus:
   * **4× `MDU Scanner Antenna (1600m)`** (`MDU_Antenna_Scanner`)
   * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
   * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
-  * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× `MDU C-UAS Micro-Missile (30-1000m)`** (`MDU_Mag_CUAS_Micro`)
+  * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× each of all 3 optical canisters:** `MDU_Mag_CUAS_Micro` (`5.5 m` flak), `MDU_Mag_CUAS_EMP` (`18 m` non-lethal RF EMP pulse), and `MDU_Mag_CUAS_Swarm` (`16 m` triple-burst swarm flak)
   * **Complete Compatible Rifle & Shotgun Rack:** `2× AKM`, `2× AK-12`, `2× AKS-74U`, `2× SPAR-16 (HK416 5.56)`, `2× MX 6.5 Black`, `2× Kozlice 12G` *(+ automatically adds `2× GM HK 512` & `2× WS AA-40 12G` with `100×` MDU 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs whenever GM/WS are loaded)*
   * **100× of EVERY C-UAS Magazine & Battery:** `100×` of ALL 8 rifle mags (**Tracer Buckshot** & **50/50 FMJ+Tracer Buckshot** for 7.62 / 5.45 / 5.56 / 6.5), `100×` 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs, `100× MDU_Battery` *(+ `100× ACE_UAVBattery` & `40× DB_fpv_battery` if loaded)*
   * **Green & Anti-Drone Optics:** `8× ACO (Green)` (`optic_Aco_grn`), `4× Mk17 Holosight`, `4× ERCO`
@@ -80,11 +80,14 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 * Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun, Emerald/Amber = C-UAS Optical Launcher) dock seamlessly directly below the Radar HUD in the same screen corner.
 
 ### Hard-Kill Infantry C-UAS Weapons (Optical Launcher & Rifle Shot Mags)
-* **`MDU_Launcher_CUAS` + `MDU_Mag_CUAS_Micro` (Optical Anti-Drone Micro-Interceptor):**
+* **`MDU_Launcher_CUAS` (Optical Anti-Drone Interceptor Launcher — 3 Canister Types):**
   * Reuses Arma's compact Titan Compact 3D tube (`launch_B_Titan_short_F`) — zero custom `.p3d` models!
-  * **Optical Contrast Seeker (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` default lock):** tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Western Sahara Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
-  * Plays classic Stinger seeker growl while acquiring in optics and a steady high lock tone when ready; displays live target name, distance, altitude, and loaded+spare canisters (`1+3`) in the docked EW corner card.
-  * Lightweight canisters (`mass = 28`) guide in 3D with proportional velocity-lead homing and detonate via **5.5 m proximity airburst flak** (deadly to drones without destroying buildings or armored vehicles).
+  * **3D Optical Tracking Box & Seeker (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` lock):** Draws an amber 3D tracking box (`TRK % | dist`) directly over the drone inside your optics that snaps to bright emerald (`LOCK dist` / red `RELOAD`) at 100%, paired with Stinger seeker/lock tones and the docked EW corner card showing the active canister tag (`MICRO`, `EMP 18m`, `SWARM 16m`). Tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
+  * **Realistic Flight Kinematics & Optional Lock Gate:** Soft-launch upward pop-up (`+8.5°` for `0.14 s`) clears walls/berms safely; physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker gimbal cone**, and **`0.65 s` in-flight optical LOS loss** behind hills/buildings give fast, sharply maneuvering close-in FPVs a genuine chance to evade. Dumbfire is allowed by default (`mdu_jammer_cuasRequireLock = false`, armed nose proximity fuze still triggers on pass-by!), or mission makers can enforce optical lock via CBA.
+  * **3 Specialized Canisters (`100×` each in `MDU_Box_EW`):**
+    * **`MDU_Mag_CUAS_Micro` (`mass = 28`):** Agile (`185 m/s`, `115°/s`) **5.5 m proximity airburst flak** interceptor for single drones/UAVs (incl. Fiber-Optic), low ground splash (`hit = 28`).
+    * **`MDU_Mag_CUAS_EMP` (`mass = 30`):** Non-lethal **18 m RF EMP-Pulse Interceptor** (`175 m/s`, `105°/s`) — detonates at `≤ 8 m` with a 3D EMP pulse + blue electrical burst, cleanly dropping all RF drones within **`18 m`** in safe `FALL` mode (respects Fiber-Optic RF-immunity except `< 2.5 m` direct kinetic hit).
+    * **`MDU_Mag_CUAS_Swarm` (`mass = 45`):** Heavy **16 m Triple-Burst Swarm-Flak Canister** (`165 m/s`, `95°/s`) — detonates at `≤ 9.5 m` in a wide triple-burst proximity flak cloud destroying clustered FPV/UAV swarms (RF & Fiber-Optic).
 * **Pure-Config Anti-Drone Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):**
   * Integrated natively into Vanilla, GM, WS & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39`, `HunterShotgun_01_12GA`, `gm_magazineWell_12ga_7rnd`, `AA40_12Gauge` + `CBA_*` equivalents) so they work across Vanilla, GM, WS, CUP, NiArms, JCA & NAF weapons.
   * **Rifle Full Red-Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** `tracersEvery = 1` with 6 bright red-tracer tungsten micro-pellets per shot (clearly visible against daylight sky, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
@@ -177,6 +180,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_cuasRange` | `1000` m | Maximum optical lock-on range (`150–1500 m`) for `MDU_Launcher_CUAS` |
 | `mdu_jammer_cuasMinRange` | `30` m | Minimum optical lock-on range (`15–100 m`) for `MDU_Launcher_CUAS` |
 | `mdu_jammer_cuasLockTime` | `1.35` s | Seconds of optical tracking required to achieve lock (`0.4–4.0 s`) |
+| `mdu_jammer_cuasRequireLock` | `false` | Require 100% optical lock before firing `MDU_Launcher_CUAS` (`false` = dumbfire allowed; `true` = blocks LMB until locked) |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |

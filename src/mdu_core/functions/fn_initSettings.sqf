@@ -398,6 +398,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_cuasRequireLock",
+    "CHECKBOX",
+    ["C-UAS Launcher: Require Optical Lock to Fire", "When enabled, prevents dumbfire without an optical drone lock (like a real Stinger). Disabled by default so dumbfire is allowed."],
+    _catJam,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================

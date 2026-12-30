@@ -81,6 +81,7 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_jammer_gunCone", 0]) == 10} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasRange", 0]) == 1000} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasMinRange", 0]) == 30} &&
+        {!(missionNamespace getVariable ["mdu_jammer_cuasRequireLock", true])} &&
         {(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
@@ -94,7 +95,7 @@ mdu_smoke_started = true;
         !(isClass (configFile >> "CfgWeapons" >> _x))
     }) < 0;
     private _magsOk = ([
-        "MDU_Mag_CUAS_Micro",
+        "MDU_Mag_CUAS_Micro","MDU_Mag_CUAS_EMP","MDU_Mag_CUAS_Swarm",
         "MDU_30Rnd_762x39_CUAS_Shot","MDU_30Rnd_762x39_CUAS_Mix",
         "MDU_30Rnd_545x39_CUAS_Shot","MDU_30Rnd_545x39_CUAS_Mix",
         "MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix",
@@ -289,6 +290,8 @@ mdu_smoke_started = true;
         {"arifle_mx_black_f" in _wCargo} &&
         {!("sgun_huntershotgun_01_f" in _wCargo)} &&
         {({_x == "mdu_mag_cuas_micro"} count _mCargo) >= 100} &&
+        {({_x == "mdu_mag_cuas_emp"} count _mCargo) >= 100} &&
+        {({_x == "mdu_mag_cuas_swarm"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 100} &&
@@ -443,7 +446,8 @@ mdu_smoke_started = true;
         {(getNumber (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "tracersEvery")) == 1} &&
         {(getNumber (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_FlakLR" >> "tracersEvery")) == 1};
 
-    // Live 3D optical guidance & 5.5m proximity airburst flak against airborne UAV (even Fiber-Optic!)
+    // Live 3D optical guidance & proximity detonation for ALL 3 C-UAS Launcher Canisters!
+    // (1) MICRO: 5.5m proximity airburst flak vs Fiber-Optic UAV
     private _cuasTgt = createVehicle ["O_UAV_01_F", [6800, 6940, 65], [], 0, "FLY"];
     createVehicleCrew _cuasTgt;
     _cuasTgt setPosATL [6800, 6940, 65];
@@ -455,11 +459,60 @@ mdu_smoke_started = true;
     _cuasProj setVelocity [0, 65, 25];
     [_cuasProj, _cuasTgt] call MDU_fnc_guideCuasMissile;
 
-    private _tCuasEnd = diag_tickTime + 5.0;
-    waitUntil {sleep 0.1; !alive _cuasTgt || {diag_tickTime > _tCuasEnd}};
+    // (2) EMP: 18m non-lethal RF EMP pulse drops 2 RF UAVs in FALL mode while sparing nearby Fiber-Optic UAV (>2.5m)!
+    private _empTgt1 = createVehicle ["O_UAV_01_F", [6950, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _empTgt1;
+    _empTgt1 setPosATL [6950, 6940, 65];
+    _empTgt1 engineOn true;
+
+    private _empTgt2 = createVehicle ["O_UAV_01_F", [6961, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _empTgt2;
+    _empTgt2 setPosATL [6961, 6940, 65];
+    _empTgt2 engineOn true;
+
+    private _empFO = createVehicle ["O_UAV_01_F", [6940, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _empFO;
+    _empFO setPosATL [6940, 6940, 65];
+    _empFO engineOn true;
+    _empFO setVariable ["mdu_isFiberOptic", true, true];
+
+    private _empProj = createVehicle ["MDU_Ammo_CUAS_EMP", [6950, 6800, 15], [], 0, "CAN_COLLIDE"];
+    _empProj setPosASL [6950, 6800, 15];
+    _empProj setVelocity [0, 65, 25];
+    [_empProj, _empTgt1] call MDU_fnc_guideCuasMissile;
+
+    // (3) SWARM: 16m triple-burst anti-swarm flak destroys a 2-drone cluster (RF + Fiber-Optic!) with 1 shot
+    private _swTgt1 = createVehicle ["O_UAV_01_F", [7100, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _swTgt1;
+    _swTgt1 setPosATL [7100, 6940, 65];
+    _swTgt1 engineOn true;
+
+    private _swTgt2 = createVehicle ["O_UAV_01_F", [7110, 6940, 65], [], 0, "FLY"];
+    createVehicleCrew _swTgt2;
+    _swTgt2 setPosATL [7110, 6940, 65];
+    _swTgt2 engineOn true;
+    _swTgt2 setVariable ["mdu_isFiberOptic", true, true];
+
+    private _swProj = createVehicle ["MDU_Ammo_CUAS_Swarm", [7100, 6800, 15], [], 0, "CAN_COLLIDE"];
+    _swProj setPosASL [7100, 6800, 15];
+    _swProj setVelocity [0, 65, 25];
+    [_swProj, _swTgt1] call MDU_fnc_guideCuasMissile;
+
+    private _tCuasEnd = diag_tickTime + 5.5;
+    waitUntil {
+        sleep 0.1;
+        (!alive _cuasTgt &&
+        {(_empTgt1 getVariable ["mdu_jammed", false])} &&
+        {(_empTgt2 getVariable ["mdu_jammed", false])} &&
+        {!alive _swTgt1} && {!alive _swTgt2}) || {diag_tickTime > _tCuasEnd}
+    };
     private _cuasKillOk = !alive _cuasTgt;
-    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _flakOk && _mzfProxyOk && _redTrOk && _cuasKillOk, format ["wells=%1 pellets=%2 mix=%3 flak14=%4 mzfClean=%5 redTr=%6 cuasKill=%7", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, count mdu_smoke_flakSubs, _mzfProxyOk, _redTrOk, _cuasKillOk]] call _assert;
-    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj]);
+    private _empOk = (_empTgt1 getVariable ["mdu_jammed", false]) && {fuel _empTgt1 == 0} && {alive _empTgt1} &&
+        {(_empTgt2 getVariable ["mdu_jammed", false])} && {fuel _empTgt2 == 0} && {alive _empTgt2} &&
+        {!(_empFO getVariable ["mdu_jammed", false])} && {alive _empFO};
+    private _swarmOk = (!alive _swTgt1) && {!alive _swTgt2};
+    ["T14_CUAS_Launcher_And_ShotMags_Live", _wellsOk && _pelletOk && _mixOk && _flakOk && _mzfProxyOk && _redTrOk && _cuasKillOk && _empOk && _swarmOk, format ["wells=%1 pellets=%2 mix=%3 flak16=%4 mzfClean=%5 redTr=%6 micro=%7 emp=%8 swarm=%9", _wellsOk, count mdu_smoke_pellets, mdu_smoke_mixSubs, count mdu_smoke_flakSubs, _mzfProxyOk, _redTrOk, _cuasKillOk, _empOk, _swarmOk]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj] + crew _empTgt1 + [_empTgt1] + crew _empTgt2 + [_empTgt2] + crew _empFO + [_empFO, _empProj] + crew _swTgt1 + [_swTgt1] + crew _swTgt2 + [_swTgt2, _swProj]);
 
     // -------------------------------------------------------------------------
     // TEST 15: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)

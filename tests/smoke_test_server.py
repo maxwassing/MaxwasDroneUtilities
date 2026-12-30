@@ -82,7 +82,11 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_jammer_cuasRange", 0]) == 1000} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasMinRange", 0]) == 30} &&
         {!(missionNamespace getVariable ["mdu_jammer_cuasRequireLock", true])} &&
-        {(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", false])} &&
+        {(missionNamespace getVariable ["mdu_jammer_cuasShotsPerBattery", 0]) == 5} &&
+        {!(missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", true])} &&
+        {(missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 0]) == 100} &&
+        {!(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true])} &&
+        {(missionNamespace getVariable ["mdu_detector_arRd1Link", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
         {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
@@ -119,7 +123,9 @@ mdu_smoke_started = true;
     private _slot2 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot2" >> "compatibleItems");
     private _slot3 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems");
     private _slotsOk = ("MDU_Antenna_Hijack" in _slot1) && {"MDU_Antenna_Scanner" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
-    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk]] call _assert;
+    private _glassesOk = (isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR")) && {isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR_Blk")};
+    private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponEmpty") && {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0};
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 esdClean=%8", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _esdCleanOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 3: Gun Power Profile (200/400/600m & 600/1200/1800m) + Antenna Role
@@ -303,6 +309,8 @@ mdu_smoke_started = true;
         {"optic_aco_grn" in _iCargo} &&
         {"optic_holosight_blk_f" in _iCargo} &&
         {"mdu_dronedetector" in _iCargo} &&
+        {"mdu_goggles_ar" in _iCargo} &&
+        {"mdu_goggles_ar_blk" in _iCargo} &&
         {({_x == "mdu_battery"} count _iCargo) >= 100} &&
         {"mdu_antenna_scanner" in _iCargo} &&
         {"mdu_antenna_jammer" in _iCargo} &&
@@ -459,15 +467,15 @@ mdu_smoke_started = true;
     _cuasProj setVelocity [0, 65, 25];
     [_cuasProj, _cuasTgt] call MDU_fnc_guideCuasMissile;
 
-    // (2) EMP: 18m non-lethal RF EMP pulse drops 2 RF UAVs in FALL mode while sparing nearby Fiber-Optic UAV (>2.5m)!
+    // (2) EMP: Wide-area 100m non-lethal RF EMP pulse drops 2 spread-out RF UAVs (75m apart!) in FALL mode while sparing nearby Fiber-Optic UAV (>2.5m)!
     private _empTgt1 = createVehicle ["O_UAV_01_F", [6950, 6940, 65], [], 0, "FLY"];
     createVehicleCrew _empTgt1;
     _empTgt1 setPosATL [6950, 6940, 65];
     _empTgt1 engineOn true;
 
-    private _empTgt2 = createVehicle ["O_UAV_01_F", [6961, 6940, 65], [], 0, "FLY"];
+    private _empTgt2 = createVehicle ["O_UAV_01_F", [7025, 6940, 65], [], 0, "FLY"];
     createVehicleCrew _empTgt2;
-    _empTgt2 setPosATL [6961, 6940, 65];
+    _empTgt2 setPosATL [7025, 6940, 65];
     _empTgt2 engineOn true;
 
     private _empFO = createVehicle ["O_UAV_01_F", [6940, 6940, 65], [], 0, "FLY"];
@@ -481,20 +489,20 @@ mdu_smoke_started = true;
     _empProj setVelocity [0, 65, 25];
     [_empProj, _empTgt1] call MDU_fnc_guideCuasMissile;
 
-    // (3) SWARM: 16m triple-burst anti-swarm flak destroys a 2-drone cluster (RF + Fiber-Optic!) with 1 shot
-    private _swTgt1 = createVehicle ["O_UAV_01_F", [7100, 6940, 65], [], 0, "FLY"];
+    // (3) SWARM: 18m triple-burst anti-swarm flak destroys a 2-drone cluster (RF + Fiber-Optic!) with 1 shot
+    private _swTgt1 = createVehicle ["O_UAV_01_F", [7200, 6940, 65], [], 0, "FLY"];
     createVehicleCrew _swTgt1;
-    _swTgt1 setPosATL [7100, 6940, 65];
+    _swTgt1 setPosATL [7200, 6940, 65];
     _swTgt1 engineOn true;
 
-    private _swTgt2 = createVehicle ["O_UAV_01_F", [7110, 6940, 65], [], 0, "FLY"];
+    private _swTgt2 = createVehicle ["O_UAV_01_F", [7212, 6940, 65], [], 0, "FLY"];
     createVehicleCrew _swTgt2;
-    _swTgt2 setPosATL [7110, 6940, 65];
+    _swTgt2 setPosATL [7212, 6940, 65];
     _swTgt2 engineOn true;
     _swTgt2 setVariable ["mdu_isFiberOptic", true, true];
 
-    private _swProj = createVehicle ["MDU_Ammo_CUAS_Swarm", [7100, 6800, 15], [], 0, "CAN_COLLIDE"];
-    _swProj setPosASL [7100, 6800, 15];
+    private _swProj = createVehicle ["MDU_Ammo_CUAS_Swarm", [7200, 6800, 15], [], 0, "CAN_COLLIDE"];
+    _swProj setPosASL [7200, 6800, 15];
     _swProj setVelocity [0, 65, 25];
     [_swProj, _swTgt1] call MDU_fnc_guideCuasMissile;
 

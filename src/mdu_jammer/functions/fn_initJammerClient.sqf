@@ -29,6 +29,7 @@ mdu_cuas_locked         = false;
 mdu_cuas_dist           = 0;
 mdu_cuas_lastTone       = 0;
 mdu_cuas_lockDenyUntil  = 0;
+mdu_cuas_cluCharge      = 0;        // Starts unpowered (0%): load an MDU_Battery / ACE_UAVBattery via RCtrl+R or Scroll!
 
 // Resolve native Arma 3 optical targeting cursor textures once (100% vanilla, 0 missing-texture risk!)
 mdu_cuas_iconTrack = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
@@ -102,16 +103,29 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
 
 // Respawn-safe FiredMan hook for MDU C-UAS Optical Micro-Interceptor Launcher (guides locked shots + soft-launch on all shots!)
 ["unit", {
-    params ["_newUnit"];
+    params ["_newUnit", "_oldUnit"];
+    if (!isNull _oldUnit && {!alive _oldUnit}) then {
+        mdu_cuas_cluCharge = 0;
+    };
     if (isNull _newUnit || {_newUnit getVariable ["mdu_cuas_firedEhAdded", false]}) exitWith {};
     _newUnit setVariable ["mdu_cuas_firedEhAdded", true];
     _newUnit addEventHandler ["FiredMan", {
         params ["", "_weapon", "", "", "", "", "_projectile"];
         if (_weapon == "MDU_Launcher_CUAS" && {!isNull _projectile}) then {
             private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
-            private _locked = (missionNamespace getVariable ["mdu_cuas_locked", false]) && {!isNull _tgt} && {alive _tgt};
-            [_projectile, if (_locked) then {_tgt} else {objNull}] call MDU_fnc_guideCuasMissile;
+            private _unlimClu = missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false];
+            private _hasCluPwr = _unlimClu || {(missionNamespace getVariable ["mdu_cuas_cluCharge", 0]) > 0.1};
+            private _locked = _hasCluPwr && {(missionNamespace getVariable ["mdu_cuas_locked", false])} && {!isNull _tgt} && {alive _tgt};
+            [_projectile, if (_locked) then {_tgt} else {objNull}, player] call MDU_fnc_guideCuasMissile;
             if (_locked) then {
+                if (!_unlimClu) then {
+                    private _shots = (missionNamespace getVariable ["mdu_jammer_cuasShotsPerBattery", 5]) max 1;
+                    mdu_cuas_cluCharge = ((mdu_cuas_cluCharge - (100 / _shots)) max 0);
+                    if (mdu_cuas_cluCharge <= 0.1) then {
+                        mdu_cuas_cluCharge = 0;
+                        playSound3D ["mdu_jammer\sounds\mdu_battery_empty.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.15], 1.2, 1.0, 12];
+                    };
+                };
                 mdu_cuas_lockProg = 0;
                 mdu_cuas_locked = false;
             };
@@ -119,10 +133,12 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
     }];
 }, true] call CBA_fnc_addPlayerEventHandler;
 
-// Client-side 3D Optical Tracking Box inside launcher sight (0 server CPU; idle-returns in 1 check when not holding launcher!)
+// Client-side 3D Optical Tracking Box ONLY inside launcher CLU optics (cameraView == "GUNNER") when CLU battery is loaded!
 addMissionEventHandler ["Draw3D", {
     if (isNull player || {!alive player} || {visibleMap} || {dialog}) exitWith {};
     if ((currentWeapon player) != "MDU_Launcher_CUAS") exitWith {};
+    if (cameraView != "GUNNER") exitWith {};
+    if (!(missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false]) && {(missionNamespace getVariable ["mdu_cuas_cluCharge", 0]) <= 0.1}) exitWith {};
     private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
     if (isNull _tgt || {!alive _tgt}) exitWith {};
 

@@ -216,18 +216,27 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_scannerMapMarkers",
     "CHECKBOX",
-    ["Scanner Antenna Client-Side Map / Minimap Dot", "When scanning or pinging a drone with the MDU Scanner Antenna, places a clean temporary dot on YOUR own map & minimap (client-side only, no popups)."],
+    ["Scanner Antenna Client-Side Map Dot (Optional)", "Disabled by default for pure milsim. When enabled, scanning or pinging a drone places a temporary local dot on your own map & minimap."],
     _catAud,
-    true,
+    false,
     1
 ] call CBA_fnc_addSetting;
 
 [
     "mdu_detector_scannerPingDuration",
     "SLIDER",
-    ["Scanner RF Ping Lock Duration (s)", "How many seconds a Scanner Antenna active RF Ping stays locked on your EW strip, RD-1 Radar (zero-jitter IFF), and personal minimap dot (default 60s)."],
+    ["Scanner RF Ping / AR Tag Duration (s)", "How many seconds a Scanner Antenna active RF Ping stays locked on your EW strip, MDU AR Visor 3D tag, and RD-1 Radar IFF (default 60s)."],
     _catAud,
     [10, 180, 60, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_arRd1Link",
+    "CHECKBOX",
+    ["MDU AR Visor: Link Close-Range RD-1 Blips", "When wearing the MDU C-UAS AR Visor with a powered-ON RD-1 Drone Detector, also show muted unidentified RF brackets on line-of-sight drones within 300m (IFF still requires Scanner Antenna)."],
+    _catAud,
+    true,
     1
 ] call CBA_fnc_addSetting;
 
@@ -404,6 +413,33 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     ["C-UAS Launcher: Require Optical Lock to Fire", "When enabled, prevents dumbfire without an optical drone lock (like a real Stinger). Disabled by default so dumbfire is allowed."],
     _catJam,
     false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasShotsPerBattery",
+    "SLIDER",
+    ["C-UAS Launcher CLU: Guided Shots per Battery", "How many optically guided launches one MDU_Battery / ACE_UAVBattery powers in the C-UAS Launcher CLU (default 5 shots = 20% per guided shot; dumbfire uses 0%)."],
+    _catJam,
+    [1, 10, 5, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasUnlimitedBattery",
+    "CHECKBOX",
+    ["C-UAS Launcher CLU: Unlimited Battery (Optional)", "When enabled, the C-UAS Launcher optical CLU does not require loading an MDU_Battery / ACE_UAVBattery."],
+    _catJam,
+    false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_cuasEmpRadius",
+    "SLIDER",
+    ["C-UAS EMP-Pulse Rocket Blast Radius (m)", "Wide-area RF EMP shutdown radius in meters for the MDU_Mag_CUAS_EMP anti-swarm canister (default 100m; drops all RF drones in FALL mode, respects Fiber-Optic immunity)."],
+    _catJam,
+    [30, 250, 100, 0],
     1
 ] call CBA_fnc_addSetting;
 

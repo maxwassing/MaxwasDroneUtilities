@@ -10,6 +10,8 @@ class CfgPatches {
         };
         requiredVersion = 2.06;
         requiredAddons[] = {
+            "A3_Characters_F",
+            "A3_Characters_F_Beta",
             "A3_Data_F",
             "A3_UI_F",
             "A3_Weapons_F",
@@ -24,6 +26,27 @@ class CfgPatches {
 };
 
 #include "ui\detectorUI.hpp"
+
+class CfgGlasses {
+    class G_Tactical_Clear;
+    class G_Tactical_Black;
+
+    class MDU_Goggles_AR: G_Tactical_Clear {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU C-UAS AR Visor (Clear)";
+        descriptionShort = "Lightweight tactical AR eyewear that projects 3D target brackets onto drones tagged by your MDU Scanner Antenna (and optionally links close-range RD-1 Detector contacts).";
+        identityTypes[] = {};
+    };
+
+    class MDU_Goggles_AR_Blk: G_Tactical_Black {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU C-UAS AR Visor (Tinted)";
+        descriptionShort = "Tinted tactical AR eyewear that projects 3D target brackets onto drones tagged by your MDU Scanner Antenna (and optionally links close-range RD-1 Detector contacts).";
+        identityTypes[] = {};
+    };
+};
 
 class CfgWeapons {
     class CBA_MiscItem;
@@ -116,6 +139,7 @@ class CfgFunctions {
             class preInitDetector {};
             class initDetector {};
             class hasDetector {};
+            class hasArGoggles {};
             class keyGuard {};
             class setupACEActions {};
             class toggleHUD {};

@@ -167,15 +167,19 @@ if (_showEsdCard) then {
     private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
 
     if (_showCuas) then {
-        // MDU C-UAS Optical Interceptor Launcher status card (30-1000m, tracks FPVs + Fiber-Optic!)
+        // MDU C-UAS Optical Interceptor Launcher status card (optics-only CLU + MDU_Battery shot charge!)
         private _minRng = round (missionNamespace getVariable ["mdu_jammer_cuasMinRange", 30]);
         private _maxRng = round (missionNamespace getVariable ["mdu_jammer_cuasRange", 1000]);
+        private _empRad = round (missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 100]);
         private _loaded = player ammo "MDU_Launcher_CUAS";
         private _spares = {_x in ["MDU_Mag_CUAS_Micro", "MDU_Mag_CUAS_EMP", "MDU_Mag_CUAS_Swarm"]} count (magazines player);
+        private _unlimClu = missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false];
+        private _cluChg = if (_unlimClu) then {100} else {round (missionNamespace getVariable ["mdu_cuas_cluCharge", 0])};
+        private _cluStr = if (_unlimClu) then {"INF"} else {format ["%1%%", _cluChg]};
         private _curMag = (secondaryWeaponMagazine player) param [0, "MDU_Mag_CUAS_Micro"];
         private _magMeta = switch (_curMag) do {
-            case "MDU_Mag_CUAS_EMP":   {["EMP 18m",   "18m Non-Lethal RF EMP Pulse (FALL)"]};
-            case "MDU_Mag_CUAS_Swarm": {["SWARM 16m", "16m Triple-Burst Anti-Swarm Flak"]};
+            case "MDU_Mag_CUAS_EMP":   {[format ["EMP %1m", _empRad], format ["%1m Non-Lethal RF EMP (FALL)", _empRad]]};
+            case "MDU_Mag_CUAS_Swarm": {["SWARM 18m", "18m Triple-Burst Anti-Swarm Flak"]};
             default                    {["MICRO",     "5.5m Proximity Airburst Flak"]};
         };
         _magMeta params ["_magTag", "_magDesc"];
@@ -195,11 +199,20 @@ if (_showEsdCard) then {
             }
         );
 
+        if (_cluChg <= 0) then {
+            _eBorder ctrlSetBackgroundColor [0.96, 0.42, 0.14, 0.94];
+            _eTxtL ctrlSetText format ["CUAS [%1] | CLU NO BATTERY", _magTag];
+            _eTxtL ctrlSetTextColor [1.00, 0.56, 0.24, 1];
+            _eTxtSub ctrlSetText "RCtrl+R / Scroll: Load MDU Battery (Dumbfire OK)";
+            _eTxtSub ctrlSetTextColor [1.00, 0.84, 0.62, 0.95];
+            _eFill ctrlSetBackgroundColor [0.96, 0.34, 0.16, 0.90];
+            _cProg = 0.02;
+        } else {
         if (_denied && {!_cLock}) then {
             _eBorder ctrlSetBackgroundColor [1.00, 0.24, 0.20, 0.96];
             _eTxtL ctrlSetText format ["CUAS [%1] — OPTICAL LOCK REQUIRED!", _magTag];
             _eTxtL ctrlSetTextColor [1.00, 0.36, 0.28, 1];
-            _eTxtSub ctrlSetText "Track drone in optics until 100% LOCK before firing";
+            _eTxtSub ctrlSetText "Look through CLU sight until 100% LOCK before firing";
             _eTxtSub ctrlSetTextColor [1.00, 0.76, 0.70, 0.96];
             _eFill ctrlSetBackgroundColor [1.00, 0.26, 0.20, 0.96];
         } else {
@@ -210,25 +223,27 @@ if (_showEsdCard) then {
                     _eBorder ctrlSetBackgroundColor [0.20, 0.96, 0.44, 0.96];
                     _eTxtL ctrlSetText (if (_loaded > 0) then {format ["LOCKED [%1] — FIRE! %2", _magTag, _cName]} else {format ["LOCKED (RELOAD!) %1", _cName]});
                     _eTxtL ctrlSetTextColor [0.32, 1.00, 0.50, 1];
-                    _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | %3", _cDist, _cAlt, _magDesc];
+                    _eTxtSub ctrlSetText format ["%1m | ALT %2m | CLU %3 | %4", _cDist, _cAlt, _cluStr, _magDesc];
                     _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
                     _eFill ctrlSetBackgroundColor [0.26, 0.98, 0.48, 0.96];
                 } else {
                     _eBorder ctrlSetBackgroundColor [0.96, 0.66, 0.16, 0.92];
                     _eTxtL ctrlSetText format ["LOCKING %1%% [%2] — %3", round (_cProg * 100), _magTag, _cName];
                     _eTxtL ctrlSetTextColor [1.00, 0.84, 0.34, 1];
-                    _eTxtSub ctrlSetText format ["DIST %1m | ALT %2m | Keep optics on target", _cDist, _cAlt];
+                    _eTxtSub ctrlSetText format ["%1m | ALT %2m | CLU %3 | Hold sight steady", _cDist, _cAlt, _cluStr];
                     _eTxtSub ctrlSetTextColor [0.96, 0.90, 0.72, 0.94];
                     _eFill ctrlSetBackgroundColor [0.98, 0.72, 0.18, 0.96];
                 };
             } else {
                 _eBorder ctrlSetBackgroundColor [0.22, 0.62, 0.88, 0.86];
-                _eTxtL ctrlSetText format ["CUAS [%1] | %2-%3m", _magTag, _minRng, _maxRng];
+                _eTxtL ctrlSetText format ["CUAS [%1] | CLU %2 | %3-%4m", _magTag, _cluStr, _minRng, _maxRng];
                 _eTxtL ctrlSetTextColor [0.76, 0.92, 1.00, 1];
-                _eTxtSub ctrlSetText format ["%1 | Aim optics at drone", _magDesc];
+                _eTxtSub ctrlSetText format ["Look in optics (RMB) to lock | %1", _magDesc];
                 _eTxtSub ctrlSetTextColor [0.62, 0.82, 0.94, 0.88];
                 _eFill ctrlSetBackgroundColor [0.26, 0.68, 0.94, 0.80];
+                _cProg = (_cluChg / 100) max 0.01;
             };
+        };
         };
 
         private _clampedC = (_cProg max 0.005) min 1;
@@ -291,9 +306,9 @@ if (_showEsdCard) then {
             _scnDetail params ["_subTxt", "_allyCol"];
             _eTxtL ctrlSetText format ["%1 | %2", _rTag, _infoTxt];
             _eTxtL ctrlSetTextColor _allyCol;
-            _eTxtSub ctrlSetText format ["%1  [LMB:PING/CAM]", _subTxt];
-            _eTxtSub ctrlSetTextColor (if (_isTx) then {[1.0, 0.34, 0.24, 1]} else {[0.82, 0.98, 0.90, 0.95]});
-            _eBorder ctrlSetBackgroundColor (if (_isTx) then {[0.96, 0.26, 0.20, 0.95]} else {_bCol});
+            _eTxtSub ctrlSetText _subTxt;
+            _eTxtSub ctrlSetTextColor (if (_isTx) then {[1.0, 0.34, 0.24, 1]} else {[0.86, 0.98, 0.92, 0.96]});
+            _eBorder ctrlSetBackgroundColor (if (_isTx) then {[0.32, 0.98, 0.56, 0.96]} else {_bCol});
         } else {
             if (_infoTxt == "") then {
                 private _idle = switch (_role) do {

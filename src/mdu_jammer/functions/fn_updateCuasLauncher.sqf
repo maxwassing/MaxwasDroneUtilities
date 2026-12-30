@@ -19,6 +19,15 @@ if ((currentWeapon player) != "MDU_Launcher_CUAS" || {visibleMap} || {dialog}) e
     mdu_cuas_locked = false;
 };
 
+// Realistic CLU rule: optical seeker ONLY operates when looking through the launcher sight (GUNNER) AND CLU battery is charged!
+private _hasCluPwr = (missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false]) || {(missionNamespace getVariable ["mdu_cuas_cluCharge", 0]) > 0.1};
+if (!_hasCluPwr || {cameraView != "GUNNER"}) exitWith {
+    mdu_cuas_target = objNull;
+    mdu_cuas_lockProg = 0;
+    mdu_cuas_locked = false;
+    mdu_cuas_dist = 0;
+};
+
 private _minRng   = (missionNamespace getVariable ["mdu_jammer_cuasMinRange", 30]) max 15;
 private _maxRng   = (missionNamespace getVariable ["mdu_jammer_cuasRange", 1000]) max 150;
 private _lockTime = (missionNamespace getVariable ["mdu_jammer_cuasLockTime", 1.35]) max 0.35;

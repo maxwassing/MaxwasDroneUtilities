@@ -29,6 +29,11 @@ mdu_det_knownDrones     = [];            // Drones already alerted with "new con
 mdu_det_nextBeepTime    = 0;             // Next proximity beep diag_tickTime
 mdu_det_lastNewAlert    = 0;             // Anti-spam cooldown for simultaneous swarm spawn
 mdu_det_spectrumActive  = false;         // Tracks whether we currently control #EM_Values
+mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 10 Hz, 0 raycasts in Draw3D!)
+mdu_det_arIconDiamond   = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
+if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\diamond_ca.paa";};
+mdu_det_arIconBox       = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
+if (mdu_det_arIconBox == "") then {mdu_det_arIconBox = "\a3\ui_f\data\map\markers\military\box_ca.paa";};
 
 // Modifier key state (distinguishes Right Ctrl from Left Ctrl stance-adjust)
 mdu_det_lctrlDown       = false;
@@ -136,6 +141,7 @@ mdu_det_rctrlDown       = false;
 
         if (!_hasDet || {!mdu_det_powerOn} || {_isUnconscious}) then {
             mdu_det_lastContacts = [];
+            mdu_det_arRd1Visible = [];
             if (!_hasDet || {!mdu_det_powerOn}) then {
                 mdu_det_knownDrones = [];
             };
@@ -148,6 +154,24 @@ mdu_det_rctrlDown       = false;
             private _selRange = (mdu_det_ranges select mdu_det_rangeIdx) min _maxCap;
 
             mdu_det_lastContacts = [player, _selRange, false] call MDU_fnc_scanDrones;
+
+            // Update AR Visor close-range LOS cache (<= 300m) ONLY when player actually wears MDU AR Goggles!
+            if ((missionNamespace getVariable ["mdu_detector_arRd1Link", true]) && {[player] call MDU_fnc_hasArGoggles}) then {
+                private _eye = eyePos player;
+                private _visList = [];
+                {
+                    _x params ["_d", "_dist"];
+                    if (_dist <= 300 && {alive _d} && {_d isKindOf "Air"}) then {
+                        private _tPos = (getPosASL _d) vectorAdd [0, 0, 0.25];
+                        if (!terrainIntersectASL [_eye, _tPos] && {!(lineIntersects [_eye, _tPos, player, _d])}) then {
+                            _visList pushBack _d;
+                        };
+                    };
+                } forEach mdu_det_lastContacts;
+                mdu_det_arRd1Visible = _visList;
+            } else {
+                mdu_det_arRd1Visible = [];
+            };
 
             // Background 3D audio alerts & proximity beeps (heard by teammates!)
             [] call MDU_fnc_updateAudio;
@@ -168,3 +192,51 @@ mdu_det_rctrlDown       = false;
     },
     0.10
 ] call CBA_fnc_addPerFrameHandler;
+
+// 3) Client-only MDU C-UAS AR Visor 3D Projection (0 server CPU; instant exit when not wearing MDU_Goggles_AR!)
+addMissionEventHandler ["Draw3D", {
+    if (isNull player || {!alive player} || {visibleMap} || {dialog}) exitWith {};
+    if !([player] call MDU_fnc_hasArGoggles) exitWith {};
+    // Avoid overlapping with C-UAS Launcher's own optical CLU sight box
+    if ((currentWeapon player) == "MDU_Launcher_CUAS" && {cameraView == "GUNNER"}) exitWith {};
+
+    private _now = diag_tickTime;
+    private _drawn = [];
+
+    // (A) Actively Scanner-tagged drones (full color-coded IFF + Type + Distance — persists while holding shotgun/rifle!)
+    private _pings = missionNamespace getVariable ["mdu_det_scnPings", nil];
+    if (!isNil "_pings" && {count _pings > 0}) then {
+        {
+            _y params ["_d", "_exp", "_ally", "_col", "_name"];
+            if (!isNull _d && {alive _d} && {_now < _exp}) then {
+                private _rem = _exp - _now;
+                private _alpha = if (_rem < 5) then {(_rem / 5) max 0.25} else {0.92};
+                private _c = [_col select 0, _col select 1, _col select 2, _alpha];
+                private _dist = round (player distance _d);
+                private _pos = _d modelToWorldVisual [0, 0, 0.18];
+                drawIcon3D [mdu_det_arIconDiamond, _c, _pos, 0.92, 0.92, 0, format ["[%1] %2 | %3m", _ally, _name, _dist], 2, 0.029, "PuristaBold", "center", false];
+                _drawn pushBack _d;
+            };
+        } forEach _pings;
+    };
+
+    // (B) Untapped RF signature currently under Scanner Antenna aim -> amber preview bracket ("LMB: TAG")
+    private _aimObj = missionNamespace getVariable ["mdu_esd_scnAimObj", objNull];
+    if (!isNull _aimObj && {alive _aimObj} && {!(_aimObj in _drawn)}) then {
+        private _dist = round (player distance _aimObj);
+        private _pos = _aimObj modelToWorldVisual [0, 0, 0.18];
+        drawIcon3D [mdu_det_arIconBox, [1.00, 0.78, 0.22, 0.88], _pos, 1.00, 1.00, 0, format ["RF? %1m [LMB]", _dist], 2, 0.028, "PuristaMedium", "center", false];
+        _drawn pushBack _aimObj;
+    };
+
+    // (C) Optional RD-1 Detector close-range LOS link (<= 300m, muted amber, NO free IFF — Scanner still required for IFF!)
+    if !(mdu_det_arRd1Visible isEqualTo []) then {
+        {
+            if (!isNull _x && {alive _x} && {!(_x in _drawn)}) then {
+                private _dist = round (player distance _x);
+                private _pos = _x modelToWorldVisual [0, 0, 0.18];
+                drawIcon3D [mdu_det_arIconBox, [0.95, 0.72, 0.24, 0.58], _pos, 0.72, 0.72, 0, format ["RF %1m", _dist], 2, 0.025, "PuristaMedium", "center", false];
+            };
+        } forEach mdu_det_arRd1Visible;
+    };
+}];

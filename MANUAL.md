@@ -1,6 +1,6 @@
 # Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
 
-> **For Players & Arma3Sync:** No Python required. All 19 sounds, UI layouts, items, and scripts are packed inside the 6 `.pbo` files in `addons\`. Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+> **For Players & Arma3Sync:** No Python required. All 19 sounds, UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS visual compat patches, ~1.15 MB total). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
 
 ---
 
@@ -24,7 +24,7 @@ All keybinds can be customized via **Esc → Options → Controls → Configure 
 |---|---|
 | **`Right Ctrl + J`** | Toggle **RF Jammer Backpack** ON / OFF *(amber status strip docks directly under radar)* |
 | **`Right Ctrl + U`** | Cycle Jammer Backpack power: **`LOW (50m, ~6 min)`** → **`MED (100m, ~3 min)`** → **`HIGH / OVERDRIVE (200m, ~1 min)`** |
-| **`Right Ctrl + R`** | Reload **Jammer Backpack** battery *(allowed below 50% threshold to prevent waste)* |
+| **`Right Ctrl + R`** | Reload **C-UAS Launcher CLU** battery (when holding launcher) OR **Jammer Backpack** battery *(allowed below 50% threshold)* |
 | **Standard `R`** *(holding MDU EW Gun)* | Reload **MDU EW Spectrum Gun** battery *(allowed below 50%; never interferes with rifles)* |
 | **`Page Up` / `Page Down`** *(standard weapon zeroing keys, holding MDU EW Gun)* | Adjust MDU EW Gun range & power: **`ECO` (50% range, 0.5× drain)** → **`STD` (100%, 1.0×)** → **`BOOST` (150%, 2.25×)** |
 | **Scroll Wheel (`MDU Gun \| Swap Antenna`)** | Cycle carried MDU antennas with native hand animation (`GestureChangeAntenna`) & 3D swap audio |
@@ -41,11 +41,12 @@ All actions are also available via **ACE Self-Interaction → Equipment → Dron
 Found in Eden under *Props → Supplies* and in Zeus:
 * **`MDU All-in-One EW Crate`** (`MDU_Box_EW`):
   * **8× `MDU Drone Detector (RD-1)`** (`MDU_DroneDetector`) — fits in uniform/vest/backpack (keeps GPS/MicroDAGR slot free)
-  * **4× `MDU EW Spectrum Gun`** (`MDU_EW_Gun`) — dedicated weapon class (leaves Contact DLC 100% intact)
+  * **8× `MDU C-UAS AR Visor`** (`4× MDU_Goggles_AR` Clear + `4× MDU_Goggles_AR_Blk` Tinted) — lightweight tactical eyewear projecting 3D target brackets onto Scanner-tagged drones (and optional close-range RD-1 LOS contacts)
+  * **4× `MDU EW Spectrum Gun`** (`MDU_EW_Gun`) — dedicated weapon class (leaves Contact DLC 100% intact; strips Contact's floating RF UI & tilted ADS screen for crisp straight-ahead aiming)
   * **4× `MDU Scanner Antenna (1600m)`** (`MDU_Antenna_Scanner`)
   * **4× `MDU EMP Jammer Antenna (400m)`** (`MDU_Antenna_Jammer`)
   * **4× `MDU Hijack Antenna (400m)`** (`MDU_Antenna_Hijack`)
-  * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× each of all 3 optical canisters:** `MDU_Mag_CUAS_Micro` (`5.5 m` flak), `MDU_Mag_CUAS_EMP` (`18 m` non-lethal RF EMP pulse), and `MDU_Mag_CUAS_Swarm` (`16 m` triple-burst swarm flak)
+  * **4× `MDU C-UAS Interceptor Launcher`** (`MDU_Launcher_CUAS`) + **100× each of all 3 optical canisters:** `MDU_Mag_CUAS_Micro` (`5.5 m` flak), `MDU_Mag_CUAS_EMP` (`100 m` wide-area anti-swarm RF EMP pulse), and `MDU_Mag_CUAS_Swarm` (`18 m` triple-burst swarm flak)
   * **Complete Compatible Rifle & Shotgun Rack:** `2× AKM`, `2× AK-12`, `2× AKS-74U`, `2× SPAR-16 (HK416 5.56)`, `2× MX 6.5 Black`, `2× Kozlice 12G` *(+ automatically adds `2× GM HK 512` & `2× WS AA-40 12G` with `100×` MDU 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs whenever GM/WS are loaded)*
   * **100× of EVERY C-UAS Magazine & Battery:** `100×` of ALL 8 rifle mags (**Tracer Buckshot** & **50/50 FMJ+Tracer Buckshot** for 7.62 / 5.45 / 5.56 / 6.5), `100×` 12GA Tungsten Tracer Buckshot & Airburst Flak Slugs, `100× MDU_Battery` *(+ `100× ACE_UAVBattery` & `40× DB_fpv_battery` if loaded)*
   * **Green & Anti-Drone Optics:** `8× ACO (Green)` (`optic_Aco_grn`), `4× Mk17 Holosight`, `4× ERCO`
@@ -61,7 +62,7 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 
 | Antenna (Classname) | Role | Range (`ECO` / `STD` / `BOOST`) | Active Behavior, Telemetry & 3D Audio |
 |---|---|---|---|
-| **MDU Scanner Antenna (1200m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** | **600 / 1200 / 1800 m** | Displays live **altitude AGL**, **closing/receding/hover speed & heading**, and drone type in the EW HUD; silently places a temporary **12 s tactical dot/arrow on your side's map & minimap** (zero popup notifications, toggleable via CBA). **Hold LMB** on any drone to lock the live PiP `CAM` feed directly onto that drone (up to 1800 m) with a 3D video-lock ping! *(Passive 0% battery on `ECO`/`STD`; active amplifier on `BOOST` lasts ~2 min and steps back to `STD` at 0%.)* |
+| **MDU Scanner Antenna (1600m)** (`MDU_Antenna_Scanner`) | **LR SCANNER** | **800 / 1600 / 2400 m** | Passively sweeps raw RF frequencies & bearings (`RF 442 MHz | NW ~280m`). **Click LMB** to interrogate & tag the drone for **`60 s`**: decodes alliance + exact drone name, altitude & speed, upgrades your **RD-1 Radar** with zero-jitter IFF, and (when wearing **`MDU C-UAS AR Visor`**) projects a **3D AR target diamond** onto the drone that stays visible after switching to your shotgun/rifle! Zero map markers by default (`mdu_detector_scannerMapMarkers = false`). **Hold LMB (`≥ 0.85 s`)** to intercept live PiP `CAM`. *(Passive 0% battery on `ECO`/`STD`; `BOOST` lasts ~2 min.)* |
 | **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`) | **EMP GUN** | **200 / 400 / 600 m** | Fires directional EMP pulses (~2.2 s lock) dropping drones (`FALL` or `BOOM`) and halting UGVs. Battery life: **`ECO` (~40 s)**, **`STD` (~20 s)**, **`BOOST` (~9 s)**. 3D EMP pulse audio scales dynamically in pitch, cadence, and audible range from `ECO` to `BOOST`. |
 | **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`) | **HIJACKER** | **200 / 400 / 600 m** | Overrides enemy RF command links (~3.2 s lock), kills enemy AI, swaps drone to your side, and auto-connects your UAV Terminal for manual flight & map waypoints. Emits a distinct 3D digital FSK modem handshake whose pitch climbs toward 100% capture (`ECO` ~66 s / `STD` ~33 s / `BOOST` ~15 s). |
 
@@ -82,12 +83,12 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 ### Hard-Kill Infantry C-UAS Weapons (Optical Launcher & Rifle Shot Mags)
 * **`MDU_Launcher_CUAS` (Optical Anti-Drone Interceptor Launcher — 3 Canister Types):**
   * Reuses Arma's compact Titan Compact 3D tube (`launch_B_Titan_short_F`) — zero custom `.p3d` models!
-  * **3D Optical Tracking Box & Seeker (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` lock):** Draws an amber 3D tracking box (`TRK % | dist`) directly over the drone inside your optics that snaps to bright emerald (`LOCK dist` / red `RELOAD`) at 100%, paired with Stinger seeker/lock tones and the docked EW corner card showing the active canister tag (`MICRO`, `EMP 18m`, `SWARM 16m`). Tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
+  * **Optics-Only CLU Sight & Battery (`30–1000 m`, CBA adjustable, `6.5°` optical cone, `1.35 s` lock):** Starts with an unpowered CLU (`0%`) — load 1 `MDU_Battery` or `ACE_UAVBattery` via **`Right Ctrl + R`** or **Scroll/ACE** to power the optical seeker (**5 guided launches per battery** = `20%` per guided shot; dumbfire uses `0%`). Draws an amber 3D tracking box (`TRK % | dist`) → bright emerald (`LOCK dist` / red `RELOAD`) **strictly inside the launcher's optical sight (`GUNNER`)**, never in bare-eye hipfire! Tracks **any airborne drone** with visual LOS — including cold `irTarget=0` Crocus FPVs, Tura/AP-5, Darter, Falcon, and **RF-immune Fiber-Optic drones**.
   * **Realistic Flight Kinematics & Optional Lock Gate:** Soft-launch upward pop-up (`+8.5°` for `0.14 s`) clears walls/berms safely; physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker gimbal cone**, and **`0.65 s` in-flight optical LOS loss** behind hills/buildings give fast, sharply maneuvering close-in FPVs a genuine chance to evade. Dumbfire is allowed by default (`mdu_jammer_cuasRequireLock = false`, armed nose proximity fuze still triggers on pass-by!), or mission makers can enforce optical lock via CBA.
   * **3 Specialized Canisters (`100×` each in `MDU_Box_EW`):**
     * **`MDU_Mag_CUAS_Micro` (`mass = 28`):** Agile (`185 m/s`, `115°/s`) **5.5 m proximity airburst flak** interceptor for single drones/UAVs (incl. Fiber-Optic), low ground splash (`hit = 28`).
-    * **`MDU_Mag_CUAS_EMP` (`mass = 30`):** Non-lethal **18 m RF EMP-Pulse Interceptor** (`175 m/s`, `105°/s`) — detonates at `≤ 8 m` with a 3D EMP pulse + blue electrical burst, cleanly dropping all RF drones within **`18 m`** in safe `FALL` mode (respects Fiber-Optic RF-immunity except `< 2.5 m` direct kinetic hit).
-    * **`MDU_Mag_CUAS_Swarm` (`mass = 45`):** Heavy **16 m Triple-Burst Swarm-Flak Canister** (`165 m/s`, `95°/s`) — detonates at `≤ 9.5 m` in a wide triple-burst proximity flak cloud destroying clustered FPV/UAV swarms (RF & Fiber-Optic).
+    * **`MDU_Mag_CUAS_EMP` (`mass = 50`):** Heavy non-lethal **100 m Wide-Area Anti-Swarm RF EMP-Pulse Canister** (`175 m/s`, `105°/s`, CBA adjustable `30–250 m`) — detonates at `≤ 12 m` with a loud 3D EMP boom (`350 m` audible) + expanding blue electrical flash, cleanly dropping entire RF drone swarms within **`100 m`** in safe `FALL` mode (respects Fiber-Optic RF-immunity except `< 2.5 m` direct kinetic hit, and `mdu_jammer_affectFriendly`).
+    * **`MDU_Mag_CUAS_Swarm` (`mass = 45`):** Heavy **18 m Triple-Burst Swarm-Flak Canister** (`165 m/s`, `95°/s`) — detonates at `≤ 10 m` in a kinetic triple-burst proximity flak cloud destroying tight FPV/UAV clusters (RF & Fiber-Optic).
 * **Pure-Config Anti-Drone Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):**
   * Integrated natively into Vanilla, GM, WS & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39`, `HunterShotgun_01_12GA`, `gm_magazineWell_12ga_7rnd`, `AA40_12Gauge` + `CBA_*` equivalents) so they work across Vanilla, GM, WS, CUP, NiArms, JCA & NAF weapons.
   * **Rifle Full Red-Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** `tracersEvery = 1` with 6 bright red-tracer tungsten micro-pellets per shot (clearly visible against daylight sky, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
@@ -159,8 +160,9 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_spectrumEnabled` | `true` | Enable MDU EW Spectrum Gun RF scanning |
 | `mdu_detector_spectrumRange` | `1600` m | Standard (`STD`) Scanner Antenna range (`ECO/STD/BOOST` = `800/1600/2400 m`, slider `400–3000 m`) |
 | `mdu_detector_overrideContactEM` | `true` | Also allow vanilla `hgun_esd_01_F` as MDU Gun outside official Contact campaign missions |
-| `mdu_detector_scannerMapMarkers` | `true` | Place silent temporary dots on YOUR own map/minimap when scanning or pinging drones (100% client-side) |
-| `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping lock duration (`10–180 s`) on EW strip, RD-1 Radar (zero-jitter IFF), and personal minimap dot |
+| `mdu_detector_scannerMapMarkers` | `false` | Optional local map/minimap dot on Scanner ping (disabled by default for pure milsim) |
+| `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping / AR Visor 3D tag duration (`10–180 s`) on EW strip, MDU AR Visor, and RD-1 Radar IFF |
+| `mdu_detector_arRd1Link` | `true` | When wearing MDU AR Visor with powered-ON RD-1 Detector, also show muted unidentified `RF` brackets on close-range (`≤ 300 m`) LOS drones |
 
 ### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
 | CBA Variable | Default | Description |
@@ -181,6 +183,9 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_cuasMinRange` | `30` m | Minimum optical lock-on range (`15–100 m`) for `MDU_Launcher_CUAS` |
 | `mdu_jammer_cuasLockTime` | `1.35` s | Seconds of optical tracking required to achieve lock (`0.4–4.0 s`) |
 | `mdu_jammer_cuasRequireLock` | `false` | Require 100% optical lock before firing `MDU_Launcher_CUAS` (`false` = dumbfire allowed; `true` = blocks LMB until locked) |
+| `mdu_jammer_cuasShotsPerBattery` | `5` | Optically guided launches per `MDU_Battery` / `ACE_UAVBattery` in the C-UAS Launcher CLU (`1–10`, default 5 = `20%` per guided launch; dumbfire uses `0%`) |
+| `mdu_jammer_cuasUnlimitedBattery` | `false` | Optional unlimited CLU battery for `MDU_Launcher_CUAS` |
+| `mdu_jammer_cuasEmpRadius` | `100` m | Wide-area RF EMP shutdown blast radius (`30–250 m`) for `MDU_Mag_CUAS_EMP` anti-swarm canister |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |

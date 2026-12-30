@@ -55,15 +55,15 @@ class CfgAmmo {
         cmImmunity = 0.95;
     };
 
-    // Non-lethal EMP-Pulse Interceptor (minimal explosive blast; fires an 18m RF EMP jam bubble on proximity!)
+    // Non-lethal Wide-Area Anti-Swarm EMP-Pulse Interceptor (100m default RF EMP blast via CBA!)
     class MDU_Ammo_CUAS_EMP: MDU_Ammo_CUAS_Micro {
         hit = 12;
         indirectHit = 2;
         indirectHitRange = 1.5;
-        maxSpeed = 178;
+        maxSpeed = 175;
     };
 
-    // Heavy Swarm-Flak Canister (heavier slower airframe, 16m triple-burst proximity flak cloud against drone swarms!)
+    // Heavy Swarm-Flak Canister (heavier slower airframe, 18m triple-burst proximity flak cloud against drone swarms!)
     class MDU_Ammo_CUAS_Swarm: MDU_Ammo_CUAS_Micro {
         hit = 34;
         indirectHit = 16;
@@ -365,17 +365,18 @@ class CfgMagazines {
     };
 
     class MDU_Mag_CUAS_EMP: MDU_Mag_CUAS_Micro {
-        displayName = "MDU C-UAS EMP-Pulse Interceptor (30-1000m)";
-        displayNameShort = "MDU EMP";
-        descriptionShort = "Non-lethal optical-guided EMP interceptor canister. Triggers an 18m RF EMP pulse at proximity that drops enemy RF drones safely in FALL mode without collateral explosion.";
+        displayName = "MDU C-UAS EMP-Pulse Canister (100m Anti-Swarm)";
+        displayNameShort = "MDU EMP 100m";
+        descriptionShort = "Heavy non-lethal wide-area RF EMP interceptor canister (mass 50). Triggers a 100m RF EMP airburst (CBA adjustable) dropping entire RF drone swarms safely in FALL mode. Fiber-Optic drones remain RF-immune.";
         ammo = "MDU_Ammo_CUAS_EMP";
-        mass = 30;
+        mass = 50;
+        initSpeed = 44;
     };
 
     class MDU_Mag_CUAS_Swarm: MDU_Mag_CUAS_Micro {
-        displayName = "MDU C-UAS Swarm-Flak Canister (30-1000m)";
-        displayNameShort = "MDU Flak";
-        descriptionShort = "Heavy anti-swarm optical-guided canister (mass 45). Detonates in a wide 16m triple-burst airburst flak cloud to clear clustered FPV and UAV swarms.";
+        displayName = "MDU C-UAS Swarm-Flak Canister (18m Anti-Cluster)";
+        displayNameShort = "MDU Flak 18m";
+        descriptionShort = "Heavy anti-swarm optical-guided canister (mass 45). Detonates in an 18m triple-burst airburst flak cloud to clear clustered FPV and UAV swarms (including Fiber-Optic).";
         ammo = "MDU_Ammo_CUAS_Swarm";
         mass = 45;
         initSpeed = 44;
@@ -765,6 +766,12 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU EW Spectrum Gun";
         baseWeapon = "MDU_EW_Gun";
+        weaponInfoType = "RscWeaponEmpty";
+        discreteDistance[] = {};
+        discreteDistanceInitIndex = 0;
+        optics = 0;
+        inertia = 0.2;
+        aimTransitionSpeed = 1.5;
         descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, or Hijack antennas (scroll-wheel swap, R to reload battery below 50%).";
         class WeaponSlotsInfo: WeaponSlotsInfo {
             class MuzzleSlot: MuzzleSlot {
@@ -958,6 +965,14 @@ class CfgVehicles {
             class _xx_MDU_Detector {
                 name = "MDU_DroneDetector";
                 count = 8;
+            };
+            class _xx_MDU_Goggles_AR {
+                name = "MDU_Goggles_AR";
+                count = 4;
+            };
+            class _xx_MDU_Goggles_AR_Blk {
+                name = "MDU_Goggles_AR_Blk";
+                count = 4;
             };
             class _xx_MDU_Battery {
                 name = "MDU_Battery";

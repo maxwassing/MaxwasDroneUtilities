@@ -10,15 +10,22 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
     ["p1", {
         removeBackpack player;
         player addBackpack "B_Carryall_oli";
+        player addItem "MDU_Battery";
+        player addGoggles "MDU_Goggles_AR";
         player addMagazine "MDU_Mag_CUAS_Micro";
-        player addMagazine "MDU_Mag_CUAS_Micro";
+        player addMagazine "MDU_Mag_CUAS_EMP";
         player addWeapon "MDU_Launcher_CUAS";
         player selectWeapon "MDU_Launcher_CUAS";
+        mdu_cuas_cluCharge = 0;
         true
     }] call skd_fnc_on;
 
     ["p1", { (currentWeapon player) == "MDU_Launcher_CUAS" }, "==", true, "p1 holds MDU_Launcher_CUAS", 8] call skd_fnc_expectOn;
+    ["p1", { [player] call MDU_fnc_hasArGoggles }, "==", true, "p1 wears MDU C-UAS AR Visor", 5] call skd_fnc_expectOn;
     ["p1", { !isNull (uiNamespace getVariable ["MDU_Jammer_HUD", displayNull]) }, "==", true, "C-UAS Optical HUD card renders on p1", 6] call skd_fnc_expectOn;
+
+    // Verify CLU battery starts at 0% and loads cleanly to 100% from MDU_Battery!
+    ["p1", { ["CLU"] call MDU_fnc_reloadJammer; mdu_cuas_cluCharge == 100 }, "==", true, "C-UAS CLU loads MDU_Battery to 100%", 5] call skd_fnc_expectOn;
 
     // Spawn RF-immune Fiber-Optic UAV 140m north (transfer to hc1 if HC exists in this setup!)
     private _fo = ["O_UAV_01_F", AGLToASL [2600, 2140, 55], east, true] call (_lib get "spawnAirDrone");
@@ -148,6 +155,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
 
 [{
     removeBackpack player;
+    removeGoggles player;
     player removeWeapon "MDU_Launcher_CUAS";
     player removeWeapon "MDU_EW_Gun";
     player removeItem "MDU_Antenna_Scanner";

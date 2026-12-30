@@ -30,6 +30,10 @@ if (_bagCharge >= 0) then {
 if ([player] call MDU_fnc_hasEwGun) then {
     _lines pushBack format ["MDU EW Gun: <t color='#55DDFF'>%1%%</t> (Role: %2)", round mdu_jam_esdCharge, missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"]];
 };
+if ((secondaryWeapon player) == "MDU_Launcher_CUAS") then {
+    private _cluTxt = if (missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false]) then {"INF"} else {format ["%1%%", round (missionNamespace getVariable ["mdu_cuas_cluCharge", 0])]};
+    _lines pushBack format ["C-UAS Launcher CLU: <t color='#55EE99'>%1</t>", _cluTxt];
+};
 _lines pushBack format ["Spare UAV/EW Batteries: %1", _spares];
 
 hintSilent parseText (_lines joinString "<br/>");

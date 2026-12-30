@@ -37,6 +37,18 @@ MDU_fnc_addScrollJamEffectAction = {
         "",
         "missionNamespace getVariable ['mdu_jammer_allowOverloadToggle', true] && {([player] call MDU_fnc_hasJammerBag) || {[currentWeapon player] call MDU_fnc_isEwGun}}"
     ];
+
+    // 3) Quick scroll-wheel C-UAS Launcher CLU Battery load (visible when holding launcher below reload threshold!)
+    _unit addAction [
+        "<t color='#55EE99'>MDU Launcher | Load CLU Battery (RCtrl+R)</t>",
+        {["CLU"] call MDU_fnc_reloadJammer;},
+        nil,
+        0.49,
+        false,
+        true,
+        "",
+        "(currentWeapon player) == 'MDU_Launcher_CUAS' && {!(missionNamespace getVariable ['mdu_jammer_cuasUnlimitedBattery', false])} && {(missionNamespace getVariable ['mdu_cuas_cluCharge', 0]) < (missionNamespace getVariable ['mdu_jammer_reloadThreshold', 50])}"
+    ];
 };
 
 MDU_fnc_addVanillaJammerActions = {
@@ -86,7 +98,7 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
         "RF Jammer / EW",
         "\A3\Weapons_F\Data\UI\gear_item_gps_ca.paa",
         {[] call MDU_fnc_checkJammerStatus;},
-        {[player] call MDU_fnc_hasJammerBag || {[player] call MDU_fnc_hasEwGun}}
+        {[player] call MDU_fnc_hasJammerBag || {[player] call MDU_fnc_hasEwGun} || {(secondaryWeapon player) == "MDU_Launcher_CUAS"}}
     ] call ace_interact_menu_fnc_createAction;
 
     ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _root, true] call ace_interact_menu_fnc_addActionToClass;
@@ -101,7 +113,8 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
         ["MDU_Jam_GunPwr",    "MDU Gun: Range / Power (PgUp/Dn)", {[0] call MDU_fnc_cycleGunPower;},       {[currentWeapon player] call MDU_fnc_isEwGun}],
         ["MDU_Jam_ReloadBag", "Swap Battery: Jammer Backpack",  {["BAG"] call MDU_fnc_reloadJammer;},      {[player] call MDU_fnc_hasJammerBag}],
         ["MDU_Jam_ReloadGun", "Swap Battery: MDU EW Gun",       {["GUN"] call MDU_fnc_reloadJammer;},      {[player] call MDU_fnc_hasEwGun}],
-        ["MDU_Jam_Status",    "Check Battery Status",           {[] call MDU_fnc_checkJammerStatus;},      {[player] call MDU_fnc_hasJammerBag || {[player] call MDU_fnc_hasEwGun}}]
+        ["MDU_Jam_ReloadClu", "Load Battery: C-UAS Launcher CLU", {["CLU"] call MDU_fnc_reloadJammer;},    {(secondaryWeapon player) == "MDU_Launcher_CUAS"}],
+        ["MDU_Jam_Status",    "Check Battery Status",           {[] call MDU_fnc_checkJammerStatus;},      {[player] call MDU_fnc_hasJammerBag || {[player] call MDU_fnc_hasEwGun} || {(secondaryWeapon player) == "MDU_Launcher_CUAS"}}]
     ];
 
     {

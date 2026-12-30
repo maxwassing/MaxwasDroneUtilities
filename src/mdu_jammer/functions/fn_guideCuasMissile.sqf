@@ -20,7 +20,8 @@
 
 params [
     ["_proj", objNull, [objNull]],
-    ["_tgt", objNull, [objNull]]
+    ["_tgt", objNull, [objNull]],
+    ["_shooter", objNull, [objNull]]
 ];
 
 if (isNull _proj) exitWith {};
@@ -33,10 +34,11 @@ private _kind = if (_pType == "mdu_ammo_cuas_emp") then {
 };
 
 // [proxRadius, effectRadius, maxSpeed, maxTurnDegPerSec]
+private _empRad = (missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 100]) max 30;
 private _prof = switch (_kind) do {
-    case "EMP":   {[8.0, 18.0, 175, 105]};
-    case "SWARM": {[9.5, 16.0, 165,  95]};
-    default       {[5.5,  5.5, 185, 115]};
+    case "EMP":   {[12.0, _empRad, 175, 105]};
+    case "SWARM": {[10.0, 18.0,    165,  95]};
+    default       {[5.5,   5.5,    185, 115]};
 };
 _prof params ["_proxRad", "_effRad", "_maxSpd", "_maxTurnDeg"];
 
@@ -56,7 +58,7 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
         params ["_args", "_pfhId"];
         _args params [
             "_proj", "_tgt", "_t0", "_kind", "_proxRad", "_effRad", "_maxSpd", "_maxTurnDeg",
-            "_popDir", "_hasLock", "_losLostDur", "_lastLosCheck", "_seekerLost"
+            "_popDir", "_hasLock", "_losLostDur", "_lastLosCheck", "_seekerLost", "_shooter"
         ];
 
         if (isNull _proj || {!alive _proj} || {(diag_tickTime - _t0) > 9.0}) exitWith {
@@ -101,27 +103,41 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
         if (_proxHit) exitWith {
             switch (_kind) do {
                 case "EMP": {
-                    // Non-lethal 18m RF EMP pulse burst: drops all nearby RF drones cleanly in FALL mode without big blast!
-                    playSound3D ["mdu_jammer\sounds\mdu_emp_pulse.wav", objNull, false, _pPos, 3.2, 0.78, 120];
+                    // Wide-area non-lethal RF EMP pulse burst (default 100m, CBA adjustable!): drops entire RF swarms in FALL mode!
+                    playSound3D ["mdu_jammer\sounds\mdu_emp_pulse.wav", objNull, false, _pPos, 4.6, 0.62, 350];
                     if (hasInterface) then {
                         private _pAGL = ASLToAGL _pPos;
-                        for "_k" from 0 to 11 do {
-                            private _v = [(random 18) - 9, (random 18) - 9, (random 14) - 7];
+                        // Central brilliant blue EMP flash + expanding radial spark ring visible from afar!
+                        drop [
+                            ["\A3\data_f\ParticleEffects\Universal\Universal", 16, 12, 8, 0], "", "Billboard",
+                            1, 0.45, _pAGL, [0, 0, 0], 0, 1.25, 1.0, 0.0, [4.0, 22.0, 38.0],
+                            [[0.45, 0.88, 1.0, 0.95], [0.25, 0.68, 1.0, 0.45], [0.2, 0.55, 1.0, 0]],
+                            [0.08], 1, 0, "", "", objNull
+                        ];
+                        for "_k" from 0 to 23 do {
+                            private _ang = _k * 15;
+                            private _spdR = 28 + (random 18);
+                            private _v = [(sin _ang) * _spdR, (cos _ang) * _spdR, (random 22) - 11];
                             drop [
                                 ["\A3\data_f\ParticleEffects\Universal\Universal", 16, 12, 8, 0], "", "Billboard",
-                                1, 0.55, _pAGL, _v, 0, 1.25, 1.0, 0.08, [0.9, 2.2, 0.4],
-                                [[0.35, 0.78, 1.0, 0.95], [0.55, 0.90, 1.0, 0.55], [0.8, 0.95, 1.0, 0]],
+                                1, 0.70, _pAGL, _v, 0, 1.25, 1.0, 0.05, [1.4, 3.6, 0.6],
+                                [[0.40, 0.85, 1.0, 0.95], [0.55, 0.92, 1.0, 0.55], [0.8, 0.95, 1.0, 0]],
                                 [0.08], 1, 0, "", "", objNull
                             ];
                         };
                     };
-                    // Jam every active RF drone within 18m in safe FALL (CRASH) mode; direct kinetic hit (<2.5m) still kills even Fiber-Optic!
+                    // Jam every active RF drone within _effRad (default 100m!) in safe FALL mode; direct kinetic hit (<2.5m) still kills Fiber-Optic!
+                    private _affFriendly = missionNamespace getVariable ["mdu_jammer_affectFriendly", true];
+                    private _shSide = if (!isNull _shooter) then {side group _shooter} else {sideUnknown};
                     {
                         if (!isNull _x && {alive _x} && {[_x] call MDU_fnc_isDrone}) then {
                             private _d = (getPosASL _x) distance _pPos;
                             if (_d <= _effRad) then {
                                 if !([_x] call MDU_fnc_isFiberOptic) then {
-                                    [_x, player, "EMP_GUN", "CRASH"] remoteExecCall ["MDU_fnc_jamDroneLocal", _x];
+                                    private _canJam = _affFriendly || {_shSide isEqualTo sideUnknown} || {[_shSide, side group _x] call BIS_fnc_sideIsEnemy};
+                                    if (_canJam) then {
+                                        [_x, _shooter, "EMP_GUN", "CRASH"] remoteExecCall ["MDU_fnc_jamDroneLocal", _x];
+                                    };
                                 } else {
                                     if (_d <= 2.5) then {
                                         [_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];
@@ -223,5 +239,5 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
         _proj setVectorDirAndUp [_newDir, [0, 0, 1]];
     },
     0.02,
-    [_proj, _tgt, _startTime, _kind, _proxRad, _effRad, _maxSpd, _maxTurnDeg, _popDir, _hasLock, 0, _startTime, false]
+    [_proj, _tgt, _startTime, _kind, _proxRad, _effRad, _maxSpd, _maxTurnDeg, _popDir, _hasLock, 0, _startTime, false, _shooter]
 ] call CBA_fnc_addPerFrameHandler;

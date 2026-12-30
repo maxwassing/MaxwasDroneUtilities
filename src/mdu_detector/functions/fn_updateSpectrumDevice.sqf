@@ -24,6 +24,8 @@ if (!_holdingESD) exitWith {
         missionNamespace setVariable ["#EM_Progress", 0];
         missionNamespace setVariable ["mdu_esd_activeRole", "NONE"];
         missionNamespace setVariable ["mdu_esd_aimInfo", ["", 0, false]];
+        missionNamespace setVariable ["mdu_esd_scnDetail", []];
+        missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
         mdu_det_spectrumActive = false;
     };
 };
@@ -131,6 +133,7 @@ private _contacts = [player, _effRange, false] call MDU_fnc_scanDrones;
 if (_contacts isEqualTo []) exitWith {
     missionNamespace setVariable ["#EM_Values", []];
     missionNamespace setVariable ["mdu_esd_scnDetail", []];
+    missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
     mdu_det_scnPingReq = false;
     if !(missionNamespace getVariable ["mdu_jam_esdFireDown", false]) then {
         missionNamespace setVariable ["mdu_esd_aimInfo", ["No RF drones in range", 0, false]];
@@ -232,58 +235,63 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
         private _brgDeg = round _bBrg;
 
         if (_role == "SCANNER") then {
-            // Rich 3D telemetry: exact type, alliance, distance, altitude AGL, bearing & closing speed
-            private _toPlayer = vectorNormalized (_eyePos vectorDiff (getPosASL _bDrone));
-            private _closingSpd = _vel vectorDotProduct _toPlayer;
-            private _inbound = (_closingSpd > 6.5) && {_bDist < 450};
-            private _motionTxt = if (_spd < 3) then {
-                "HOV"
-            } else {
-                if (_closingSpd > 3.5) then {
-                    format [if (_inbound) then {"INBOUND %1m/s!"} else {"IN %1m/s"}, _spd]
-                } else {
-                    if (_closingSpd < -3.5) then {
-                        format ["OUT %1m/s", _spd]
-                    } else {
-                        private _mDir = ((_vel select 0) atan2 (_vel select 1)) mod 360;
-                        if (_mDir < 0) then {_mDir = _mDir + 360;};
-                        format ["%1 %2m/s", [_mDir] call MDU_fnc_getCompassDir, _spd]
-                    }
-                }
-            };
+            missionNamespace setVariable ["mdu_esd_scnAimObj", _bDrone];
 
-            private _line1 = format ["[%1] %2 (%3)", _allyTag, _dispName, _roleTag];
-            private _line2 = format ["%1m | ALT %2m | %3 %4 | %5", _roundDist, _altM, _card, _brgDeg, _motionTxt];
-            missionNamespace setVariable ["mdu_esd_aimInfo", [_line1, _sigNorm, _inbound]];
-            missionNamespace setVariable ["mdu_esd_scnDetail", [_line2, _allyCol, _bDrone]];
+            private _dKey = if (isMultiplayer) then {netId _bDrone} else {str _bDrone};
+            if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _bDrone;};
+            private _pingDur = (missionNamespace getVariable ["mdu_detector_scannerPingDuration", 60]) max 5;
 
-            // 100% client-side silent minimap/map dot while scanning (never broadcasts to teammates!)
-            if (missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true]) then {
-                private _lastMrk = _bDrone getVariable ["mdu_lastScnPing", -999];
-                if ((_nowTick - _lastMrk) >= 1.8) then {
-                    _bDrone setVariable ["mdu_lastScnPing", _nowTick, false];
-                    [_bDrone, _bHostile, _bCat, _altM, _dispName, _allyTag] call MDU_fnc_updateScannerMarker;
-                };
-            };
-
-            // ACTIVE RF PING (LMB click!): locks exact IFF + telemetry for CBA-configured duration (default 60s) on standalone EW strip & RD-1 Radar!
+            // ACTIVE RF PING (LMB click!): decodes IFF + Type, tags in MDU AR Visor for 60s, and upgrades RD-1 Radar!
             if (_pingReq) then {
-                private _dKey = if (isMultiplayer) then {netId _bDrone} else {str _bDrone};
-                if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _bDrone;};
-                private _pingDur = (missionNamespace getVariable ["mdu_detector_scannerPingDuration", 60]) max 5;
                 private _expTime = _nowTick + _pingDur;
                 mdu_det_scnPings set [_dKey, [_bDrone, _expTime, _allyTag, _allyCol, _dispName, _roleTag, _bCat]];
                 missionNamespace setVariable ["mdu_det_lastPing", [_bDrone, _expTime, _allyTag, _allyCol, _dispName, _roleTag, _bCat, _pingDur]];
+                missionNamespace setVariable ["mdu_det_scnFlashUntil", _nowTick + 1.1];
                 missionNamespace setVariable ["#EM_Transmit", true];
                 missionNamespace setVariable ["#EM_Progress", 1.0];
-                playSound3D ["mdu_detector\sounds\mdu_scan_lock.wav", player, false, _eyePos vectorAdd [0, 0, -0.15], 1.15, 1.24, 14];
-                if (missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true]) then {
+                playSound3D ["mdu_detector\sounds\mdu_scan_lock.wav", player, false, _eyePos vectorAdd [0, 0, -0.15], 1.20, 1.28, 14];
+                if (missionNamespace getVariable ["mdu_detector_scannerMapMarkers", false]) then {
                     [_bDrone, _bHostile, _bCat, _altM, _dispName, _allyTag, _pingDur] call MDU_fnc_updateScannerMarker;
                 };
             };
 
-            // HOLD LMB (>= 0.55s): locks live PiP video feed onto the aimed drone (long-range!)
-            if (_fireDown && {_fireHeldSec >= 0.55} && {missionNamespace getVariable ["mdu_detector_allowCameraIntercept", true]}) then {
+            private _existingPing = mdu_det_scnPings getOrDefault [_dKey, []];
+            private _isTagged = (count _existingPing >= 2) && {_nowTick < (_existingPing select 1)};
+
+            if (_isTagged) then {
+                // Target was actively scanned/tagged with LMB -> crisp, uncluttered 2-line IFF & telemetry readout!
+                private _toPlayer = vectorNormalized (_eyePos vectorDiff (getPosASL _bDrone));
+                private _closingSpd = _vel vectorDotProduct _toPlayer;
+                private _inbound = (_closingSpd > 6.5) && {_bDist < 450};
+                private _motionTxt = if (_spd < 3) then {
+                    "HOV"
+                } else {
+                    if (_closingSpd > 3.5) then {
+                        format [if (_inbound) then {"IN! %1m/s"} else {"IN %1m/s"}, _spd]
+                    } else {
+                        if (_closingSpd < -3.5) then {format ["OUT %1m/s", _spd]} else {format ["%1m/s", _spd]}
+                    }
+                };
+                private _remSec = ceil (((_existingPing select 1) - _nowTick) max 0);
+                private _flashTag = if (_nowTick < (missionNamespace getVariable ["mdu_det_scnFlashUntil", 0])) then {"TAGGED! "} else {""};
+                private _line1 = format ["%1[%2] %3", _flashTag, _allyTag, _dispName];
+                private _line2 = format ["%1m | ALT %2m | %3 | %4s", _roundDist, _altM, _motionTxt, _remSec];
+                missionNamespace setVariable ["mdu_esd_aimInfo", [_line1, _sigNorm, _inbound || {_flashTag != ""}]];
+                missionNamespace setVariable ["mdu_esd_scnDetail", [_line2, _allyCol, _bDrone]];
+            } else {
+                // Passive sweep (NOT scanned yet): only raw RF frequency & bearing — click LMB to decode IFF & AR-tag!
+                private _line1 = format ["RF %1 MHz | %2 ~%3m", _bFreq, _card, _roundDist];
+                private _line2 = if ([player] call MDU_fnc_hasArGoggles) then {
+                    "Click LMB: Identify + 3D AR Tag | Hold: CAM"
+                } else {
+                    "Click LMB: Identify IFF & Type | Hold: CAM"
+                };
+                missionNamespace setVariable ["mdu_esd_aimInfo", [_line1, _sigNorm, false]];
+                missionNamespace setVariable ["mdu_esd_scnDetail", [_line2, [1.00, 0.82, 0.34, 1], _bDrone]];
+            };
+
+            // HOLD LMB (>= 0.85s): locks live PiP video feed onto the aimed drone (long-range!)
+            if (_fireDown && {_fireHeldSec >= 0.85} && {missionNamespace getVariable ["mdu_detector_allowCameraIntercept", true]}) then {
                 missionNamespace setVariable ["#EM_Transmit", true];
                 missionNamespace setVariable ["#EM_Progress", _sigNorm];
                 if (!mdu_det_camOpen || {mdu_det_camTarget isNotEqualTo _bDrone}) then {
@@ -307,6 +315,7 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
                 };
             };
         } else {
+            missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
             missionNamespace setVariable ["mdu_esd_scnDetail", []];
             missionNamespace setVariable [
                 "mdu_esd_aimInfo",
@@ -321,6 +330,7 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
         private _near = _contacts select 0;
         private _nCard = [_near select 2] call MDU_fnc_getCompassDir;
         private _nDist = (round ((_near select 1) / 10)) * 10;
+        missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
         missionNamespace setVariable ["mdu_esd_scnDetail", []];
         missionNamespace setVariable [
             "mdu_esd_aimInfo",

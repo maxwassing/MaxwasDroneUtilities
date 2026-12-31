@@ -140,9 +140,9 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
                                         [_x, _shooter, "EMP_GUN", "CRASH"] remoteExecCall ["MDU_fnc_jamDroneLocal", _x];
                                     };
                                 } else {
-                                    if (_d <= 2.5) then {
-                                        [_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];
-                                        _x setDamage 1;
+                                    if (_d <= 2.5 && {!isNull _x} && {alive _x}) then {
+                                        if (local _x) then {[_x, 1] call MDU_fnc_damageEngineLocal;} else {[_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];};
+                                        if (!isNull _x) then {_x setDamage 1;};
                                     };
                                 };
                             };
@@ -166,8 +166,8 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
                     // Destroy all drones/UAVs caught inside the 16m swarm-flak cloud (RF & Fiber-Optic!)
                     {
                         if (!isNull _x && {alive _x} && {[_x] call MDU_fnc_isDrone} && {((getPosASL _x) distance _pPos) <= _effRad}) then {
-                            [_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];
-                            _x setDamage 1;
+                            if (local _x) then {[_x, 1] call MDU_fnc_damageEngineLocal;} else {[_x, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _x];};
+                            if (!isNull _x) then {_x setDamage 1;};
                         };
                     } forEach allUnitsUAV;
                 };
@@ -177,8 +177,8 @@ private _popDir = vectorNormalized (_initDir vectorAdd [0, 0, 0.15]);
                     private _fx = createVehicle ["HelicopterExploSmall", ASLToAGL _pPos, [], 0, "CAN_COLLIDE"];
                     _fx setPosASL _pPos;
                     if (!isNull _proxTarget && {alive _proxTarget}) then {
-                        [_proxTarget, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _proxTarget];
-                        _proxTarget setDamage 1;
+                        if (local _proxTarget) then {[_proxTarget, 1] call MDU_fnc_damageEngineLocal;} else {[_proxTarget, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _proxTarget];};
+                        if (!isNull _proxTarget) then {_proxTarget setDamage 1;};
                     };
                 };
             };

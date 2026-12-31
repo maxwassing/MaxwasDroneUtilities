@@ -11,6 +11,7 @@ if (!hasInterface || {isNull player} || {!alive player}) exitWith {
     mdu_cuas_target = objNull;
     mdu_cuas_lockProg = 0;
     mdu_cuas_locked = false;
+    mdu_cuas_acquiring = false;
     mdu_cuas_arPreLocked = false;
 };
 
@@ -18,6 +19,7 @@ if ((currentWeapon player) != "MDU_Launcher_CUAS" || {visibleMap} || {dialog}) e
     mdu_cuas_target = objNull;
     mdu_cuas_lockProg = 0;
     mdu_cuas_locked = false;
+    mdu_cuas_acquiring = false;
     mdu_cuas_arPreLocked = false;
 };
 
@@ -26,6 +28,7 @@ if (!_hasCluPwr) exitWith {
     mdu_cuas_target = objNull;
     mdu_cuas_lockProg = 0;
     mdu_cuas_locked = false;
+    mdu_cuas_acquiring = false;
     mdu_cuas_arPreLocked = false;
     mdu_cuas_dist = 0;
 };
@@ -39,6 +42,7 @@ if (!_inOptics && {!_canArHip}) exitWith {
     mdu_cuas_target = objNull;
     mdu_cuas_lockProg = 0;
     mdu_cuas_locked = false;
+    mdu_cuas_acquiring = false;
     mdu_cuas_arPreLocked = false;
     mdu_cuas_dist = 0;
 };
@@ -112,12 +116,13 @@ private _bestDist = 0;
 
 private _now = diag_tickTime;
 if (isNull _best) then {
-    mdu_cuas_lockProg = (mdu_cuas_lockProg - 0.18) max 0;
+    mdu_cuas_lockProg = (mdu_cuas_lockProg - 0.25) max 0;
     if (mdu_cuas_lockProg <= 0) then {
         mdu_cuas_target = objNull;
         mdu_cuas_arPreLocked = false;
     };
     mdu_cuas_locked = false;
+    mdu_cuas_acquiring = false; // Instant dumbfire allowed again as soon as reticle leaves drone!
 } else {
     mdu_cuas_arPreLocked = _canArHip;
     if (_best isNotEqualTo mdu_cuas_target) then {
@@ -128,6 +133,7 @@ if (isNull _best) then {
         mdu_cuas_lockProg = (mdu_cuas_lockProg + (0.15 / _lockTime)) min 1.0;
         mdu_cuas_locked = (mdu_cuas_lockProg >= 1.0);
     };
+    mdu_cuas_acquiring = !mdu_cuas_locked;
 
     // Play Stinger optical seeker tones in CLU optics, or lock confirmation tone when AR hip-fire pre-locked!
     if (_inOptics || {mdu_cuas_locked}) then {

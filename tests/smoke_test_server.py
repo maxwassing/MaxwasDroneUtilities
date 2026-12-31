@@ -135,7 +135,7 @@ mdu_smoke_started = true;
     private _slotsOk = ("MDU_Antenna_Scanner" in _slot1) && {"MDU_Antenna_Hijack" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
     private _glassesOk = (isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR")) && {isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR_Blk")};
     private _gridOk = isClass (configFile >> "CfgUIGrids" >> "IGUI" >> "Variables" >> "grid_MDU_HUD");
-    private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponSpectrumAnalyzerGeneric") &&
+    private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponEmpty") &&
         {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0} &&
         {(getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "discreteDistance")) isEqualTo []};
     ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 esdClean=%9", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _esdCleanOk]] call _assert;

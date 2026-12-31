@@ -34,10 +34,11 @@ mdu_det_triCount        = 1;             // Friendly RD-1 nodes participating in
 mdu_det_effMaxRange     = 300;           // Effective current max RD-1 range
 mdu_det_hasSensorBoost  = false;         // Wearing or within 100m of a friendly MDU Sensor/Data-Relay Backpack
 mdu_det_rfNoiseLevel    = 0;             // Local RF interference from nearby active Overdrive jammer (0..1)
+mdu_det_camOccluded     = false;         // Cached terrain LOS check for PiP CAM signal strength (0 raycasts in UI PFH!)
 mdu_det_lastRd1Net      = false;         // Cached network flag to avoid periodic broadcast spam
-mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 10 Hz, 0 raycasts in Draw3D!)
+mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 5 Hz, 0 raycasts in Draw3D!)
 mdu_det_arIconDiamond   = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
-if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\diamond_ca.paa";};
+if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\objective_ca.paa";};
 mdu_det_arIconBox       = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
 if (mdu_det_arIconBox == "") then {mdu_det_arIconBox = "\a3\ui_f\data\map\markers\military\box_ca.paa";};
 
@@ -123,10 +124,10 @@ mdu_det_rctrlDown       = false;
             };
         };
     },
-    0.05
+    0.075
 ] call CBA_fnc_addPerFrameHandler;
 
-// 2) Core scan & background 3D audio loop (4 Hz) — runs EVEN WHEN HUD IS CLOSED!
+// 2) Core scan & background 3D audio loop (5 Hz) — runs EVEN WHEN HUD IS CLOSED!
 [
     {
         if (isNull player || {!alive player}) exitWith {
@@ -266,11 +267,17 @@ mdu_det_rctrlDown       = false;
             // Background 3D audio alerts & proximity beeps (heard by teammates!)
             [] call MDU_fnc_updateAudio;
 
-            // Maintain live PiP camera if enabled
+            // Maintain live PiP camera if enabled + cache terrain occlusion here (0 raycasts in 13 Hz UI loop!)
             if (mdu_det_camOpen && {missionNamespace getVariable ["mdu_detector_allowCameraIntercept", true]}) then {
                 private _anyUi = mdu_det_hudOpen || {!isNull (uiNamespace getVariable ["MDU_Detector_Dialog", displayNull])};
                 [_anyUi] call MDU_fnc_updateCamera;
+                if (!isNull mdu_det_camTarget && {alive mdu_det_camTarget}) then {
+                    mdu_det_camOccluded = terrainIntersectASL [eyePos player, (getPosASL mdu_det_camTarget) vectorAdd [0, 0, 0.3]];
+                } else {
+                    mdu_det_camOccluded = false;
+                };
             } else {
+                mdu_det_camOccluded = false;
                 if (!isNull mdu_det_camera) then {
                     [false] call MDU_fnc_updateCamera;
                 };
@@ -290,8 +297,14 @@ mdu_det_rctrlDown       = false;
                 [] call MDU_fnc_rebuildHudIfOpen;
             };
         };
+    },
+    0.20
+] call CBA_fnc_addPerFrameHandler;
 
-        // 3) Live Contact Spectrum Device (hgun_esd_01_F) scanning
+// 2b) Responsive EW Spectrum Gun & 3D Pistol LCD loop (10 Hz; instant 0.002ms exit when not holding EW gun!)
+[
+    {
+        if (isNull player || {!alive player}) exitWith {};
         [] call MDU_fnc_updateSpectrumDevice;
     },
     0.10

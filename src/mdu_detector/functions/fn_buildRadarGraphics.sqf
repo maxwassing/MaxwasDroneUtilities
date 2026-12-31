@@ -199,12 +199,30 @@ if (_isArc) then {
     _vLn ctrlSetBackgroundColor [0.18, 0.66, 0.38, 0.30];
 };
 
-// Live radar sweep beam + soft ghost trail (non-zero initial width so ST_LINE renders)
+// Live radar sweep beam + soft ghost trail + active Scanner-tag bearing lock vector
 private _sweepTrail = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
 _sweepTrail ctrlSetTextColor [0.24, 0.95, 0.56, 0.24];
 
 private _sweepLine = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
 _sweepLine ctrlSetTextColor [0.34, 1.00, 0.62, 0.74];
+
+// High-contrast bearing lock vector drawn from center directly to your actively Scanner-tagged target!
+private _tagLine = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
+_tagLine ctrlSetTextColor [1.0, 0.34, 0.28, 0.85];
+_tagLine ctrlShow false;
+
+// Centered pulsing Omni-RF proximity ring (used ONLY in SOLO Tsukorok mode instead of confusing fake north-pointing dots!)
+private _omniRing = ["MDU_RscPicture", [_cx - 24 * _pxW, _cy - 24 * _pxH, 48 * _pxW, 48 * _pxH]] call _mk;
+_omniRing ctrlSetText "\a3\ui_f\data\map\markers\military\circle_ca.paa";
+_omniRing ctrlSetTextColor [1.0, 0.62, 0.16, 0.75];
+_omniRing ctrlShow false;
+
+// Clean subtle bottom-canvas mode banner for SOLO no-bearing RF clarity (sits cleanly below baseline without touching omni-ring)
+private _soloNote = ["MDU_RscTextCenter", [_x0 + 8 * _pxW, _yCanvas + (_canvasHpx - 17) * _pxH, _w - 16 * _pxW, 15 * _pxH]] call _mk;
+_soloNote ctrlSetFontHeight (11.5 * _pxH);
+_soloNote ctrlSetTextColor [0.96, 0.76, 0.32, 0.88];
+_soloNote ctrlSetText "";
+_soloNote ctrlShow false;
 
 // 8 Rotating compass direction labels (N, NE, E, SE, S, SW, W, NW)
 private _compassCtrls = [];
@@ -351,9 +369,9 @@ if (_camShown) then {
     private _yFeed = _cy0 + (_camHdrHpx * _pxH);
     private _feedH = _camFeedHpx * _pxH;
 
-    // Live PiP RTT feed (16:9 aspect ratio 1.78 matches 304x171 box cleanly)
+    // Live PiP RTT feed (256x256 @ 16:9 = 4x fewer pixels than 512x512 -> massive FPS gain & authentic analog FPV look!)
     private _camPic = ["MDU_RscPicture", [_x0 + 4 * _pxW, _yFeed + 2 * _pxH, _cw - 8 * _pxW, _feedH - 4 * _pxH]] call _mk;
-    _camPic ctrlSetText "#(argb,512,512,1)r2t(mdu_cam_rtt,1.78)";
+    _camPic ctrlSetText "#(argb,256,256,1)r2t(mdu_cam_rtt,1.78)";
 
     // Analog static / signal-noise veil over PiP
     private _camNoise = ["MDU_RscText", [_x0 + 4 * _pxW, _yFeed + 2 * _pxH, _cw - 8 * _pxW, _feedH - 4 * _pxH]] call _mk;
@@ -443,8 +461,10 @@ _display setVariable ["mdu_geo", [_cx, _cy, _rx, _ry, _pxW, _pxH, _isArc, _modeN
 _display setVariable ["mdu_uiRefs", [
     _ledCtrl, _hdrLeft, _hdrRight, _sweepLine, _sweepTrail,
     _compassCtrls, _ringLbls, _blipCtrls, _playerIcon,
-    _statusLeft, _statusRight, _btnCtrls, _camCtrls
+    _statusLeft, _statusRight, _btnCtrls, _camCtrls,
+    _tagLine, _omniRing, _soloNote
 ]];
+_display setVariable ["mdu_lastShownBlips", 24];
 
 // Immediately populate one frame so there is zero blank-frame flicker
 [_display, _isInteractive] call MDU_fnc_updateDisplay;

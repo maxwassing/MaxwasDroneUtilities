@@ -24,7 +24,8 @@ _geo params ["_cx", "_cy", "_rx", "_ry", "_pxW", "_pxH", "_isArc", "_builtMode"]
 _refs params [
     "_ledCtrl", "_hdrLeft", "_hdrRight", "_sweepLine", "_sweepTrail",
     "_compassCtrls", "_ringLbls", "_blipCtrls", "_playerIcon",
-    "_statusLeft", "_statusRight", "_btnCtrls", "_camCtrls"
+    "_statusLeft", "_statusRight", "_btnCtrls", "_camCtrls",
+    ["_tagLine", controlNull], ["_omniRing", controlNull], ["_soloNote", controlNull]
 ];
 
 private _effCap = missionNamespace getVariable ["mdu_det_effMaxRange", missionNamespace getVariable ["mdu_detector_soloRange", 300]];
@@ -201,38 +202,59 @@ if (_isHeadingUp) then {
 };
 
 // ============================================================================
-// 3. PLOT MULTI-DRONE BLIPS (SEMI-REALISTIC RF JITTER + REAR-EDGE CLAMP)
+// 3. PLOT MULTI-DRONE BLIPS (SOLO OMNI-RF vs TRI-2 / TRI-3+ / ARR + SCANNER LOCKS!)
 // ============================================================================
-private _contacts = if (mdu_det_powerOn) then {mdu_det_lastContacts} else {[]};
-private _total = count _contacts;
+private _contacts = if (mdu_det_powerOn) then {+mdu_det_lastContacts} else {[]};
+private _scnPings = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
 private _maxBlips = count _blipCtrls;
 private _pulseFast = 0.45 + (0.55 * abs (sin (_now * 380)));
-private _scnPings = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
 
-for "_i" from 0 to (_maxBlips - 1) do {
-    (_blipCtrls select _i) params ["_dot", "_halo"];
+// Also inject ANY active Scanner-tagged contacts (yours OR shared by friendly spotters!) even if beyond SOLO 300m range!
+if (mdu_det_powerOn && {count _scnPings > 0}) then {
+    {
+        _y params ["_pObj", "_pExp", "", "", "", "", ["_pCat", "AIR_UAV"]];
+        if (!isNull _pObj && {alive _pObj} && {_now < _pExp}) then {
+            if ((_contacts findIf {(_x select 0) isEqualTo _pObj}) < 0) then {
+                private _pDist = (getPosASL player) distance (getPosASL _pObj);
+                if (_pDist <= ((missionNamespace getVariable ["mdu_detector_sensorShareRange", 1500]) max 1000)) then {
+                    _contacts pushBack [_pObj, _pDist, player getDir _pObj, _pCat, 440, "TAG", true];
+                };
+            };
+        };
+    } forEach _scnPings;
+};
 
-    if (_i < _total) then {
-        (_contacts select _i) params ["_drone", "_dist", "_bearing", "_cat", "_freqMHz", "_bandLabel", "_isHostile"];
+private _total = count _contacts;
+private _untaggedCount = 0;
+private _nearestUntaggedDist = 99999;
+private _shownIdx = 0;
+private _tagVecDrawn = false;
+private _lastPingObj = (missionNamespace getVariable ["mdu_det_lastPing", []]) param [0, objNull];
 
-        // Check if this drone was recently IFF-pinged by player's own MDU Scanner Antenna (15s zero-jitter lock!)
-        private _dKey = if (isMultiplayer) then {netId _drone} else {str _drone};
-        if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _drone;};
-        private _pingEntry = _scnPings getOrDefault [_dKey, []];
-        private _isPinged = (count _pingEntry >= 4) && {_now < (_pingEntry select 1)};
+for "_i" from 0 to ((_total min _maxBlips) - 1) do {
+    (_contacts select _i) params ["_drone", "_dist", "_bearing", "_cat", "_freqMHz", "_bandLabel", "_isHostile"];
 
-        // Resolution scales cleanly by triangulation tier (same HUD size, higher accuracy!):
-        //   - Scanner-tagged (_isPinged): ALWAYS exact zero-jitter IFF diamond on radar!
-        //   - Tier 0 (SOLO Tsukorok): untagged RF contacts show ONLY signal-strength band along center axis (no fake bearing!)
-        //   - Tier 1 (TRI-2): untagged RF contacts quantize to wide 45 deg direction sectors with larger soft marker
-        //   - Tier 2/3 (TRI-3+ / Sensor Array): pinpoint 2D blips (still gets realistic jitter if standing next to Overdrive jammer!)
+    // Check if this drone was Scanner-tagged (yours OR shared by a friendly spotter!)
+    private _dKey = if (isMultiplayer) then {netId _drone} else {str _drone};
+    if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _drone;};
+    private _pingEntry = _scnPings getOrDefault [_dKey, []];
+    private _isPinged = (count _pingEntry >= 4) && {_now < (_pingEntry select 1)};
+
+    // In SOLO Tsukorok mode (Tier 0), untagged RF contacts have NO compass bearing -> shown via centered omni-RF ring instead of fake north dots!
+    if (!_isPinged && {_triTier == 0}) then {
+        _untaggedCount = _untaggedCount + 1;
+        _nearestUntaggedDist = _nearestUntaggedDist min _dist;
+    } else {
+        (_blipCtrls select _shownIdx) params ["_dot", "_halo"];
+        _shownIdx = _shownIdx + 1;
+
         private _seed = (_freqMHz * 17.3);
         private _noiseBoost = if (_isPinged) then {0} else {_rfNoise};
-        private _jitterFactor = if (_isPinged) then {0} else {((( _dist / _range) min 1) * 0.042) + (_noiseBoost * 0.14)};
+        private _jitterFactor = if (_isPinged) then {0} else {(((_dist / _range) min 1) * 0.042) + (_noiseBoost * 0.14)};
         private _angJitter = if (_isPinged) then {0} else {((sin ((_now * 55) + _seed)) * (6.5 * ((_dist / _range) min 1))) + ((sin ((_now * 410) + _seed)) * (_noiseBoost * 32))};
         private _radJitter = if (_isPinged) then {0} else {(cos ((_now * 43) + _seed)) * _jitterFactor};
 
-        private _rNorm = (((_dist / _range) + _radJitter) max 0.08) min 0.95;
+        private _rNorm = (((_dist / _range) + _radJitter) max 0.08) min 0.96;
         private _plotBearing = if (!_isPinged && {_triTier == 1}) then {
             ((round (_bearing / 45)) * 45) + (_angJitter * 0.6)
         } else {
@@ -244,7 +266,7 @@ for "_i" from 0 to (_maxBlips - 1) do {
             ((_plotBearing + 540) mod 360) - 180
         };
 
-        // Threat color: Scanner-pinged drones show verified ALLIANCE color (Red/Blue/Green/White)!
+        // Threat color: Scanner-tagged drones show crisp verified ALLIANCE color (Red/Blue/Green/White)!
         private _col = if (_isPinged) then {
             _pingEntry select 3
         } else {
@@ -261,51 +283,33 @@ for "_i" from 0 to (_maxBlips - 1) do {
 
         private _bx = _cx;
         private _by = _cy;
-        private _icon = if (!_isPinged && {_triTier == 0}) then {
-            "\a3\ui_f\data\map\markers\military\circle_ca.paa"
+        private _icon = if (_isPinged) then {
+            "\a3\ui_f\data\map\markers\military\objective_ca.paa"
         } else {
             if (_cat == "UGV" || {_cat == "STATIC"}) then {
                 "\a3\ui_f\data\map\markers\military\box_ca.paa"
             } else {
-                if (_isPinged) then {
-                    "\a3\ui_f\data\map\markers\military\diamond_ca.paa"
-                } else {
-                    if (_triTier == 1) then {"\a3\ui_f\data\map\markers\military\circle_ca.paa"} else {"\a3\ui_f\data\map\markers\military\dot_ca.paa"}
-                }
+                if (_triTier == 1) then {"\a3\ui_f\data\map\markers\military\circle_ca.paa"} else {"\a3\ui_f\data\map\markers\military\dot_ca.paa"}
             }
         };
         private _sizePx = if (_isPinged) then {
-            13
+            15
         } else {
-            if (_triTier == 0) then {
-                16 // Signal-strength ring indicator (no false bearing!)
-            } else {
-                if (_triTier == 1) then {15} else {if (_dist < 150) then {13} else {11}}
-            }
+            if (_triTier == 1) then {15} else {if (_dist < 150) then {13} else {11}}
         };
 
-        if (!_isPinged && {_triTier == 0}) then {
-            // SOLO Tsukorok mode: spread signal-strength indicators symmetrically near top-center at exact distance ring (no fake compass direction!)
-            private _fanDeg = (((_i mod 5) - 2) * 14) + ((sin ((_now * 90) + _seed)) * 4);
-            _bx = _cx + (sin _fanDeg) * (_rNorm * _rx);
-            _by = _cy - (cos _fanDeg) * (_rNorm * _ry);
+        private _isBehindArc = (_isArc && {abs _rel > 95});
+        if (_isBehindArc) then {
+            private _rearSide = if (_rel > 0) then {1} else {-1};
+            private _rearFrac = 0.18 + (0.80 * (1 - (((abs _rel) - 95) / 85)));
+            _bx = _cx + (_rearSide * _rearFrac * _rx);
+            _by = _cy + (6 * _pxH);
+            _icon = "\a3\ui_f\data\map\markers\military\triangle_ca.paa";
+            _sizePx = if (_isPinged) then {14} else {12};
         } else {
-            if (_isArc && {abs _rel > 95}) then {
-                // Drone is BEHIND player in ARC mode -> clamp cleanly onto left/right rear baseline edge
-                private _rearSide = if (_rel > 0) then {1} else {-1};
-                private _rearFrac = 0.18 + (0.80 * (1 - (((abs _rel) - 95) / 85)));
-                _bx = _cx + (_rearSide * _rearFrac * _rx);
-                _by = _cy + (6 * _pxH);
-                _icon = "\a3\ui_f\data\map\markers\military\triangle_ca.paa";
-                _sizePx = 12;
-            } else {
-                private _plotAngle = _rel;
-                if (_isArc) then {
-                    _plotAngle = (_rel max -90) min 90;
-                };
-                _bx = _cx + (sin _plotAngle) * (_rNorm * _rx);
-                _by = _cy - (cos _plotAngle) * (_rNorm * _ry);
-            };
+            private _plotAngle = if (_isArc) then {(_rel max -90) min 90} else {_rel};
+            _bx = _cx + (sin _plotAngle) * (_rNorm * _rx);
+            _by = _cy - (cos _plotAngle) * (_rNorm * _ry);
         };
 
         _dot ctrlSetText _icon;
@@ -314,16 +318,31 @@ for "_i" from 0 to (_maxBlips - 1) do {
         _dot ctrlShow true;
         _dot ctrlCommit 0;
 
-        // Highlight active live-camera target in cyan, Scanner IFF-pinged drone in verified emerald/white ring, or urgent close threat in red
+        // Draw live bearing lock vector line straight to your actively Scanner-tagged target!
+        if (_isPinged && {!_isBehindArc} && {!isNull _tagLine} && {!_tagVecDrawn || {_drone isEqualTo _lastPingObj}}) then {
+            private _minDxT = 0.65 * pixelW;
+            private _minDyT = 0.65 * pixelH;
+            private _tdx2 = _bx - _cx;
+            private _tdy2 = _by - _cy;
+            if (abs _tdx2 < _minDxT) then {_tdx2 = if (_tdx2 < 0) then {-_minDxT} else {_minDxT};};
+            if (abs _tdy2 < _minDyT) then {_tdy2 = if (_tdy2 < 0) then {-_minDyT} else {_minDyT};};
+            _tagLine ctrlSetPosition [_cx, _cy, _tdx2, _tdy2];
+            _tagLine ctrlSetTextColor [_col select 0, _col select 1, _col select 2, 0.72];
+            _tagLine ctrlShow true;
+            _tagLine ctrlCommit 0;
+            _tagVecDrawn = true;
+        };
+
+        // Highlight active live-camera target in cyan, Scanner-tagged drone in crisp glowing lock halo, or close threat in pulsing red
         private _isCamLocked = (mdu_det_camOpen && {_drone isEqualTo mdu_det_camTarget});
         if (_isCamLocked || {_isPinged} || {_dist < 150}) then {
-            private _hSize = _sizePx + 9;
+            private _hSize = if (_isPinged) then {_sizePx + 11} else {_sizePx + 9};
             _halo ctrlSetPosition [_bx - (_hSize * 0.5 * _pxW), _by - (_hSize * 0.5 * _pxH), _hSize * _pxW, _hSize * _pxH];
             if (_isCamLocked) then {
                 _halo ctrlSetTextColor [0.22, 0.94, 1.0, 0.95];
             } else {
                 if (_isPinged) then {
-                    _halo ctrlSetTextColor [0.92, 1.0, 0.96, 0.92];
+                    _halo ctrlSetTextColor [_col select 0, _col select 1, _col select 2, 0.70 + (0.28 * abs (sin (_now * 260)))];
                 } else {
                     _halo ctrlSetTextColor [1.0, 0.22, 0.18, _pulseFast * 0.75];
                 };
@@ -333,9 +352,52 @@ for "_i" from 0 to (_maxBlips - 1) do {
         } else {
             _halo ctrlShow false;
         };
-    } else {
+    };
+};
+
+// Hide only blips that were previously shown (avoids 24 redundant UI commits every tick!)
+private _prevShown = _display getVariable ["mdu_lastShownBlips", _maxBlips];
+if (_prevShown > _shownIdx) then {
+    for "_j" from _shownIdx to ((_prevShown - 1) min (_maxBlips - 1)) do {
+        (_blipCtrls select _j) params ["_dot", "_halo"];
         _dot ctrlShow false;
         _halo ctrlShow false;
+    };
+};
+_display setVariable ["mdu_lastShownBlips", _shownIdx];
+
+if (!_tagVecDrawn && {!isNull _tagLine}) then {
+    _tagLine ctrlShow false;
+};
+
+// SOLO Tsukorok mode centered Omni-RF pulse ring & clear "NO DIR" label (stays cleanly above baseline!)
+if (!isNull _omniRing && {!isNull _soloNote}) then {
+    if (mdu_det_powerOn && {_triTier == 0} && {_untaggedCount > 0}) then {
+        private _proxNorm = (1 - ((_nearestUntaggedDist / _range) min 1)) max 0.08;
+        private _ringPx = 24 + (_proxNorm * 44) + ((sin (_now * 320)) * 5);
+        private _ringY = if (_isArc) then {_cy - ((_ringPx * 0.52) * _pxH)} else {_cy};
+        private _ringCol = if (_nearestUntaggedDist < 110) then {
+            [1.0, 0.20, 0.16, 0.55 + (0.35 * abs (sin (_now * 360)))]
+        } else {
+            if (_nearestUntaggedDist < (_range * 0.62)) then {[1.0, 0.66, 0.16, 0.62]} else {[0.38, 0.96, 0.50, 0.52]}
+        };
+        _omniRing ctrlSetPosition [_cx - (_ringPx * 0.5 * _pxW), _ringY - (_ringPx * 0.5 * _pxH), _ringPx * _pxW, _ringPx * _pxH];
+        _omniRing ctrlSetTextColor _ringCol;
+        _omniRing ctrlShow true;
+        _omniRing ctrlCommit 0;
+
+        _soloNote ctrlSetText (if (_shownIdx > 0) then {"SOLO: LPDA LOCK ACTIVE"} else {"OMNI RF (NO DIR) — SCAN WITH LPDA"});
+        _soloNote ctrlSetTextColor _ringCol;
+        _soloNote ctrlShow true;
+    } else {
+        _omniRing ctrlShow false;
+        if (mdu_det_powerOn && {_triTier == 0} && {_shownIdx > 0}) then {
+            _soloNote ctrlSetText "LPDA TAG LOCKED — TRUE BEARING";
+            _soloNote ctrlSetTextColor [0.46, 0.98, 0.70, 0.90];
+            _soloNote ctrlShow true;
+        } else {
+            _soloNote ctrlShow false;
+        };
     };
 };
 
@@ -424,9 +486,9 @@ if (count _camCtrls > 0) then {
             _refRange = (missionNamespace getVariable ["mdu_detector_spectrumRange", 1200]) max _refRange;
         };
 
-        // Compute realistic analog signal quality from distance + terrain occlusion + nearby Overdrive RF jammer noise!
+        // Compute realistic analog signal quality from distance + cached terrain occlusion (0 raycasts in UI PFH!) + Overdrive jammer noise!
         private _distLoss = (_cDist / _refRange) min 1;
-        private _occluded = terrainIntersectASL [eyePos player, (getPosASL _cDrone) vectorAdd [0, 0, 0.3]];
+        private _occluded = missionNamespace getVariable ["mdu_det_camOccluded", false];
         private _sig = (1.0 - (0.58 * _distLoss) - ([0, 0.28] select _occluded) - (_rfNoise * 0.45)) max 0.06;
         private _sigPct = round (_sig * 100);
         private _noiseAlpha = ((1 - _sig) * 0.58) + (_rfNoise * 0.28) + (random 0.04);

@@ -239,7 +239,21 @@ def check_configs_and_sounds() -> None:
                 if re.search(r"&(?!amp;|lt;|gt;)", line) and "descriptionShort" in line:
                     fail(f"Unescaped '&' in XML-parsed descriptionShort {addon}/config.cpp:{ln_no}: {line.strip()}")
 
-    ok(f"All {sound_refs} playSound3D calls, CfgSounds entries, and XML-safe config strings verified")
+    # Verify all vanilla military marker .paa paths actually exist in Arma 3 ui_f_data.pbo
+    valid_mil_markers = {
+        "ambush_ca.paa", "arrow2_ca.paa", "arrow_ca.paa", "box_ca.paa", "circle_ca.paa",
+        "destroy_ca.paa", "dot_ca.paa", "end_ca.paa", "flag_ca.paa", "join_ca.paa",
+        "marker_ca.paa", "objective_ca.paa", "pickup_ca.paa", "start_ca.paa",
+        "triangle_ca.paa", "unknown_ca.paa", "warning_ca.paa",
+    }
+    for p in SRC.rglob("*.sqf"):
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"markers\\military\\([A-Za-z0-9_]+\.paa)", txt, re.I):
+            fname = m.group(1).lower()
+            if fname not in valid_mil_markers:
+                fail(f"Non-existent Arma 3 marker texture 'markers\\military\\{fname}' in {p.relative_to(ROOT)}")
+
+    ok(f"All {sound_refs} playSound3D calls, CfgSounds entries, marker textures, and XML-safe config strings verified")
 
 
 def check_wav_quality() -> None:

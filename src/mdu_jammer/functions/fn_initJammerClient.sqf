@@ -31,17 +31,19 @@ mdu_ew_dockHeightPx     = 0;
 mdu_cuas_target         = objNull;
 mdu_cuas_lockProg       = 0;
 mdu_cuas_locked         = false;
+mdu_cuas_acquiring      = false;    // True while seeker is actively mid-locking (1-99%): blocks accidental premature fire!
 mdu_cuas_arPreLocked    = false;
 mdu_cuas_dist           = 0;
 mdu_cuas_lastTone       = 0;
 mdu_cuas_lockDenyUntil  = 0;
-mdu_cuas_cluCharge      = 0;        // Starts unpowered (0%): load an MDU_Battery / ACE_UAVBattery via RCtrl+R or Scroll!
+mdu_cuas_midLockDenyUntil = 0;
+mdu_cuas_cluCharge      = 0;        // Starts unpowered (0%): load an MDU_Battery / ACE_UAVBattery via RCtrl+T or Scroll!
 
 // Resolve native Arma 3 optical targeting cursor textures once (100% vanilla, 0 missing-texture risk!)
 mdu_cuas_iconTrack = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
 if (mdu_cuas_iconTrack == "") then {mdu_cuas_iconTrack = "\a3\ui_f\data\map\markers\military\box_ca.paa";};
 mdu_cuas_iconLock = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
-if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\markers\military\diamond_ca.paa";};
+if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\markers\military\objective_ca.paa";};
 
 // Track Left Mouse transmit & normal R-key reload while holding MDU EW Spectrum Gun
 [
@@ -57,15 +59,21 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
                     mdu_jam_esdFireStart = diag_tickTime;
                     false
                 };
-                // Optional CBA gate: block C-UAS dumbfire if mission maker enabled Require Optical Lock to Fire
-                if (
-                    _cw == "MDU_Launcher_CUAS" &&
-                    {missionNamespace getVariable ["mdu_jammer_cuasRequireLock", false]} &&
-                    {!(missionNamespace getVariable ["mdu_cuas_locked", false])}
-                ) exitWith {
-                    mdu_cuas_lockDenyUntil = diag_tickTime + 1.4;
-                    playSound "MDU_UI_Click";
-                    true
+                // C-UAS Launcher fire-safety gate:
+                // 1) If CBA Require Optical Lock is enabled: block LMB until 100% LOCK.
+                // 2) Even with dumbfire enabled (default): NEVER allow premature firing while mid-lock (1-99%)!
+                //    Player can fire ONLY on pure dumbfire (no target acquiring) OR at 100% LOCK!
+                if (_cw == "MDU_Launcher_CUAS" && {!(missionNamespace getVariable ["mdu_cuas_locked", false])}) then {
+                    if (missionNamespace getVariable ["mdu_jammer_cuasRequireLock", false]) exitWith {
+                        mdu_cuas_lockDenyUntil = diag_tickTime + 1.4;
+                        playSound "MDU_UI_Click";
+                        true
+                    };
+                    if (missionNamespace getVariable ["mdu_cuas_acquiring", false]) exitWith {
+                        mdu_cuas_midLockDenyUntil = diag_tickTime + 0.9;
+                        playSound "MDU_UI_Click";
+                        true
+                    };
                 };
             };
             false
@@ -162,7 +170,11 @@ addMissionEventHandler ["Draw3D", {
     private _txt = if (_locked) then {
         if (_loaded > 0) then {format ["LOCK %1m", _dist]} else {format ["RELOAD (%1m)", _dist]}
     } else {
-        format ["TRK %1%% | %2m", _prog, _dist]
+        if (diag_tickTime < (missionNamespace getVariable ["mdu_cuas_midLockDenyUntil", 0])) then {
+            format ["HOLD FIRE! %1%%", _prog]
+        } else {
+            format ["TRK %1%% | %2m", _prog, _dist]
+        }
     };
 
     drawIcon3D [_icon, _col, _pos, _sz, _sz, 0, _txt, 2, 0.032, "PuristaBold", "center", false];

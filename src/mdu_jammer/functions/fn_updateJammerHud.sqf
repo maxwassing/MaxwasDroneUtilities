@@ -258,10 +258,11 @@ if (_showEsdCard) then {
                     _eTxtSub ctrlSetTextColor [0.84, 1.00, 0.88, 0.96];
                     _eFill ctrlSetBackgroundColor [0.26, 0.98, 0.48, 0.96];
                 } else {
-                    _eBorder ctrlSetBackgroundColor [0.96, 0.66, 0.16, 0.92];
-                    _eTxtL ctrlSetText format ["LOCKING %1%% [%2] — %3", round (_cProg * 100), _magTag, _cName];
-                    _eTxtL ctrlSetTextColor [1.00, 0.84, 0.34, 1];
-                    _eTxtSub ctrlSetText format ["%1m | ALT %2m | CLU %3 | Hold sight steady", _cDist, _cAlt, _cluStr];
+                    private _midDeny = diag_tickTime < (missionNamespace getVariable ["mdu_cuas_midLockDenyUntil", 0]);
+                    _eBorder ctrlSetBackgroundColor (if (_midDeny) then {[1.00, 0.28, 0.18, 0.96]} else {[0.96, 0.66, 0.16, 0.92]});
+                    _eTxtL ctrlSetText (if (_midDeny) then {format ["HOLD FIRE — LOCKING %1%%!", round (_cProg * 100)]} else {format ["LOCKING %1%% [%2] — %3", round (_cProg * 100), _magTag, _cName]});
+                    _eTxtL ctrlSetTextColor (if (_midDeny) then {[1.00, 0.42, 0.26, 1]} else {[1.00, 0.84, 0.34, 1]});
+                    _eTxtSub ctrlSetText format ["%1m | ALT %2m | CLU %3 | Wait for 100%% LOCK (or aim away for dumbfire)", _cDist, _cAlt, _cluStr];
                     _eTxtSub ctrlSetTextColor [0.96, 0.90, 0.72, 0.94];
                     _eFill ctrlSetBackgroundColor [0.98, 0.72, 0.18, 0.96];
                 };

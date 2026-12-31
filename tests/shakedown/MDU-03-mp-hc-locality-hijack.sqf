@@ -51,27 +51,28 @@ private _dHij = ["spawn OPFOR UAV, start BLITZ AI, and transfer ownership to hc1
     ["server", { alive (_this select 0) && {(fuel (_this select 0)) >= 0.85} }, "==", true, "hijacked drone survived with fuel restored", 6, [_dHij]] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
-["remote client p1 jams an hc1-owned UAV in FALL and BOOM modes with full MP agreement", {
+["remote client p1 jams an hc1-owned UAV in CRASH (Safe Disarm) and FPV IMPACT modes with full MP agreement", {
     private _dFall = ["O_UAV_01_F", AGLToASL [2420, 2180, 60], east, false] call (_lib get "spawnAirDrone");
-    private _dBoom = ["O_UAV_01_F", AGLToASL [2520, 2180, 60], east, false] call (_lib get "spawnAirDrone");
+    private _dImp  = ["O_UAV_01_F", AGLToASL [2520, 2180, 18], east, false] call (_lib get "spawnAirDrone");
+    _dImp setVariable ["mdu_category", "FPV", true];
     [{
         params ["_list"];
         [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
-    }, [[_dFall, _dBoom]]] call skd_fnc_cleanup;
+    }, [[_dFall, _dImp]]] call skd_fnc_cleanup;
 
-    ["server", { !isNull (driver (_this select 0)) && {!isNull (driver (_this select 1))} }, "drivers seated before HC transfer", 5, [_dFall, _dBoom]] call skd_fnc_waitUntil;
+    ["server", { !isNull (driver (_this select 0)) && {!isNull (driver (_this select 1))} }, "drivers seated before HC transfer", 5, [_dFall, _dImp]] call skd_fnc_waitUntil;
     (group driver _dFall) setGroupOwner _hcOwner;
-    (group driver _dBoom) setGroupOwner _hcOwner;
-    ["hc1", { local (_this select 0) && {local (_this select 1)} }, "==", true, "both target UAVs local on hc1", 10, [_dFall, _dBoom]] call skd_fnc_expectOn;
+    (group driver _dImp) setGroupOwner _hcOwner;
+    ["hc1", { local (_this select 0) && {local (_this select 1)} }, "==", true, "both target UAVs local on hc1", 10, [_dFall, _dImp]] call skd_fnc_expectOn;
 
     ["p1", {
-        params ["_f", "_b"];
+        params ["_f", "_i"];
         [_f, player, "EMP_GUN", "CRASH"] remoteExecCall ["MDU_fnc_jamDroneLocal", _f];
-        [_b, player, "EMP_GUN", "OVERLOAD"] remoteExecCall ["MDU_fnc_jamDroneLocal", _b];
+        [_i, player, "EMP_GUN", "IMPACT"] remoteExecCall ["MDU_fnc_jamDroneLocal", _i];
         true
-    }, [_dFall, _dBoom]] call skd_fnc_on;
+    }, [_dFall, _dImp]] call skd_fnc_on;
 
     ["all", { (_this select 0) getVariable ["mdu_jammed", false] }, "==", true, "all machines see FALL drone jammed", 10, [_dFall]] call skd_fnc_expectEach;
     ["hc1", { fuel (_this select 0) }, "==", 0, "hc1 zeroed FALL drone fuel", 8, [_dFall]] call skd_fnc_expectOn;
-    ["all", { !alive (_this select 0) }, "==", true, "all machines see BOOM drone destroyed mid-air", 10, [_dBoom]] call skd_fnc_expectEach;
+    ["all", { !alive (_this select 0) && {(_this select 0) getVariable ["mdu_impactDetonated", false]} }, "==", true, "all machines see FPV drone fall and detonate on ground impact", 12, [_dImp]] call skd_fnc_expectEach;
 }] call skd_fnc_step;

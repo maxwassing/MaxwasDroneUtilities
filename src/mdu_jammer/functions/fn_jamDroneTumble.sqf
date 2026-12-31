@@ -30,7 +30,34 @@ if (_spinDir == 0) then {
     params ["_uav", "_remainingSec", "_spinDir", "_tiltX", "_tiltY", "_detonateOnImpact"];
     private _tStart = diag_tickTime;
     private _handedOff = false;
+    private _detonated = false;
+    private _isFpv = ([_uav] call MDU_fnc_getDroneCategory) == "FPV";
     private _vzCur = ((velocity _uav) select 2) min 0;
+    private _lastPosASL = getPosASL _uav;
+
+    private _doFpvImpactBoom = {
+        params ["_droneObj", "_boomASL"];
+        if (_detonated || {_droneObj getVariable ["mdu_impactDetonated", false]}) exitWith {};
+        _detonated = true;
+        private _tLow = toLower (typeOf _droneObj);
+        if ((_tLow find "_at") >= 0) then {
+            private _boom = createVehicle ["DemoCharge_Remote_Ammo", ASLToAGL _boomASL, [], 0, "CAN_COLLIDE"];
+            _boom setPosASL (_boomASL vectorAdd [0, 0, 0.15]);
+            _boom setDamage 1;
+        } else {
+            private _boom = createVehicle ["HelicopterExploSmall", ASLToAGL _boomASL, [], 0, "CAN_COLLIDE"];
+            _boom setPosASL (_boomASL vectorAdd [0, 0, 0.15]);
+        };
+        if (!isNull _droneObj) then {
+            _droneObj setVariable ["mdu_impactDetonated", true, true];
+            if (local _droneObj) then {
+                _droneObj setHitPointDamage ["HitEngine", 1];
+                _droneObj setFuel 0;
+                _droneObj engineOn false;
+            };
+            _droneObj setDamage 1;
+        };
+    };
 
     while {!isNull _uav && {alive _uav} && {(diag_tickTime - _tStart) < _remainingSec}} do {
         if (!local _uav) exitWith {
@@ -39,26 +66,12 @@ if (_spinDir == 0) then {
             [_uav, _left, _spinDir, _tiltX, _tiltY, _detonateOnImpact] remoteExecCall ["MDU_fnc_jamDroneTumble", _uav];
         };
 
+        _lastPosASL = getPosASL _uav;
         private _alt = (getPosATL _uav) select 2;
-        if (isTouchingGround _uav || {_alt < 1.2}) exitWith {
-            private _isFpv = ([_uav] call MDU_fnc_getDroneCategory) == "FPV";
+        if (isTouchingGround _uav || {_alt < 2.2}) exitWith {
             if (_detonateOnImpact && {_isFpv}) then {
                 // Armed FPV / kamikaze drone warhead detonates realistically on hard ground impact (normal UAVs do NOT explode!)
-                private _impASL = getPosASL _uav;
-                private _tLow = toLower (typeOf _uav);
-                if ((_tLow find "_at") >= 0) then {
-                    private _boom = createVehicle ["DemoCharge_Remote_Ammo", ASLToAGL _impASL, [], 0, "CAN_COLLIDE"];
-                    _boom setPosASL (_impASL vectorAdd [0, 0, 0.15]);
-                    _boom setDamage 1;
-                } else {
-                    private _boom = createVehicle ["HelicopterExploSmall", ASLToAGL _impASL, [], 0, "CAN_COLLIDE"];
-                    _boom setPosASL (_impASL vectorAdd [0, 0, 0.15]);
-                };
-                _uav setVariable ["mdu_impactDetonated", true, true];
-                _uav setHitPointDamage ["HitEngine", 1];
-                _uav setFuel 0;
-                _uav engineOn false;
-                _uav setDamage 1;
+                [_uav, _lastPosASL] call _doFpvImpactBoom;
             } else {
                 _uav setHitPointDamage ["HitEngine", 1];
                 _uav setFuel 0;
@@ -82,6 +95,11 @@ if (_spinDir == 0) then {
         _uav setVelocity [(_v select 0) * 0.94, (_v select 1) * 0.94, _vzCur];
 
         sleep 0.05;
+    };
+
+    // If high-speed ground impact killed the FPV between sleep ticks, still trigger its warhead detonation cleanly!
+    if (!_handedOff && {!_detonated} && {_detonateOnImpact} && {_isFpv} && {!isNull _uav} && {!alive _uav}) then {
+        [_uav, getPosASL _uav] call _doFpvImpactBoom;
     };
 
     if (!_handedOff && {!isNull _uav} && {alive _uav}) then {

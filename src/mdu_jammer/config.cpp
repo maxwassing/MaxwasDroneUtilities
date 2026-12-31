@@ -770,8 +770,9 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU EW Spectrum Gun";
         baseWeapon = "MDU_EW_Gun";
-        // Keep inherited RscWeaponSpectrumAnalyzerGeneric so the physical 3D LCD on the pistol stays alive with moving #EM_Values,
-        // while optics = 0 + empty discreteDistance ensures Contact's floating tilted popup screen (cameraview=="gunner") NEVER opens!
+        // Use RscWeaponEmpty so Contact DLC's heavy RscWeaponSpectrumAnalyzer / BIN_fnc_addSignal / floating ADS screen
+        // NEVER loads (even with -mod=contact!). MDU drives the physical 3D pistol LCD (Muzzle_1..10) directly instead!
+        weaponInfoType = "RscWeaponEmpty";
         discreteDistance[] = {};
         discreteDistanceInitIndex = 0;
         optics = 0;

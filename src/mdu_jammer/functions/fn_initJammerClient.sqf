@@ -145,8 +145,9 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
     }];
 }, true] call CBA_fnc_addPlayerEventHandler;
 
-// Client-side 3D Optical Tracking Box ONLY inside launcher CLU optics (cameraView == "GUNNER") when CLU battery is loaded!
+// Client-side Draw3D: renders live MDU 3D Infrared/Visible C-UAS Laser beams + C-UAS Launcher CLU optics tracking box!
 addMissionEventHandler ["Draw3D", {
+    [] call MDU_fnc_drawLasers3D;
     if (isNull player || {!alive player} || {visibleMap} || {dialog}) exitWith {};
     if ((currentWeapon player) != "MDU_Launcher_CUAS") exitWith {};
     if (cameraView != "GUNNER") exitWith {};
@@ -192,6 +193,7 @@ addMissionEventHandler ["Draw3D", {
         };
         [] call MDU_fnc_updateJammerClient;
         [] call MDU_fnc_updateEmpGun;
+        [] call MDU_fnc_updateLaserDazzler;
         [] call MDU_fnc_updateCuasLauncher;
         [] call MDU_fnc_updateJammerHud;
     },

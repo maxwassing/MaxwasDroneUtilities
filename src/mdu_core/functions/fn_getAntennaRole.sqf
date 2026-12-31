@@ -21,5 +21,7 @@ switch (toLower _muzzle) do {
     case "mdu_antenna_hijack";
     case "muzzle_antenna_02_f": {"HIJACKER"};
 
+    case "mdu_antenna_dazzler": {"DAZZLER"};
+
     default {"BARE"};
 };

@@ -115,7 +115,7 @@ while {!(call _isStopped)} do {
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (_holdFire || {_transitOnly}) then {
+        if (_holdFire || {_transitOnly} || {time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])}) then {
             _target = objNull;
             _drone setVariable ["mdu_fpv_committing", false, false];
             _drone setVariable ["mdu_fpv_target", objNull, false];

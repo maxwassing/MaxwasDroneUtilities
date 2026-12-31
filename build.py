@@ -405,6 +405,21 @@ def generate_sounds() -> None:
         hij_tx += silence(0.008)
     write_wav(hij_dir / "mdu_hijack_tx.wav", hij_tx)
 
+    # High-Energy Laser / Optical Dazzler subtle high-tech capacitor hum (0.48s)
+    laser_n = int(round(0.48 * SAMPLE_RATE))
+    laser_samples: list[float] = []
+    p1 = p2 = 0.0
+    for i in range(laser_n):
+        t = i / SAMPLE_RATE
+        env = min(1.0, t / 0.03) * min(1.0, (0.48 - t) / 0.05)
+        f1 = 1860.0 + 95.0 * math.sin(2.0 * math.pi * 14.0 * t)
+        f2 = 240.0
+        p1 += 2.0 * math.pi * f1 / SAMPLE_RATE
+        p2 += 2.0 * math.pi * f2 / SAMPLE_RATE
+        v = (0.38 * math.sin(p1) + 0.14 * math.sin(2.0 * p1) + 0.28 * math.sin(p2)) * env * 0.62
+        laser_samples.append(v)
+    write_wav(jam_dir / "mdu_laser_hum.wav", laser_samples)
+
     # =========================================================================
     # MDU AI GRENADE DROP SOUND (Servo click + faint falling whistle)
     # =========================================================================

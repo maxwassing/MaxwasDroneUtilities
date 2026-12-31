@@ -147,4 +147,15 @@ switch (_actionType) do {
             } forEach _ewTargets;
         };
     };
+
+    case "HEL_TURRET": {
+        if (!isNil "MDU_fnc_startLaserTurret") then {
+            _payload params [["_rng", 700], ["_elev", 4], ["_burn", 2.6], ["_flt", "DRONES"]];
+            {
+                if (!isNull _x && {alive _x}) then {
+                    [_x, _rng, _elev, _burn, _flt] call MDU_fnc_startLaserTurret;
+                };
+            } forEach _vehs;
+        };
+    };
 };

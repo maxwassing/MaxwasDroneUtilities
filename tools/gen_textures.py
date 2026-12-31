@@ -622,6 +622,24 @@ def gen_terminal_icon(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=True)
 
 
+def gen_dazzler_icon(path: Path) -> None:
+    """Draws the MDU Optical Laser Dazzler barrel module icon (charcoal tube + emerald/IR lens)."""
+    c = Canvas(256, 256)
+    # Cylindrical laser projector housing
+    c.rect(52, 92, 206, 162, (46, 52, 56, 255))
+    c.rect(56, 98, 202, 114, (78, 86, 92, 255))
+    # Rear connector collar (matches EW Gun muzzle mount)
+    c.rect(198, 102, 224, 152, (32, 36, 40, 255))
+    # Bright yellow MDU stripe + laser hazard bar
+    c.rect(136, 92, 156, 162, (238, 196, 28, 255))
+    # Front emerald optical lens bezel & glowing beam cone
+    c.rect(38, 88, 60, 166, (26, 30, 34, 255))
+    c.rect(32, 100, 44, 154, (44, 240, 116, 255))
+    c.poly([(32, 116), (6, 94), (6, 160), (32, 138)], (56, 255, 132, 130))
+    c.outline_mask((14, 16, 18, 230), radius=3)
+    c.save_paa(path, dxt5=True, supersample_2x=True)
+
+
 def generate_all(src_dir: Path) -> int:
     jam_data = src_dir / "mdu_jammer" / "data"
     det_data = src_dir / "mdu_detector" / "data"
@@ -697,7 +715,8 @@ def generate_all(src_dir: Path) -> int:
     gen_cuas_canister_icon(jam_data / "mdu_cuas_swarm_ca.paa", (242, 88, 34), 3)
     gen_ew_gun_icon(jam_data / "mdu_ew_gun_ca.paa")
     gen_terminal_icon(jam_data / "mdu_terminal_ca.paa")
-    count += 6
+    gen_dazzler_icon(jam_data / "mdu_ant_dazzler_ca.paa")
+    count += 7
 
     return count
 

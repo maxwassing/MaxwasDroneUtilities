@@ -32,6 +32,7 @@ private _role = missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"];
 private _baseRange = switch (_role) do {
     case "EMP_GUN":  {missionNamespace getVariable ["mdu_jammer_gunRange", 400]};
     case "HIJACKER": {missionNamespace getVariable ["mdu_hijack_range", 400]};
+    case "DAZZLER":  {missionNamespace getVariable ["mdu_jammer_dazzlerRange", 300]};
     case "SCANNER":  {missionNamespace getVariable ["mdu_detector_spectrumRange", 1600]};
     default          {200};
 };

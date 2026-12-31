@@ -104,12 +104,14 @@ private _p1Pos = AGLToASL [3000, 2000, 0];
         {!((_sc getVariable ["mdu_ai_order", ""]) == "STRIKE_HARD")}
     }, "==", true, "HC/Server striker received Heavy-Armor-only mask + STRIKE_HARD while piloted Scout UAV stayed overhead!", 10, [_striker, _scout]] call skd_fnc_expectOn;
 
-    // Also verify custom MDU .paa textures & icons resolve cleanly on client
+    // Also verify custom MDU .paa textures & icons + Optical Dazzler & HEL Laser Turret resolve cleanly on client
     ["p1", {
         ((toLower (getText (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "picture"))) find "mdu_cuas_launcher_ca" >= 0) &&
         {(count (getArray (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "hiddenSelectionsTextures"))) == 2} &&
-        {((toLower (getText (configFile >> "CfgVehicles" >> "MDU_Jammer_Bag_Black" >> "hiddenSelectionsTextures" >> ""))) == "") || {count (getArray (configFile >> "CfgVehicles" >> "MDU_Jammer_Bag_Black" >> "hiddenSelectionsTextures")) == 1}}
-    }, "==", true, "Custom MDU .paa launcher & backpack textures present in live MP client config", 5] call skd_fnc_expectOn;
+        {(count (getArray (configFile >> "CfgVehicles" >> "MDU_Jammer_Bag_Black" >> "hiddenSelectionsTextures"))) == 1} &&
+        {(isClass (configFile >> "CfgWeapons" >> "MDU_Antenna_Dazzler"))} &&
+        {(isClass (configFile >> "CfgVehicles" >> "MDU_Module_LaserTurret"))}
+    }, "==", true, "Custom MDU .paa textures, Optical Dazzler & HEL Laser Turret present in live MP client config", 5] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
 [{

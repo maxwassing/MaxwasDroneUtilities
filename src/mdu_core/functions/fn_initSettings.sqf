@@ -524,6 +524,33 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_laserVisMode",
+    "LIST",
+    ["C-UAS Laser Visibility Mode", "Controls how MDU Optical Dazzler and HEL Laser Turret beams appear to the naked eye (NVG/IR beams ALWAYS render brightly through Night Vision!)."],
+    _catJam,
+    [[0, 1, 2], ["IR-Only + Target Sparks (Realistic)", "Subtle Visible Beam + Bright IR (Hybrid)", "Full Visible Beam (2035)"], 1],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_dazzlerRange",
+    "SLIDER",
+    ["Optical Dazzler Standard Range (m)", "Standard (STD) optical dazzler range on MDU EW Gun (ECO = 50%, BOOST = 150%; default 150 / 300 / 450 m). Works on RF and Fiber-Optic drones!"],
+    _catJam,
+    [100, 600, 300, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_dazzlerCanKill",
+    "CHECKBOX",
+    ["Optical Dazzler: Close-Range Sensor Burnout (180m)", "If enabled, holding the Optical Dazzler steadily on a drone within 180m for 3.5s fries its optics/rotors (~35% battery). Disable for strictly non-lethal 2025 camera blinding only."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================
@@ -666,6 +693,15 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
     ["C-RAM / Anti-Drone Turret: Unlimited Ammo (Optional)", "When enabled, all MDU C-RAM / Anti-Drone turrets automatically replenish ammunition when low (can also be toggled per module)."],
     _catAI,
     false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_laserTurretRange",
+    "SLIDER",
+    ["HEL Laser Turret Default Range (m)", "Default engagement range in meters for automated MDU HEL Anti-Drone Laser Turrets and Vehicles (default 700m; overridable per module)."],
+    _catAI,
+    [250, 1500, 700, 0],
     1
 ] call CBA_fnc_addSetting;
 

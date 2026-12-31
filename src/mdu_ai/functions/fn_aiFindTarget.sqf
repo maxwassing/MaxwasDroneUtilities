@@ -27,6 +27,9 @@ params [
 
 if (isNull _drone || {!alive _drone}) exitWith {objNull};
 
+// Optically blinded by an MDU Optical Laser Dazzler -> cannot acquire or track any target until glare clears!
+if (time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])) exitWith {objNull};
+
 private _filterU = toUpper _filter;
 private _mask = _drone getVariable ["mdu_ai_targetMask", []];
 private _hasMask = (_mask isEqualType []) && {count _mask >= 5};

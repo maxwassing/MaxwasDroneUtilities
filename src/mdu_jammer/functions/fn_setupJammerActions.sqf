@@ -21,7 +21,7 @@ MDU_fnc_addScrollJamEffectAction = {
         false,
         true,
         "",
-        "!(missionNamespace getVariable ['mdu_jam_swappingAntenna', false]) && {[currentWeapon player] call MDU_fnc_isEwGun} && {(items player) findIf {(toLower _x) in ['mdu_antenna_scanner','mdu_antenna_jammer','mdu_antenna_hijack','muzzle_antenna_01_f','muzzle_antenna_02_f','muzzle_antenna_03_f'] && {(toLower _x) != (toLower ((handgunItems player) param [0, '']))}} >= 0}"
+        "!(missionNamespace getVariable ['mdu_jam_swappingAntenna', false]) && {[currentWeapon player] call MDU_fnc_isEwGun} && {(items player) findIf {(toLower _x) in ['mdu_antenna_scanner','mdu_antenna_jammer','mdu_antenna_hijack','mdu_antenna_dazzler','muzzle_antenna_01_f','muzzle_antenna_02_f','muzzle_antenna_03_f'] && {(toLower _x) != (toLower ((handgunItems player) param [0, '']))}} >= 0}"
     ];
 
     // 2) Quick scroll-wheel C-UAS Launcher CLU Battery load (visible when holding launcher below reload threshold!)
@@ -94,7 +94,9 @@ MDU_fnc_addVanillaJammerActions = {
         if (!isNull _oldUnit) then {
             _oldUnit setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
             _oldUnit setVariable ["mdu_ew_txActive", [false, 0, 0], true];
+            _oldUnit setVariable ["mdu_laser_beam", [false], true];
         };
+        mdu_laser_localOn = false;
         mdu_ew_txSyncedEmp = [false, 0];
         mdu_ew_txSyncedHij = [false, 0];
         mdu_jam_active = false;

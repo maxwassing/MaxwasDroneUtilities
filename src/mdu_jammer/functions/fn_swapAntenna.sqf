@@ -12,6 +12,7 @@ private _allValid = [
     "MDU_Antenna_Scanner",
     "MDU_Antenna_Jammer",
     "MDU_Antenna_Hijack",
+    "MDU_Antenna_Dazzler",
     "muzzle_antenna_01_f",
     "muzzle_antenna_03_f",
     "muzzle_antenna_02_f"
@@ -82,6 +83,7 @@ playSound "MDU_UI_Click";
             private _col = switch (_role) do {
                 case "EMP_GUN":  {"#FFAA33"};
                 case "HIJACKER": {"#55DDFF"};
+                case "DAZZLER":  {"#44FF88"};
                 default          {"#55EE99"};
             };
             hintSilent parseText format ["<t color='%1' size='1.08'>ANTENNA SWAPPED</t><br/>%2", _col, _dispName];

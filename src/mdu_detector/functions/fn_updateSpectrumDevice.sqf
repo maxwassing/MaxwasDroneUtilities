@@ -77,12 +77,14 @@ if (_role == "SCANNER" && {_pwrIdx == 2}) then {
 private _lrRange  = (round (((missionNamespace getVariable ["mdu_detector_spectrumRange", 1600]) * _rangeMult) / 5)) * 5;
 private _jamRange = (round (((missionNamespace getVariable ["mdu_jammer_gunRange", 400]) * _rangeMult) / 5)) * 5;
 private _hijRange = (round (((missionNamespace getVariable ["mdu_hijack_range", 400]) * _rangeMult) / 5)) * 5;
+private _dazRange = (round (((missionNamespace getVariable ["mdu_jammer_dazzlerRange", 300]) * _rangeMult) / 5)) * 5;
 
 private _antProfile = switch (_role) do {
     // [fMin, fMax, gain, beamPower, effRange, remapMil]
     case "SCANNER":  {[390, 500, 1.15, 2.2, _lrRange,           false]};
     case "EMP_GUN":  {[390, 500, 1.05, 3.6, _jamRange max 200,  false]};
     case "HIJACKER": {[78,  89,  1.05, 3.2, _hijRange max 200,  true]};
+    case "DAZZLER":  {[390, 500, 0.90, 3.8, _dazRange max 100,  false]};
     default          {[390, 500, 0.60, 1.3, 200,                false]};
 };
 _antProfile params ["_fMin", "_fMax", "_gain", "_beamPower", "_effRange", "_remapMil"];

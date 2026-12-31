@@ -12,7 +12,8 @@ class CfgPatches {
             "MDU_Module_DroneSpawner",
             "MDU_Module_DroneAlarm",
             "MDU_Module_CRAM",
-            "MDU_Module_EWSpecialist"
+            "MDU_Module_EWSpecialist",
+            "MDU_Module_LaserTurret"
         };
         weapons[] = {};
         requiredVersion = 2.06;
@@ -49,6 +50,7 @@ class CfgFunctions {
             class moduleDroneAlarm {};
             class moduleCRAM {};
             class moduleEWSpecialist {};
+            class moduleLaserTurret {};
             class fenAisCollectAndHook {};
             class fenAisOnSpawnGroup {};
             class curatorHook {
@@ -840,6 +842,67 @@ class CfgVehicles {
         class ModuleDescription: ModuleDescription {
             description = "Sync to AI soldiers, EW radar trucks, or a fenAIS_moduleGroup. Passively direction-finds active hostile Jammer Backpacks, Static Jammers, and RF drones, relaying fixes to nearby AI squads (LAMBS-native), UAV Operators, and counter-EW drones until eliminated.";
             sync[] = {"AnyBrain", "AnyVehicle"};
+        };
+    };
+
+    // ========================================================================
+    // 11. Automated Vehicle / Static HEL Anti-Drone Laser Turret (DragonFire / DE M-SHORAD)
+    // ========================================================================
+    class MDU_Module_LaserTurret: Module_F {
+        scope = 2;
+        scopeCurator = 2;
+        curatorCanAttach = 1;
+        author = "Maxwa";
+        displayName = "MDU: HEL Anti-Drone Laser Turret";
+        icon = "\A3\ui_f\data\map\markers\military\destroy_ca.paa";
+        category = "MDU_Modules";
+
+        function = "MDU_fnc_moduleLaserTurret";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 1;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class EngageRange: Edit {
+                property = "MDU_HEL_Range";
+                displayName = "Laser Engagement Range (m)";
+                tooltip = "Maximum range in meters to optically track and thermally burn through hostile drones (including Fiber-Optic FPVs; default 700m).";
+                typeName = "NUMBER";
+                defaultValue = "700";
+            };
+            class MinElevation: Edit {
+                property = "MDU_HEL_MinElev";
+                displayName = "Minimum Safe Elevation (deg)";
+                tooltip = "Laser will not fire below this elevation angle (protects friendly troops and ground equipment).";
+                typeName = "NUMBER";
+                defaultValue = "4";
+            };
+            class BurnTime: Edit {
+                property = "MDU_HEL_BurnSec";
+                displayName = "Base Burn-Through Time (seconds)";
+                tooltip = "Seconds of steady automated beam required to melt a drone at close range (scales realistically with distance, rain, and fog; blocked by smoke).";
+                typeName = "NUMBER";
+                defaultValue = "2.6";
+            };
+            class TargetFilter: Combo {
+                property = "MDU_HEL_Filter";
+                displayName = "Target Priority";
+                tooltip = "Engage hostile drones only, or both hostile drones and aircraft.";
+                typeName = "STRING";
+                defaultValue = """DRONES""";
+                class Values {
+                    class Drones { name = "Hostile Drones Only";         value = "DRONES"; };
+                    class Air    { name = "Hostile Drones and Aircraft"; value = "AIR"; };
+                };
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Upgrades any synced turret, radar vehicle, remote designator, tripod, or fenAIS_moduleGroup into an automated High-Energy Laser (HEL) C-UAS defense. Silent, zero ammunition, defeats RF-immune Fiber-Optic drones, visible brightly in NVGs/IR, attenuated by fog/rain/smoke, and manages capacitor heat.";
+            sync[] = {"AnyVehicle"};
         };
     };
 };

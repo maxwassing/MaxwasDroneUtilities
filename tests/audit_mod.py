@@ -40,6 +40,7 @@ EXPECTED_SOUNDS = [
     "mdu_jammer/sounds/mdu_jammer_hum.wav",
     "mdu_jammer/sounds/mdu_jammer_off.wav",
     "mdu_jammer/sounds/mdu_jammer_on.wav",
+    "mdu_jammer/sounds/mdu_laser_hum.wav",
 ]
 
 errors: list[str] = []
@@ -381,6 +382,7 @@ def check_mp_locality_and_remote_exec() -> None:
         "mdu_core/functions/fn_deleteGroupLocal.sqf",
         "mdu_jammer/functions/fn_jamDroneLocal.sqf",
         "mdu_jammer/functions/fn_jamDroneTumble.sqf",
+        "mdu_jammer/functions/fn_dazzleDroneLocal.sqf",
         "mdu_ai/functions/fn_startDroneAI.sqf",
         "mdu_ai/functions/fn_startUAVOperator.sqf",
         "mdu_ai/functions/fn_aiSteerTo.sqf",
@@ -391,6 +393,7 @@ def check_mp_locality_and_remote_exec() -> None:
         "mdu_ai/functions/fn_aiSkirmish.sqf",
         "mdu_ai/functions/fn_aiUgvHunter.sqf",
         "mdu_ai/functions/fn_startCramAI.sqf",
+        "mdu_ai/functions/fn_startLaserTurret.sqf",
         "mdu_modules/functions/fn_applyUnitGear.sqf",
     ]
     for rel in must_guard_local:

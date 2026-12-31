@@ -27,8 +27,8 @@ if (!hasInterface || {isNull player}) exitWith {};
 private _modeU = toUpper _mode;
 private _conn = getConnectedUAV player;
 
-// For non-terminal buildup interference, only disrupt the pilot if they are actively linked to this UAV
-if (_modeU == "INTERFERENCE") then {
+// For non-terminal buildup interference or optical dazzle, only disrupt the pilot if they are actively linked to this UAV
+if (_modeU in ["INTERFERENCE", "DAZZLED"]) then {
     if (isNull _conn || {(!isNull _drone) && {_conn isNotEqualTo _drone}}) exitWith {};
 };
 
@@ -88,22 +88,29 @@ if (isNull _bg) then {
     _sub ctrlCommit 0;
 };
 
+private _isDazzle = (_modeU == "DAZZLED");
 private _lvl = (_strength max 0.25) min 1.0;
-private _bgAlpha = if (_isTerminal) then {0.82} else {0.10 + (0.48 * _lvl)};
-_bg ctrlSetBackgroundColor [0.05, 0.06, 0.07, _bgAlpha];
+private _bgAlpha = if (_isTerminal) then {0.82} else {if (_isDazzle) then {0.58 + (0.28 * _lvl)} else {0.10 + (0.48 * _lvl)}};
+_bg ctrlSetBackgroundColor (if (_isDazzle) then {[0.18, 0.92, 0.36, _bgAlpha]} else {[0.05, 0.06, 0.07, _bgAlpha]});
 _bg ctrlCommit 0;
 
-// Animate flickering analog RF horizontal static/tearing scanlines
-private _activeBars = if (_isTerminal) then {10} else {3 + floor (_lvl * 7)};
+// Animate flickering analog RF horizontal static/tearing scanlines (or intense emerald-white laser lens glare streaks!)
+private _activeBars = if (_isTerminal || _isDazzle) then {10} else {3 + floor (_lvl * 7)};
 for "_i" from 0 to 9 do {
     private _bar = _disp displayCtrl (94761 + _i);
     if (_i < _activeBars) then {
         private _by = safeZoneY + (random (safeZoneH * 0.94));
-        private _bh = safeZoneH * (0.008 + (random (if (_isTerminal) then {0.065} else {0.032 * _lvl})));
-        private _shade = 0.28 + (random 0.52);
-        private _ba = if (_isTerminal) then {0.35 + (random 0.45)} else {(0.14 + (random 0.38)) * _lvl};
-        _bar ctrlSetPosition [safeZoneX, _by, safeZoneW, _bh];
-        _bar ctrlSetBackgroundColor [_shade, _shade * 1.02, _shade * 1.06, _ba];
+        private _bh = safeZoneH * (0.008 + (random (if (_isTerminal || _isDazzle) then {0.065} else {0.032 * _lvl})));
+        if (_isDazzle) then {
+            private _ba = 0.28 + (random 0.45);
+            _bar ctrlSetPosition [safeZoneX, _by, safeZoneW, _bh];
+            _bar ctrlSetBackgroundColor [0.72 + (random 0.28), 1.0, 0.78 + (random 0.22), _ba];
+        } else {
+            private _shade = 0.28 + (random 0.52);
+            private _ba = if (_isTerminal) then {0.35 + (random 0.45)} else {(0.14 + (random 0.38)) * _lvl};
+            _bar ctrlSetPosition [safeZoneX, _by, safeZoneW, _bh];
+            _bar ctrlSetBackgroundColor [_shade, _shade * 1.02, _shade * 1.06, _ba];
+        };
         _bar ctrlShow true;
         _bar ctrlCommit 0;
     } else {
@@ -132,6 +139,13 @@ if (_modeU == "SEVERED") then {
     _sub ctrlSetText "UAV DATALINK TERMINATED BY HOSTILE EW JAMMING";
     hintSilent parseText "<t color='#EE4433' size='1.1'>UAV SIGNAL LOST — RF JAMMED!</t>";
 } else {
+    if (_modeU == "DAZZLED") then {
+        _box ctrlSetBackgroundColor [0.03, 0.16, 0.06, 0.86];
+        _title ctrlSetTextColor [0.74, 1.00, 0.78, 1];
+        _title ctrlSetText "OPTICAL SENSOR DAZZLED!";
+        _sub ctrlSetTextColor [0.92, 1.00, 0.94, 1];
+        _sub ctrlSetText "HOSTILE C-UAS LASER COUNTERMEASURE — CAMERA BLINDED";
+    } else {
     if (_modeU == "HIJACKED") then {
         _box ctrlSetBackgroundColor [0.18, 0.03, 0.14, 0.90];
         _title ctrlSetTextColor [1.0, 0.32, 0.78, 1];
@@ -156,13 +170,14 @@ if (_modeU == "SEVERED") then {
             };
         };
     };
+    };
 };
 _box ctrlCommit 0;
 _title ctrlCommit 0;
 _sub ctrlCommit 0;
 
-// Schedule clean auto-clear (1.35s for terminal disconnect flash, 0.95s for fading interference)
-private _holdSec = if (_isTerminal) then {1.35} else {0.95};
+// Schedule clean auto-clear (1.35s for terminal disconnect flash, 1.40s dazzle recovery, 0.95s interference)
+private _holdSec = if (_isTerminal) then {1.35} else {if (_isDazzle) then {1.40} else {0.95}};
 private _expAt = diag_tickTime + _holdSec;
 mdu_pvp_jamExpireAt = _expAt;
 mdu_pvp_jamActive = true;

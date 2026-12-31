@@ -100,8 +100,8 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
             };
             [_drone, _side, _curCenter, _curRad, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
         } else {
-            // Acquire or validate target (respects HOLD_FIRE, STRIKE_HARD transit gate, and commanded forceTarget!)
-            if (_holdFire || {_transitOnly}) then {
+            // Acquire or validate target (respects HOLD_FIRE, STRIKE_HARD transit gate, optical laser dazzle, and forceTarget!)
+            if (_holdFire || {_transitOnly} || {time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])}) then {
                 _target = objNull;
                 _hoverStart = -1;
             } else {

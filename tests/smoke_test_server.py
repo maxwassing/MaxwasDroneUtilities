@@ -767,12 +767,55 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _bluD + [_bluD] + crew _opCar + [_opCar] + crew _opTnk + [_opTnk, _opInf, _cmdUnit]);
 
     // -------------------------------------------------------------------------
-    // TEST 20: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 20: Optical Laser Dazzler (AI Blind + Fiber-Optic) & Automated HEL Laser Turret Kill
+    // -------------------------------------------------------------------------
+    private _dazCfgOk = (isClass (configFile >> "CfgWeapons" >> "MDU_Antenna_Dazzler")) &&
+        {("MDU_Antenna_Dazzler" in (getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot3" >> "compatibleItems")))} &&
+        {((["MDU_Antenna_Dazzler"] call MDU_fnc_getAntennaRole) == "DAZZLER")} &&
+        {(isClass (configFile >> "CfgVehicles" >> "MDU_Module_LaserTurret"))};
+
+    // Verify Optical Dazzler blinds an AI drone (causes fn_aiFindTarget to return objNull for 6.5s!)
+    private _dazTgt = createVehicle ["O_UAV_01_F", [10800, 10800, 45], [], 0, "FLY"];
+    createVehicleCrew _dazTgt;
+    _dazTgt setPosATL [10800, 10800, 45];
+    _dazTgt engineOn true;
+    _dazTgt setVariable ["mdu_isFiberOptic", true, true];
+    private _bluSpot = (createGroup west) createUnit ["B_Soldier_F", [10800, 10860, 0], [], 0, "CAN_COLLIDE"];
+    sleep 0.25;
+    private _seesBefore = !isNull ([_dazTgt, east, 300, "ALL", false] call MDU_fnc_aiFindTarget);
+    [_dazTgt, _bluSpot, 6.5, false] call MDU_fnc_dazzleDroneLocal;
+    private _blindedAfter = isNull ([_dazTgt, east, 300, "ALL", false] call MDU_fnc_aiFindTarget);
+
+    // Verify Automated HEL Laser Turret tracks & thermally kills an RF-immune FIBER-OPTIC UAV with 0 ammo!
+    private _helVeh = createVehicle ["B_APC_Tracked_01_AA_F", [11200, 11200, 0], [], 0, "NONE"];
+    createVehicleCrew _helVeh;
+    [_helVeh, 700, 4, 1.4, "DRONES"] call MDU_fnc_startLaserTurret;
+
+    private _foHelTgt = createVehicle ["O_UAV_01_F", [11200, 11340, 65], [], 0, "FLY"];
+    createVehicleCrew _foHelTgt;
+    _foHelTgt setPosATL [11200, 11340, 65];
+    _foHelTgt engineOn true;
+    _foHelTgt setVariable ["mdu_isFiberOptic", true, true];
+
+    private _helStart = diag_tickTime;
+    private _beamSeen = false;
+    waitUntil {
+        sleep 0.25;
+        if (((_helVeh getVariable ["mdu_laser_beam", []]) param [0, false])) then {_beamSeen = true;};
+        (_foHelTgt getVariable ["mdu_jammed", false]) || {!alive _foHelTgt} || {(diag_tickTime - _helStart) > 8.0}
+    };
+    private _helKilledFo = (_foHelTgt getVariable ["mdu_jammed", false]) || {!alive _foHelTgt};
+
+    ["T20_Laser_Dazzler_And_HEL_Turret", _dazCfgOk && _seesBefore && _blindedAfter && _beamSeen && _helKilledFo, format ["cfg=%1 sees=%2 blind=%3 beam=%4 foBurn=%5", _dazCfgOk, _seesBefore, _blindedAfter, _beamSeen, _helKilledFo]] call _assert;
+    {deleteVehicle _x;} forEach (crew _dazTgt + [_dazTgt, _bluSpot] + crew _helVeh + [_helVeh] + crew _foHelTgt + [_foHelTgt]);
+
+    // -------------------------------------------------------------------------
+    // TEST 21: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T20_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T21_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";

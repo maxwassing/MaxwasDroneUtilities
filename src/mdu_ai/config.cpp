@@ -45,6 +45,7 @@ class CfgFunctions {
             class startEwSpecialist {};
             class spawnDroneWave {};
             class startCramAI {};
+            class startLaserTurret {};
         };
     };
 };
@@ -57,5 +58,6 @@ class CfgRemoteExec {
         class MDU_fnc_startEwSpecialist { allowedTargets = 0; };
         class MDU_fnc_spawnDroneWave    { allowedTargets = 2; };
         class MDU_fnc_startCramAI       { allowedTargets = 0; };
+        class MDU_fnc_startLaserTurret  { allowedTargets = 0; };
     };
 };

@@ -15,6 +15,7 @@ class CfgPatches {
             "MDU_Antenna_Scanner",
             "MDU_Antenna_Jammer",
             "MDU_Antenna_Hijack",
+            "MDU_Antenna_Dazzler",
             "MDU_Launcher_CUAS",
             "MDU_UavTerminal_B",
             "MDU_UavTerminal_O",
@@ -828,6 +829,14 @@ class CfgWeapons {
         descriptionShort = "Cylindrical directional EMP/RF anti-drone antenna for MDU EW Spectrum Gun (200/400/600m via PageUp/PageDown). Hold Fire to knock drones/UGVs out of control.";
     };
 
+    class MDU_Antenna_Dazzler: muzzle_antenna_03_f {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Optical Laser Dazzler (300m, Anti-Fiber)";
+        picture = "\mdu_jammer\data\mdu_ant_dazzler_ca.paa";
+        descriptionShort = "Directional optical/IR laser dazzler module for MDU EW Spectrum Gun (150/300/450m via PageUp/PageDown). Blinds AI and PvP drone optics INCLUDING Fiber-Optic FPVs; sustained close-range beam (180m) can burn out sensors.";
+    };
+
     // Dedicated MDU EW Spectrum Gun (keeps vanilla Contact hgun_esd_01_F 100% clean for Contact campaign!)
     class Pistol;
     class Pistol_Base_F: Pistol {
@@ -865,7 +874,7 @@ class CfgWeapons {
                 compatibleItems[] = {"MDU_Antenna_Hijack", "muzzle_antenna_02_f"};
             };
             class MuzzleSlot3: MuzzleSlot3 {
-                compatibleItems[] = {"MDU_Antenna_Jammer", "muzzle_antenna_03_f"};
+                compatibleItems[] = {"MDU_Antenna_Jammer", "MDU_Antenna_Dazzler", "muzzle_antenna_03_f"};
             };
         };
     };
@@ -1128,6 +1137,10 @@ class CfgVehicles {
                 name = "MDU_Antenna_Hijack";
                 count = 50;
             };
+            class _xx_MDU_Antenna_Dazzler {
+                name = "MDU_Antenna_Dazzler";
+                count = 50;
+            };
             class _xx_optic_ACO_grn {
                 name = "optic_ACO_grn";
                 count = 40;
@@ -1215,6 +1228,11 @@ class CfgSounds {
         sound[] = {"mdu_jammer\sounds\mdu_cuas_lock.wav", 1.05, 1, 14};
         titles[] = {};
     };
+    class MDU_Laser_Hum {
+        name = "MDU Optical Laser Capacitor Hum";
+        sound[] = {"mdu_jammer\sounds\mdu_laser_hum.wav", 1.0, 1, 16};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {
@@ -1245,6 +1263,9 @@ class CfgFunctions {
             class setupJammerActions {};
             class updateJammerClient {};
             class updateEmpGun {};
+            class updateLaserDazzler {};
+            class drawLasers3D {};
+            class dazzleDroneLocal {};
             class updateCuasLauncher {};
             class guideCuasMissile {};
             class syncTreJammer {};
@@ -1261,6 +1282,7 @@ class CfgRemoteExec {
     class Functions {
         class MDU_fnc_jamDroneLocal        { allowedTargets = 0; };
         class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
+        class MDU_fnc_dazzleDroneLocal     { allowedTargets = 0; };
         class MDU_fnc_notifyJammedLink     { allowedTargets = 1; };
         class MDU_fnc_onJamInterference    { allowedTargets = 1; };
         class MDU_fnc_registerStaticJammer { allowedTargets = 2; };

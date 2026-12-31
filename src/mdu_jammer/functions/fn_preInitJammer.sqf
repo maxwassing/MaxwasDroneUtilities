@@ -75,15 +75,15 @@ private _addonName = "Maxwa's Drone Utilities";
     [DIK_T, [false, true, false]]
 ] call CBA_fnc_addKeybind;
 
-// Right Ctrl + O -> MDU Drone Command Terminal: Quick Swarm Status / Map Strike
+// Right Ctrl + O -> MDU Drone Command Terminal: Open Clickable Swarm Command Panel
 [
     _addonName,
     "mdu_cmd_swarm_status",
-    ["MDU Drone Terminal: Swarm Status Overview", "Displays live status of all friendly and hijacked drones within 1500m (requires MDU Drone Command Terminal)."],
+    ["MDU Drone Terminal: Open Swarm Command Panel", "Opens the clickable MDU Swarm Command Panel (5 target-filter checkmarks, Hard Strike, Scout Camera Strike, Escort, Air-Defense CAP)."],
     {
         if (missionNamespace getVariable ["mdu_detector_rightCtrlOnly", true] && {missionNamespace getVariable ["mdu_det_lctrlDown", false]} && {!(missionNamespace getVariable ["mdu_det_rctrlDown", false])}) exitWith {false};
         if !([player] call MDU_fnc_hasMduTerminal) exitWith {false};
-        [] call MDU_fnc_checkSwarmStatus;
+        [] call MDU_fnc_openDroneCommand;
         true
     },
     {},

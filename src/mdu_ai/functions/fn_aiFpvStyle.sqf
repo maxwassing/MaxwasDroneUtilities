@@ -106,7 +106,7 @@ while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 22 * _orbitDir) mod 360;
@@ -115,7 +115,7 @@ while {!(call _isStopped)} do {
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (_holdFire) then {
+        if (_holdFire || {_transitOnly}) then {
             _target = objNull;
             _drone setVariable ["mdu_fpv_committing", false, false];
             _drone setVariable ["mdu_fpv_target", objNull, false];
@@ -140,15 +140,20 @@ while {!(call _isStopped)} do {
         };
 
         if (isNull _target) then {
-            // Calm search cruise orbit (16-20 m/s) around dynamic anchor (ESCORT / STRIKE / GUARD!)
-            _orbitAng = (_orbitAng + 2.0 * _orbitDir) mod 360;
-            private _orbPos = [
-                (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.70),
-                (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.70),
-                0
-            ];
+            // Fast direct transit when inbound on STRIKE_HARD, calm tight hover if on-station & empty, else normal patrol orbit
+            private _orbSpd = if (_transitOnly) then {26} else {if (_curRad <= 30) then {10} else {18}};
+            _orbitAng = (_orbitAng + (if (_curRad <= 30) then {1.4} else {2.0}) * _orbitDir) mod 360;
+            private _orbPos = if (_transitOnly) then {
+                [_curCenter select 0, _curCenter select 1, 0]
+            } else {
+                [
+                    (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.70),
+                    (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.70),
+                    0
+                ]
+            };
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _cruiseAlt], 18, 0.18, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _cruiseAlt], _orbSpd, 0.18, true] call MDU_fnc_aiSteerTo;
             sleep 0.10;
         } else {
             private _now = diag_tickTime;

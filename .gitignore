@@ -1,4 +1,4 @@
-# Generated build artifacts & synthesized audio (rebuilt via `python build.py`)
+# Generated build artifacts, synthesized audio & synthesized PAA textures (rebuilt via `python build.py`)
 addons/
 build/
 tests/_server_tmp/
@@ -6,6 +6,7 @@ tests/_server_tmp/
 shakedown.local.toml
 *.pbo
 src/**/sounds/*.wav
+src/**/data/*.paa
 
 # Python / IDE / OS files
 __pycache__/

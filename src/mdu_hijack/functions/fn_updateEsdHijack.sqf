@@ -7,13 +7,28 @@
 
 if !(missionNamespace getVariable ["mdu_hijack_enabled", true]) exitWith {};
 
+private _setHijackTxBeacon = {
+    params ["_on", ["_rad", 0], ["_pIdx", 1]];
+    private _prev = missionNamespace getVariable ["mdu_ew_txSyncedHij", [false, 0]];
+    private _next = [_on, if (_on) then {_rad} else {0}];
+    if (_prev isNotEqualTo _next) then {
+        mdu_ew_txSyncedHij = _next;
+        if (!isNull player) then {
+            player setVariable ["mdu_ew_txActive", if (_on) then {[true, _rad, _pIdx]} else {[false, 0, 0]}, true];
+        };
+    };
+};
+
 private _role = missionNamespace getVariable ["mdu_esd_activeRole", "NONE"];
-if (_role != "HIJACKER") exitWith {};
+if (_role != "HIJACKER") exitWith {
+    [false] call _setHijackTxBeacon;
+};
 
 private _curWpn = if (!isNull player && {alive player}) then {currentWeapon player} else {""};
 private _holdingESD = (_curWpn != "") && {[_curWpn] call MDU_fnc_isEwGun};
 
 if (!_holdingESD || {!(missionNamespace getVariable ["mdu_jam_esdFireDown", false])} || {visibleMap} || {dialog}) exitWith {
+    [false] call _setHijackTxBeacon;
     if (mdu_hijack_esdProgress > 0 || {missionNamespace getVariable ["#EM_Transmit", false]}) then {
         missionNamespace setVariable ["#EM_Transmit", false];
         missionNamespace setVariable ["#EM_Progress", 0];
@@ -26,6 +41,7 @@ if (!_holdingESD || {!(missionNamespace getVariable ["mdu_jam_esdFireDown", fals
 private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
 private _esdBat = missionNamespace getVariable ["mdu_jam_esdCharge", 100];
 if (!_unlimGun && {_esdBat <= 0.1}) exitWith {
+    [false] call _setHijackTxBeacon;
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
     missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
@@ -39,6 +55,7 @@ if (!_unlimGun && {_esdBat <= 0.1}) exitWith {
 };
 // Hijacking is power-intensive: ~33% per hijacked drone on STD (~3/battery), ~49% on BOOST 1.5x (~2/battery)!
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
+[true, [110, 180, 260] select _pwrIdx, _pwrIdx] call _setHijackTxBeacon;
 if (!_unlimGun) then {
     mdu_jam_esdCharge = (_esdBat - (10.3 * _drainMult * 0.15)) max 0;
 };
@@ -95,6 +112,16 @@ if (isNull _bestDrone) then {
     ];
 
     private _now = diag_tickTime;
+    // PvP warning to human pilot when someone is actively injecting a hijack link onto their UAV
+    if (mdu_hijack_esdProgress >= 0.30 && {mdu_hijack_esdProgress < 1.0} && {!isNil "MDU_fnc_onJamInterference"} && {(_now - (missionNamespace getVariable ["mdu_hj_lastPvpWarn", -10])) >= 0.42}) then {
+        private _ops = ([_bestDrone] call MDU_fnc_getUavOperators) select {_x != player};
+        if !(_ops isEqualTo []) then {
+            mdu_hj_lastPvpWarn = _now;
+            {
+                [_bestDrone, mdu_hijack_esdProgress, "INTERFERENCE", "HIJACK"] remoteExecCall ["MDU_fnc_onJamInterference", _x];
+            } forEach _ops;
+        };
+    };
     private _txInt = [0.52, 0.44, 0.36] select _pwrIdx;
     if (_now - mdu_hijack_lastSound >= _txInt) then {
         mdu_hijack_lastSound = _now;

@@ -1,6 +1,6 @@
 # Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
 
-> **For Players & Arma3Sync:** No Python required. All 19 sounds, UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS visual compat patches, ~1.15 MB total). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+> **For Players & Arma3Sync:** No Python required. All 19 sounds, 37 custom `.paa` tactical retextures & inventory icons, UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS compat patches, ~2.4 MB total, **zero custom 3D `.p3d` models**). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
 
 ---
 
@@ -26,7 +26,7 @@ All keybinds can be customized via **Esc → Options → Controls → Configure 
 | **`Right Ctrl + U`** | Cycle Jammer Backpack power: **`LOW (50m, ~6 min)`** → **`MED (100m, ~3 min)`** → **`HIGH / OVERDRIVE (200m, ~1 min)`** |
 | **`Right Ctrl + R`** | Reload **Jammer Backpack** battery *(allowed below 50% threshold to prevent waste)* |
 | **`Right Ctrl + T`** | Load **C-UAS Launcher CLU** battery (`MDU_Battery` / `ACE_UAVBattery`, allowed below 50%) |
-| **`Right Ctrl + O`** | **MDU Drone Command Terminal:** Swarm Status Overview *(use ACE `Equipment → MDU Drone Command` or Scroll for `ESCORT`, `STRIKE` map waypoint, `INTERCEPT LPDA TAG`, `HOLD FIRE`)* |
+| **`Right Ctrl + O`** | **MDU Swarm Command Panel:** Clickable tactical panel with **5 live Target-Filter Checkmarks** (`Infantry`, `Light Veh`, `Heavy Armor`, `Helis/Air`, `Drones`), **`HARD STRIKE (MAP)`** (flies straight to clicked coordinate first & hovers tightly if empty), **`STRIKE SCOUT CAM`** (deploy swarm onto your Scout UAV crosshair while Scout stays overhead!), `ESCORT`, `AIR-DEF CAP`, `INTERCEPT LPDA`, `GUARD HERE`, `HOLD/FREE FIRE` & `MANUAL` |
 | **Standard `R`** *(holding MDU EW Gun)* | Reload **MDU EW Spectrum Gun** battery *(allowed below 50%; never interferes with rifles)* |
 | **`Page Up` / `Page Down`** *(standard weapon zeroing keys, holding MDU EW Gun)* | Adjust MDU EW Gun range & power: **`ECO` (50% range, 0.5× drain)** → **`STD` (100%, 1.0×)** → **`BOOST` (150%, 1.5×)** |
 | **Scroll Wheel (`MDU Gun \| Swap Antenna`)** | Cycle carried MDU antennas with native hand animation (`GestureChangeAntenna`) & 3D swap audio |
@@ -94,6 +94,8 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 * **Native `@LT_TRE` / ACRE2 Radio Distortion (`mdu_jammer_treInterference = true`):** Only distorts voices cleanly during speech (0% constant background static!). Excludes your own side automatically if `mdu_jammer_affectFriendly = false`.
 * **Arma 3 Layout Editor:** Set CBA `HUD Screen Position` to **`Arma Layout Editor`** (`LAYOUT_EDITOR`) to drag **`MDU Drone Detector & EW HUD`** anywhere in `Esc → Options → Layout`.
 
+* **PvP UAV Jamming Disruption & Hard Camera Eject:** Human PvP UAV pilots hit by an enemy EMP Gun, Jammer Bubble, or Hijack Gun experience **progressive flickering analog RF scanlines & interference warnings (`25%–99%`)**, followed at `100%` by an immediate **hard camera eject** (`objNull remoteControl`, `switchCamera "INTERNAL"`, terminal disconnect) and a `1.35 s` **`NO SIGNAL — RF LINK SEVERED`** (or **`LINK COMPROMISED — UAV HIJACKED`**) static flash. Actively firing EMP/Hijack guns also broadcast a detectable RF ESM beacon.
+* **Custom 3D Retextures & Tactical Inventory Icons:** Matte graphite yellow/black hazard-banded `MDU_Launcher_CUAS`, yellow EW-banded `MDU_Jammer_Bag_*`, cyan DF-banded `MDU_Sensor_Bag_*`, bold yellow-taped anti-drone rifle mags (with color-matched tracer dots/stripes), color-coded 12GA shells & `FRAG-12`, and custom `MDU_EW_Gun` / `MDU_UavTerminal` icons.
 * Accepts both `ACE_UAVBattery` and `MDU_Battery`.
 * Emits a loud blocking low-tone 3D error buzzer whenever depleted to 0% or used empty.
 * Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun, Emerald/Amber = C-UAS Optical Launcher) dock seamlessly directly below the Radar HUD in the same screen corner.

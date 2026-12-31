@@ -34,12 +34,10 @@ _drone setVariable ["mdu_ai_stop", true, true];
 _drone setVariable ["FPV_AI_Drones_disabled", true, true];
 _drone setVariable ["FPV_AI_Drones_disabledWhy", format ["jammed by MDU (%1)", _reason], true];
 
-// Disconnect any human operator currently linked to this drone
-private _ctrl = UAVControl _drone;
-private _op = _ctrl param [0, objNull];
-if (!isNull _op && {isPlayer _op}) then {
-    [] remoteExecCall ["MDU_fnc_notifyJammedLink", _op];
-};
+// Disconnect ALL human operators currently piloting or terminal-linked to this drone (hard PvP camera eject + NO SIGNAL flash!)
+{
+    [_drone] remoteExecCall ["MDU_fnc_notifyJammedLink", _x];
+} forEach ([_drone] call MDU_fnc_getUavOperators);
 
 // Disable AI crew and kill engine/fuel
 {

@@ -2,13 +2,14 @@
  * Author: Maxwa
  * Server/Owner-local executor for MDU Drone Command Terminal orders (single drone OR entire friendly/hijacked swarm!).
  * Cleanly enforces side ownership, clears mdu_hijacked/mdu_ai_stop when re-tasking captured swarms,
- * and starts/redirects each drone in its natural tactical role (or AIR-DEFENSE INTERCEPTOR!).
+ * supports 5-category Target Filter Checkmarks (SET_MASK) and Hard Strike (STRIKE_HARD: fly to coordinate
+ * first, sweep for matching targets, and hover tightly on station if empty!).
  *
  * Arguments:
  * 0: Drone Object or Array of Drones <OBJECT|ARRAY>
- * 1: Order ("ESCORT", "INTERCEPT_AIR", "STRIKE", "INTERCEPT_TAG", "GUARD", "HOLD_FIRE", "MANUAL") <STRING>
+ * 1: Order ("ESCORT", "INTERCEPT_AIR", "STRIKE", "STRIKE_HARD", "INTERCEPT_TAG", "GUARD", "HOLD_FIRE", "MANUAL", "SET_MASK") <STRING>
  * 2: Commander Unit <OBJECT>
- * 3: Order Param (ASL Pos for STRIKE, Target Object for INTERCEPT_TAG, or objNull) <ANY>
+ * 3: Order Param (ASL Pos for STRIKE/STRIKE_HARD, Target Object for INTERCEPT_TAG, 5-bool Array for SET_MASK, or objNull) <ANY>
  */
 
 params [
@@ -37,6 +38,11 @@ private _ordU = toUpper _order;
                 _dSide = [east, west, independent, civilian] param [getNumber (configOf _drone >> "side"), sideUnknown];
             };
             if (_dSide isEqualTo _cmdSide) then {
+                if (_ordU == "SET_MASK") then {
+                    if (_param isEqualType [] && {count _param >= 5}) then {
+                        _drone setVariable ["mdu_ai_targetMask", +_param, true];
+                    };
+                } else {
                 if (_ordU == "MANUAL") then {
                     _drone setVariable ["mdu_ai_stop", true, true];
                     _drone setVariable ["mdu_ai_running", false, true];
@@ -89,10 +95,25 @@ private _ordU = toUpper _order;
                                 };
                                 _drone setVariable ["mdu_ai_order", "STRIKE", true];
                                 _drone setVariable ["mdu_ai_strikePos", _sPos, true];
+                                _drone setVariable ["mdu_ai_strikeArrived", false, false];
                                 _drone setVariable ["mdu_ai_followObj", objNull, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
                                 _wantAnchor = _sPos;
                                 _wantRad = 140;
+                            };
+                            case "STRIKE_HARD": {
+                                private _sPos = if (_param isEqualType [] && {count _param >= 2}) then {
+                                    if (count _param >= 3) then {_param} else {[_param select 0, _param select 1, getTerrainHeightASL _param]}
+                                } else {
+                                    getPosASL _commander
+                                };
+                                _drone setVariable ["mdu_ai_order", "STRIKE_HARD", true];
+                                _drone setVariable ["mdu_ai_strikePos", _sPos, true];
+                                _drone setVariable ["mdu_ai_strikeArrived", false, false];
+                                _drone setVariable ["mdu_ai_followObj", objNull, true];
+                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                _wantAnchor = _sPos;
+                                _wantRad = 24;
                             };
                             case "INTERCEPT_TAG": {
                                 if (_param isEqualType objNull && {!isNull _param} && {alive _param}) then {
@@ -136,6 +157,7 @@ private _ordU = toUpper _order;
                             };
                         };
                     };
+                };
                 };
             };
         };

@@ -712,12 +712,67 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach [_testUgv, _testMbt];
 
     // -------------------------------------------------------------------------
-    // TEST 19: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 19: 5-Category Target Filter Mask, Hard Strike Transit/Hover, EW Gun ESM & Custom Textures
+    // -------------------------------------------------------------------------
+    private _cmdUnit = (createGroup west) createUnit ["B_Soldier_F", [10000, 10000, 0], [], 0, "CAN_COLLIDE"];
+    private _bluD = createVehicle ["B_UAV_01_F", [10000, 10020, 45], [], 0, "FLY"];
+    createVehicleCrew _bluD;
+    _bluD setPosATL [10000, 10020, 45];
+    _bluD engineOn true;
+
+    private _opInf = (createGroup east) createUnit ["O_Soldier_F", [10000, 10110, 0], [], 0, "CAN_COLLIDE"];
+    private _opCar = createVehicle ["O_MRAP_02_F", [10040, 10110, 0], [], 0, "NONE"];
+    createVehicleCrew _opCar;
+    private _opTnk = createVehicle ["O_MBT_02_cannon_F", [10080, 10110, 0], [], 0, "NONE"];
+    createVehicleCrew _opTnk;
+    sleep 0.25;
+
+    // 1) Infantry ONLY mask -> must pick _opInf
+    [_bluD, "SET_MASK", _cmdUnit, [true, false, false, false, false]] call MDU_fnc_issueDroneOrder;
+    private _pickInf = [_bluD, west, 400, "ALL", false] call MDU_fnc_aiFindTarget;
+
+    // 2) Heavy Armor ONLY mask -> must pick _opTnk (not _opCar or _opInf!)
+    [_bluD, "SET_MASK", _cmdUnit, [false, false, true, false, false]] call MDU_fnc_issueDroneOrder;
+    private _pickArmor = [_bluD, west, 400, "ALL", false] call MDU_fnc_aiFindTarget;
+
+    // 3) Light Vehicles ONLY mask -> must pick _opCar (not _opTnk or _opInf!)
+    [_bluD, "SET_MASK", _cmdUnit, [false, true, false, false, false]] call MDU_fnc_issueDroneOrder;
+    private _pickLight = [_bluD, west, 400, "ALL", false] call MDU_fnc_aiFindTarget;
+
+    private _maskOk = (_pickInf isEqualTo _opInf) && {_pickArmor isEqualTo _opTnk} && {_pickLight isEqualTo _opCar};
+
+    // 4) Hard Strike: inbound >110m sets _transitOnly=true; arriving at coordinate flips _transitOnly=false with tight 24m hover!
+    private _emptyCoord = [10450, 10450, getTerrainHeightASL [10450, 10450]];
+    [_bluD, "STRIKE_HARD", _cmdUnit, _emptyCoord] call MDU_fnc_issueDroneOrder;
+    private _ancFar = [_bluD, [10000, 10000, 0], 180] call MDU_fnc_aiGetAnchor;
+    private _farTransit = (_ancFar param [4, false]);
+    _bluD setPosASL [_emptyCoord select 0, _emptyCoord select 1, (_emptyCoord select 2) + 35];
+    private _ancNear = [_bluD, [10000, 10000, 0], 180] call MDU_fnc_aiGetAnchor;
+    private _arrivedHover = (!(_ancNear param [4, true])) && {(_ancNear param [1, 999]) <= 30};
+
+    // 5) Active EW Gun TX beacon detected by hostile ESM scanner (MDU_fnc_scanJammers)
+    _opInf setVariable ["mdu_ew_txActive", [true, 180, 1], true];
+    mdu_esm_aiJamCacheT = -10;
+    private _gunEsm = [_cmdUnit, 600, true] call MDU_fnc_scanJammers;
+    private _gunEsmOk = (_gunEsm findIf {(_x select 0) isEqualTo _opInf}) >= 0;
+
+    // 6) Custom .paa texture configs live on Launcher, Backpacks, Rifle Mags & Terminal
+    private _texCfgOk =
+        ((toLower (getText (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "picture"))) find "mdu_cuas_launcher_ca" >= 0) &&
+        {(count (getArray (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "hiddenSelectionsTextures"))) == 2} &&
+        {(toLower (getText (configFile >> "CfgWeapons" >> "MDU_UavTerminal_B" >> "picture"))) find "mdu_terminal_ca" >= 0} &&
+        {(toLower (getText (configFile >> "CfgMagazines" >> "MDU_30Rnd_556x45_CUAS_Shot" >> "picture"))) find "mdu_mag_stanag_shot_ca" >= 0};
+
+    ["T19_TargetMask_HardStrike_PvpEsm_Tex", _maskOk && _farTransit && _arrivedHover && _gunEsmOk && _texCfgOk, format ["mask=%1 farTrans=%2 arrHov=%3 gunEsm=%4 tex=%5", _maskOk, _farTransit, _arrivedHover, _gunEsmOk, _texCfgOk]] call _assert;
+    {deleteVehicle _x;} forEach (crew _bluD + [_bluD] + crew _opCar + [_opCar] + crew _opTnk + [_opTnk, _opInf, _cmdUnit]);
+
+    // -------------------------------------------------------------------------
+    // TEST 20: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T19_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T20_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";

@@ -15,8 +15,17 @@ params [
 if (!hasInterface) exitWith {};
 
 if (!_captured) exitWith {
-    player connectTerminalToUAV objNull;
-    hintSilent parseText "<t color='#EE4433' size='1.1'>UAV LINK COMPROMISED — DRONE HIJACKED!</t>";
+    if (!isNil "MDU_fnc_onJamInterference") then {
+        [_drone, 1.0, "HIJACKED", "HIJACK"] call MDU_fnc_onJamInterference;
+    } else {
+        if (!isNull _drone) then {
+            if (!isNull (driver _drone)) then {objNull remoteControl (driver _drone);};
+            if (!isNull (gunner _drone)) then {objNull remoteControl (gunner _drone);};
+        };
+        player switchCamera "INTERNAL";
+        player connectTerminalToUAV objNull;
+        hintSilent parseText "<t color='#EE4433' size='1.1'>UAV LINK COMPROMISED — DRONE HIJACKED!</t>";
+    };
 };
 
 if (isNull _drone) exitWith {};

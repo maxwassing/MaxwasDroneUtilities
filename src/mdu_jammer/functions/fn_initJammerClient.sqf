@@ -180,9 +180,16 @@ addMissionEventHandler ["Draw3D", {
     drawIcon3D [_icon, _col, _pos, _sz, _sz, 0, _txt, 2, 0.032, "PuristaBold", "center", false];
 }];
 
-// Client PFH (~6.6 Hz): backpack battery drain, 3D hum, EMP Gun, C-UAS optical seeker, and unified corner HUD
+// Client PFH (~6.6 Hz): backpack battery drain, 3D hum, EMP Gun, C-UAS optical seeker, UAV link sync, and unified corner HUD
 [
     {
+        if (!isNull player) then {
+            private _cu = getConnectedUAV player;
+            if (_cu isNotEqualTo (missionNamespace getVariable ["mdu_lastSyncedUav", objNull])) then {
+                mdu_lastSyncedUav = _cu;
+                player setVariable ["mdu_linkedUav", _cu, true];
+            };
+        };
         [] call MDU_fnc_updateJammerClient;
         [] call MDU_fnc_updateEmpGun;
         [] call MDU_fnc_updateCuasLauncher;

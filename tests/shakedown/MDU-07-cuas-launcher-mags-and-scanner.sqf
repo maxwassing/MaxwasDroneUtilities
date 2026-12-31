@@ -70,7 +70,8 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
             {"MDU_7Rnd_12GA_CUAS_FlakLR" in (compatibleMagazines "gm_hk512_ris_wud")} &&
             {"MDU_7Rnd_12GA_CUAS_Slug" in (compatibleMagazines "gm_hk512_ris_wud")} &&
             {"optic_ACO_grn" in (compatibleItems "gm_hk512_ris_wud")} &&
-            {((getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "picture")) find "picture_gm_7rnd_12ga_hk512_red_ca") >= 0}
+            {((getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "modelSpecial")) find "gm_7rnd_12ga_hk512") >= 0} &&
+            {((getText (configFile >> "CfgMagazines" >> "MDU_7Rnd_12GA_CUAS_Tungsten" >> "picture")) find "mdu_12ga_tungsten_ca") >= 0}
         };
 
         private _hasWs = isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS");
@@ -79,7 +80,7 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
             {"MDU_20Rnd_12GA_CUAS_Flak" in (compatibleMagazines "sgun_aa40_lxWS")} &&
             {"MDU_20Rnd_12GA_CUAS_FlakLR" in (compatibleMagazines "sgun_aa40_lxWS")} &&
             {"MDU_20Rnd_12GA_CUAS_Slug" in (compatibleMagazines "sgun_aa40_lxWS")} &&
-            {((getText (configFile >> "CfgMagazines" >> "MDU_20Rnd_12GA_CUAS_Tungsten" >> "picture")) find "icon_20Rnd_12gauge_pellet_ca") >= 0}
+            {((getText (configFile >> "CfgMagazines" >> "MDU_20Rnd_12GA_CUAS_Tungsten" >> "picture")) find "mdu_12ga_drum_tungsten_ca") >= 0}
         };
 
         private _redOk = (((getText (configFile >> "CfgAmmo" >> "MDU_B_CUAS_Pellet_12GA" >> "model")) find "tracer_red") >= 0) &&

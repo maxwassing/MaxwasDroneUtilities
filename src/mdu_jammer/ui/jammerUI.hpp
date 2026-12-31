@@ -16,4 +16,25 @@ class RscTitles {
         onUnload = "uiNamespace setVariable ['MDU_Jammer_HUD', displayNull];";
         class controls {};
     };
+
+    class MDU_PvpJam_Overlay {
+        idd = 94706;
+        duration = 1e+011;
+        fadeIn = 0;
+        fadeOut = 0.2;
+        movingEnable = 0;
+        enableSimulation = 1;
+        onLoad = "uiNamespace setVariable ['MDU_PvpJam_Overlay', _this select 0];";
+        onUnload = "uiNamespace setVariable ['MDU_PvpJam_Overlay', displayNull];";
+        class controls {};
+    };
+};
+
+class MDU_DroneCmd_Dialog {
+    idd = 94707;
+    movingEnable = 1;
+    enableSimulation = 1;
+    onLoad = "uiNamespace setVariable ['MDU_DroneCmd_Dialog', _this select 0]; [_this select 0] call MDU_fnc_buildDroneCommand;";
+    onUnload = "uiNamespace setVariable ['MDU_DroneCmd_Dialog', displayNull];";
+    class controls {};
 };

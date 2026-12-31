@@ -113,6 +113,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Black)";
         descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_detector\data\mdu_bag_sensor_blk_co.paa"};
         mass = 55;
         maximumLoad = 100;
     };
@@ -121,6 +122,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Woodland)";
         descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_detector\data\mdu_bag_sensor_wdl_co.paa"};
         mass = 55;
         maximumLoad = 100;
     };
@@ -129,6 +131,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (MTP)";
         descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_detector\data\mdu_bag_sensor_mtp_co.paa"};
         mass = 55;
         maximumLoad = 100;
     };
@@ -137,6 +140,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Geometric)";
         descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_detector\data\mdu_bag_sensor_eaf_co.paa"};
         mass = 55;
         maximumLoad = 100;
     };

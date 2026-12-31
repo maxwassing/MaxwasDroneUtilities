@@ -31,12 +31,23 @@ private _checkCandidate = {
     params ["_src"];
     if (isNull _src || {!alive _src} || {_src == _observer} || {_src in _seen}) exitWith {};
     private _st = _src getVariable ["mdu_jammerState", [false, 0, 0]];
-    if !(_st param [0, false]) exitWith {};
-    private _rad = _st param [1, 100];
+    private _isBagOn = _st param [0, false];
+    private _gunTx = _src getVariable ["mdu_ew_txActive", [false, 0, 0]];
+    private _isGunOn = _gunTx param [0, false];
+    if (!_isBagOn && {!_isGunOn}) exitWith {};
+
+    // Use whichever active emitter on this unit/vehicle is radiating stronger right now
+    private _rad = if (_isBagOn) then {_st param [1, 100]} else {0};
+    private _pwrIdx = if (_isBagOn) then {_st param [2, 1]} else {0};
+    if (_isGunOn) then {
+        private _gRad = _gunTx param [1, 160];
+        if (_gRad > _rad) then {
+            _rad = _gRad;
+            _pwrIdx = _gunTx param [2, 1];
+        };
+    };
     if (_rad <= 0) exitWith {};
     _seen pushBack _src;
-
-    private _pwrIdx = _st param [2, 1];
     // Real EW physics: broadband jammer is detectable as an RF beacon far beyond its jam bubble
     // (LOW/MED ~2.5x min 250m; HIGH/OVERDRIVE blasts 3.25x -> 650m RF lighthouse!)
     private _esmMult = if (_pwrIdx >= 2) then {3.25} else {2.5};
@@ -62,7 +73,10 @@ private _nowJ = diag_tickTime;
 if (_nowJ - (missionNamespace getVariable ["mdu_esm_aiJamCacheT", -10]) > 1.0) then {
     mdu_esm_aiJamCacheT = _nowJ;
     mdu_esm_aiJamCache = allUnits select {
-        !isNull _x && {alive _x} && {!isPlayer _x} && {(_x getVariable ["mdu_jammerState", [false, 0, 0]]) param [0, false]}
+        !isNull _x && {alive _x} && {!isPlayer _x} && {
+            ((_x getVariable ["mdu_jammerState", [false, 0, 0]]) param [0, false]) ||
+            {(_x getVariable ["mdu_ew_txActive", [false, 0, 0]]) param [0, false]}
+        }
     };
 };
 {[_x] call _checkCandidate;} forEach (missionNamespace getVariable ["mdu_esm_aiJamCache", []]);

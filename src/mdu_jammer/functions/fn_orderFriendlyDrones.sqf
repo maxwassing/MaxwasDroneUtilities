@@ -4,13 +4,15 @@
  * (single connected/nearest friendly drone OR entire friendly/hijacked swarm!).
  *
  * Arguments:
- * 0: Order ("ESCORT", "INTERCEPT_AIR", "STRIKE", "INTERCEPT_TAG", "GUARD", "HOLD_FIRE", "MANUAL") <STRING>
+ * 0: Order ("ESCORT", "INTERCEPT_AIR", "STRIKE", "STRIKE_HARD", "STRIKE_CAM", "INTERCEPT_TAG", "GUARD", "HOLD_FIRE", "MANUAL", "SET_MASK") <STRING>
  * 1: Command Entire Friendly Swarm within 1500m <BOOL> (default false = connected or nearest drone)
+ * 2: Optional Extra Parameter (ASL Pos for STRIKE_CAM, 5-bool array for SET_MASK) <ANY>
  */
 
 params [
     ["_order", "ESCORT", [""]],
-    ["_allSwarm", false, [false]]
+    ["_allSwarm", false, [false]],
+    ["_extraParam", objNull]
 ];
 
 if (!hasInterface || {isNull player} || {!alive player}) exitWith {};
@@ -42,10 +44,10 @@ if (_friendlyDrones isEqualTo []) exitWith {
     hintSilent parseText "<t color='#FFAA44' size='1.05'>MDU DRONE COMMAND</t><br/><t size='0.9' color='#CCCCCC'>No friendly drones within 1500m.</t>";
 };
 
+private _conn = getConnectedUAV player;
 private _targets = if (_allSwarm) then {
     _friendlyDrones
 } else {
-    private _conn = getConnectedUAV player;
     if (!isNull _conn && {_conn in _friendlyDrones}) then {
         [_conn]
     } else {
@@ -55,23 +57,56 @@ private _targets = if (_allSwarm) then {
 };
 
 private _ordU = toUpper _order;
+
+// Live 5-Category Target Filter update (silent quick click from Swarm Command Panel!)
+if (_ordU == "SET_MASK") exitWith {
+    if (_extraParam isEqualType [] && {count _extraParam >= 5}) then {
+        [_targets, "SET_MASK", player, _extraParam] call MDU_fnc_issueDroneOrder;
+        playSound "MDU_UI_Click";
+    };
+};
+
+// Scout Camera Crosshair Hard Strike: sends swarm directly to crosshair while keeping piloted Scout UAV overhead!
+if (_ordU == "STRIKE_CAM") exitWith {
+    private _strikeTgts = if (!isNull _conn && {count _targets > 1}) then {
+        _targets select {_x isNotEqualTo _conn}
+    } else {
+        _targets
+    };
+    private _asl = if (_extraParam isEqualType [] && {count _extraParam >= 2}) then {
+        if (count _extraParam >= 3) then {_extraParam} else {[_extraParam select 0, _extraParam select 1, getTerrainHeightASL _extraParam]}
+    } else {
+        private _sw = screenToWorld [0.5, 0.5];
+        [_sw select 0, _sw select 1, getTerrainHeightASL _sw]
+    };
+    private _lbl = if (count _strikeTgts > 1) then {format ["SWARM (%1 DRONES)", count _strikeTgts]} else {getText (configOf (_strikeTgts select 0) >> "displayName")};
+    [_strikeTgts, "STRIKE_HARD", player, _asl] call MDU_fnc_issueDroneOrder;
+    playSound "MDU_UI_Click";
+    hintSilent parseText format [
+        "<t color='#FF8844' size='1.06'>SCOUT CAM HARD STRIKE SENT</t><br/><t size='0.9' color='#DDDDDD'>%1 flying straight to Grid %2!</t><br/><t size='0.82' color='#BBBBBB'>Sweeps matching targets on arrival; hovers on station if empty.</t>",
+        _lbl, mapGridPosition (ASLToAGL _asl)
+    ];
+};
+
 private _cnt = count _targets;
 private _scopeLbl = if (_allSwarm) then {format ["SWARM (%1 DRONES)", _cnt]} else {getText (configOf (_targets select 0) >> "displayName")};
 
-// Map-click offensive STRIKE waypoint!
-if (_ordU == "STRIKE") exitWith {
-    // Cancel any previous pending map-click EH cleanly
+// Map-click offensive STRIKE / STRIKE_HARD waypoint!
+if (_ordU in ["STRIKE", "STRIKE_HARD"]) exitWith {
     private _oldEh = missionNamespace getVariable ["mdu_cmd_mapEh", -1];
     if (_oldEh >= 0) then {
         removeMissionEventHandler ["MapSingleClick", _oldEh];
     };
     mdu_cmd_pendingTargets = _targets;
     mdu_cmd_pendingScope   = _scopeLbl;
+    mdu_cmd_pendingOrdMode = _ordU;
     openMap [true, false];
     playSound "MDU_UI_Click";
     hintSilent parseText format [
-        "<t color='#55EE99' size='1.06'>MDU SWARM STRIKE WAYPOINT</t><br/><t size='0.9' color='#DDDDDD'>Click anywhere on map to deploy:<br/><t color='#55DDFF'>%1</t></t><br/><t size='0.82' color='#AAAAAA'>Press M or ESC to cancel</t>",
-        _scopeLbl
+        "<t color='#55EE99' size='1.06'>MDU %1 WAYPOINT</t><br/><t size='0.9' color='#DDDDDD'>Click anywhere on map to deploy:<br/><t color='#55DDFF'>%2</t></t><br/><t size='0.82' color='#AAAAAA'>%3 | M or ESC to cancel</t>",
+        if (_ordU == "STRIKE_HARD") then {"HARD STRIKE"} else {"SWARM STRIKE"},
+        _scopeLbl,
+        if (_ordU == "STRIKE_HARD") then {"Flies straight there first & hovers if empty"} else {"Patrols & strikes target area"}
     ];
 
     mdu_cmd_mapEh = addMissionEventHandler ["MapSingleClick", {
@@ -83,12 +118,14 @@ if (_ordU == "STRIKE") exitWith {
         };
         private _tgts = missionNamespace getVariable ["mdu_cmd_pendingTargets", []];
         private _lbl  = missionNamespace getVariable ["mdu_cmd_pendingScope", "Drone"];
+        private _mode = missionNamespace getVariable ["mdu_cmd_pendingOrdMode", "STRIKE_HARD"];
         private _asl  = [_pos select 0, _pos select 1, getTerrainHeightASL _pos];
         if !(_tgts isEqualTo []) then {
-            [_tgts, "STRIKE", player, _asl] call MDU_fnc_issueDroneOrder;
+            [_tgts, _mode, player, _asl] call MDU_fnc_issueDroneOrder;
             playSound "MDU_UI_Click";
             hintSilent parseText format [
-                "<t color='#55EE99' size='1.06'>STRIKE ORDER TRANSMITTED</t><br/><t size='0.9' color='#DDDDDD'>%1 deployed to Grid %2!</t>",
+                "<t color='#55EE99' size='1.06'>%1 TRANSMITTED</t><br/><t size='0.9' color='#DDDDDD'>%2 deployed to Grid %3!</t>",
+                if (_mode == "STRIKE_HARD") then {"HARD STRIKE ORDER"} else {"STRIKE ORDER"},
                 _lbl, mapGridPosition _pos
             ];
         };

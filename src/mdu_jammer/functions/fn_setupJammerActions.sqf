@@ -62,14 +62,20 @@ MDU_fnc_addVanillaJammerActions = {
         "[player] call MDU_fnc_hasJammerBag"
     ];
     _unit addAction [
+        "<t color='#55EE99'>MDU Drone Terminal | Open Command Panel (RCtrl+O)</t>",
+        {[] call MDU_fnc_openDroneCommand;},
+        nil, 0.425, false, true, "",
+        "[player] call MDU_fnc_hasMduTerminal"
+    ];
+    _unit addAction [
         "<t color='#55DDFF'>MDU Drone Terminal | Swarm Escort Me</t>",
         {["ESCORT", true] call MDU_fnc_orderFriendlyDrones;},
         nil, 0.42, false, true, "",
         "[player] call MDU_fnc_hasMduTerminal"
     ];
     _unit addAction [
-        "<t color='#55DDFF'>MDU Drone Terminal | Swarm Strike (Click Map)</t>",
-        {["STRIKE", true] call MDU_fnc_orderFriendlyDrones;},
+        "<t color='#55DDFF'>MDU Drone Terminal | Swarm Hard Strike (Click Map)</t>",
+        {["STRIKE_HARD", true] call MDU_fnc_orderFriendlyDrones;},
         nil, 0.41, false, true, "",
         "[player] call MDU_fnc_hasMduTerminal"
     ];
@@ -87,7 +93,10 @@ MDU_fnc_addVanillaJammerActions = {
         params ["_newUnit", "_oldUnit"];
         if (!isNull _oldUnit) then {
             _oldUnit setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
+            _oldUnit setVariable ["mdu_ew_txActive", [false, 0, 0], true];
         };
+        mdu_ew_txSyncedEmp = [false, 0];
+        mdu_ew_txSyncedHij = [false, 0];
         mdu_jam_active = false;
         mdu_jam_smartMode = false;
         mdu_jam_smartTxUntil = 0;
@@ -135,26 +144,28 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
     private _cmdRoot = [
         "MDU_DroneCmd_Root",
         "MDU Drone Command",
-        "\A3\Weapons_F\Data\UI\gear_item_gps_ca.paa",
-        {[] call MDU_fnc_checkSwarmStatus;},
+        "\mdu_jammer\data\mdu_terminal_ca.paa",
+        {[] call MDU_fnc_openDroneCommand;},
         {[player] call MDU_fnc_hasMduTerminal}
     ] call ace_interact_menu_fnc_createAction;
     ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _cmdRoot, true] call ace_interact_menu_fnc_addActionToClass;
 
     private _cmdActions = [
+        ["MDU_Cmd_Panel",       "Open Swarm Command Panel (RCtrl+O)",   {[] call MDU_fnc_openDroneCommand;},                          {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneEscort",   "Drone: Escort Me (Follow)",            {["ESCORT", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneAirCap",   "Drone: Air-Defense Escort (Anti-UAV)", {["INTERCEPT_AIR", false] call MDU_fnc_orderFriendlyDrones;}, {[player] call MDU_fnc_hasMduTerminal}],
-        ["MDU_Cmd_OneStrike",   "Drone: Offensive Strike (Click Map)",  {["STRIKE", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneHard",     "Drone: Hard Strike (Map -> Hover)",    {["STRIKE_HARD", false] call MDU_fnc_orderFriendlyDrones;},   {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneTag",      "Drone: Intercept Active LPDA Tag",     {["INTERCEPT_TAG", false] call MDU_fnc_orderFriendlyDrones;}, {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneGuard",    "Drone: Guard Current Area",            {["GUARD", false] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneHold",     "Drone: Toggle Hold Fire",              {["HOLD_FIRE", false] call MDU_fnc_orderFriendlyDrones;},     {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_OneManual",   "Drone: Release to Manual Control",     {["MANUAL", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmEscort", "ALL SWARM: Escort Squad",              {["ESCORT", true] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmAir",    "ALL SWARM: Air-Defense CAP",           {["INTERCEPT_AIR", true] call MDU_fnc_orderFriendlyDrones;},  {[player] call MDU_fnc_hasMduTerminal}],
-        ["MDU_Cmd_SwarmStrike", "ALL SWARM: Strike Waypoint (Map)",     {["STRIKE", true] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmHard",   "ALL SWARM: Hard Strike (Map -> Hover)",{["STRIKE_HARD", true] call MDU_fnc_orderFriendlyDrones;},    {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmCam",    "ALL SWARM: Strike Scout Cam Crosshair",{["STRIKE_CAM", true] call MDU_fnc_orderFriendlyDrones;},     {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmTag",    "ALL SWARM: Intercept LPDA Tag",        {["INTERCEPT_TAG", true] call MDU_fnc_orderFriendlyDrones;},  {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmHold",   "ALL SWARM: Toggle Hold Fire",          {["HOLD_FIRE", true] call MDU_fnc_orderFriendlyDrones;},      {[player] call MDU_fnc_hasMduTerminal}],
-        ["MDU_Cmd_Status",      "Swarm Status Overview (RCtrl+O)",      {[] call MDU_fnc_checkSwarmStatus;},                          {[player] call MDU_fnc_hasMduTerminal}]
+        ["MDU_Cmd_Status",      "Quick Swarm Status Hint",              {[] call MDU_fnc_checkSwarmStatus;},                          {[player] call MDU_fnc_hasMduTerminal}]
     ];
 
     {

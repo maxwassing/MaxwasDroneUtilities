@@ -38,7 +38,12 @@ while {!(call _isStopped)} do {
             [_ugv, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _ugv];
         };
     };
-    private _tgt = [_ugv, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+    ([_ugv, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
+    private _tgt = if (_holdFire || {_transitOnly}) then {
+        objNull
+    } else {
+        if (!isNull _forceTgt) then {_forceTgt} else {[_ugv, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget}
+    };
 
     if (!isNull _tgt) then {
         if (!isNull _grp) then {
@@ -64,12 +69,24 @@ while {!(call _isStopped)} do {
         };
         sleep 3.0;
     } else {
-        _orbitAng = (_orbitAng + 45) mod 360;
-        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, 0];
-        if (!surfaceIsWater _wp) then {
-            (driver _ugv) doMove _wp;
+        if (_transitOnly) then {
+            private _wp = [_curCenter select 0, _curCenter select 1, 0];
+            if (!surfaceIsWater _wp) then {(driver _ugv) doMove _wp;};
+            sleep 3.0;
+        } else {
+            if (_curRad <= 30 && {(_ugv distance2D _curCenter) <= 35}) then {
+                // Arrived at STRIKE_HARD coordinate with no target -> hold position!
+                doStop (driver _ugv);
+                sleep 4.0;
+            } else {
+                _orbitAng = (_orbitAng + 45) mod 360;
+                private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, 0];
+                if (!surfaceIsWater _wp) then {
+                    (driver _ugv) doMove _wp;
+                };
+                sleep 6.0;
+            };
         };
-        sleep 6.0;
     };
 };
 

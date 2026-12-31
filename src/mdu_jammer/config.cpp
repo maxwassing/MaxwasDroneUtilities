@@ -380,6 +380,7 @@ class CfgMagazines {
         displayName = "MDU C-UAS Micro-Missile (30-1000m)";
         displayNameShort = "MDU Micro";
         descriptionShort = "Lightweight optical-guided micro-interceptor canister for MDU C-UAS Launcher. 5.5m proximity airburst flak kills micro-UAVs, Crocus FPVs, Tura, AP-5 and Fiber-Optic drones (30-1000m).";
+        picture = "\mdu_jammer\data\mdu_cuas_micro_ca.paa";
         ammo = "MDU_Ammo_CUAS_Micro";
         mass = 28;
         initSpeed = 48;
@@ -389,6 +390,7 @@ class CfgMagazines {
         displayName = "MDU C-UAS EMP-Pulse Canister (100m Anti-Swarm)";
         displayNameShort = "MDU EMP 100m";
         descriptionShort = "Heavy non-lethal wide-area RF EMP interceptor canister (mass 50). Triggers a 100m RF EMP airburst (CBA adjustable) dropping entire RF drone swarms safely in FALL mode. Fiber-Optic drones remain RF-immune.";
+        picture = "\mdu_jammer\data\mdu_cuas_emp_ca.paa";
         ammo = "MDU_Ammo_CUAS_EMP";
         mass = 50;
         initSpeed = 44;
@@ -398,6 +400,7 @@ class CfgMagazines {
         displayName = "MDU C-UAS Swarm-Flak Canister (18m Anti-Cluster)";
         displayNameShort = "MDU Flak 18m";
         descriptionShort = "Heavy anti-swarm optical-guided canister (mass 45). Detonates in an 18m triple-burst airburst flak cloud to clear clustered FPV and UAV swarms (including Fiber-Optic).";
+        picture = "\mdu_jammer\data\mdu_cuas_swarm_ca.paa";
         ammo = "MDU_Ammo_CUAS_Swarm";
         mass = 45;
         initSpeed = 44;
@@ -410,6 +413,7 @@ class CfgMagazines {
         displayName = "MDU 7.62mm Red-Tracer Buckshot (AK-47/AKM/AK-12)";
         displayNameShort = "MDU Tr.Red";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs; reduced armor penetration at long range).";
+        picture = "\mdu_jammer\data\mdu_mag_ak762_shot_ca.paa";
         ammo = "MDU_Ammo_762x39_CUAS_Shot";
         initSpeed = 630;
         tracersEvery = 1;
@@ -420,6 +424,7 @@ class CfgMagazines {
         displayName = "MDU 7.62mm Yellow-Tracer Buckshot (AK-47/AKM/AK-12)";
         displayNameShort = "MDU Tr.Yel";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten yellow/gold-tracer buckshot (6 full yellow-tracer pellets per shot, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_ak762_yel_ca.paa";
         ammo = "MDU_Ammo_762x39_CUAS_Shot_Yel";
     };
 
@@ -427,6 +432,7 @@ class CfgMagazines {
         displayName = "MDU 7.62mm Green-Tracer Buckshot (AK-47/AKM/AK-12)";
         displayNameShort = "MDU Tr.Grn";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten green-tracer buckshot (6 full green-tracer pellets per shot, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_ak762_grn_ca.paa";
         ammo = "MDU_Ammo_762x39_CUAS_Shot_Grn";
     };
 
@@ -434,6 +440,7 @@ class CfgMagazines {
         displayName = "MDU 7.62mm White-Tracer Buckshot (AK-47/AKM/AK-12)";
         displayNameShort = "MDU Tr.Wht";
         descriptionShort = "30Rnd 7.62x39mm anti-drone tungsten white-tracer buckshot (6 full white-tracer pellets per shot, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_ak762_wht_ca.paa";
         ammo = "MDU_Ammo_762x39_CUAS_Shot_Wht";
     };
 
@@ -443,6 +450,7 @@ class CfgMagazines {
         displayName = "MDU 7.62mm 50/50 Red-Tracer FMJ+Buckshot (AK-47/AK-12)";
         displayNameShort = "MDU 50/50 Mix";
         descriptionShort = "30Rnd 7.62x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        picture = "\mdu_jammer\data\mdu_mag_ak762_mix_ca.paa";
         ammo = "MDU_Ammo_762x39_CUAS_Mix";
         initSpeed = 670;
         tracersEvery = 1;
@@ -456,6 +464,7 @@ class CfgMagazines {
         displayName = "MDU 5.45mm Red-Tracer Buckshot (AK-74/AKS-74U)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 5.45x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_ak545_shot_ca.paa";
         ammo = "MDU_Ammo_545x39_CUAS_Shot";
         initSpeed = 650;
         tracersEvery = 1;
@@ -468,6 +477,7 @@ class CfgMagazines {
         displayName = "MDU 5.45mm 50/50 Red-Tracer FMJ+Buckshot (AK-74/AKS-74U)";
         displayNameShort = "MDU 50/50 Mix";
         descriptionShort = "30Rnd 5.45x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        picture = "\mdu_jammer\data\mdu_mag_ak545_mix_ca.paa";
         ammo = "MDU_Ammo_545x39_CUAS_Mix";
         initSpeed = 720;
         tracersEvery = 1;
@@ -481,6 +491,7 @@ class CfgMagazines {
         displayName = "MDU 5.56mm Red-Tracer Buckshot (STANAG/M4/C7/SPAR)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 5.56x45mm STANAG anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, fits M4/HK416/NAF C7/C8/SPAR, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_stanag_shot_ca.paa";
         ammo = "MDU_Ammo_556x45_CUAS_Shot";
         initSpeed = 650;
         tracersEvery = 1;
@@ -493,6 +504,7 @@ class CfgMagazines {
         displayName = "MDU 5.56mm 50/50 Red-Tracer FMJ+Buckshot (STANAG/M4/C7)";
         displayNameShort = "MDU 50/50 Mix";
         descriptionShort = "30Rnd 5.56x45mm STANAG combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        picture = "\mdu_jammer\data\mdu_mag_stanag_mix_ca.paa";
         ammo = "MDU_Ammo_556x45_CUAS_Mix";
         initSpeed = 720;
         tracersEvery = 1;
@@ -506,6 +518,7 @@ class CfgMagazines {
         displayName = "MDU 6.5mm Red-Tracer Buckshot (MX)";
         displayNameShort = "MDU Tr.Buck";
         descriptionShort = "30Rnd 6.5x39mm anti-drone tungsten red-tracer buckshot (6 full red-tracer pellets per shot, effective to ~65m vs FPVs).";
+        picture = "\mdu_jammer\data\mdu_mag_mx65_shot_ca.paa";
         ammo = "MDU_Ammo_65x39_CUAS_Shot";
         initSpeed = 640;
         tracersEvery = 1;
@@ -518,14 +531,14 @@ class CfgMagazines {
         displayName = "MDU 6.5mm 50/50 Red-Tracer FMJ+Buckshot (MX)";
         displayNameShort = "MDU 50/50 Mix";
         descriptionShort = "30Rnd 6.5x39mm combat-mixed magazine combining red-tracer FMJ ball and 6-pellet full red-tracer buckshot (100% native engine ballistics, 0 scripts).";
+        picture = "\mdu_jammer\data\mdu_mag_mx65_mix_ca.paa";
         ammo = "MDU_Ammo_65x39_CUAS_Mix";
         initSpeed = 710;
         tracersEvery = 1;
         lastRoundsTracer = 4;
     };
 
-    // 12-Gauge Anti-Drone Full Red-Tracer Tungsten Buckshot, Airburst Flak (55m & 100m) & Precision Slug
-    // Note: Optional auto-skipping mdu_compat_gm.pbo & mdu_compat_ws.pbo upgrade icons & models natively when GM / WS are loaded!
+    // 12-Gauge Anti-Drone Full Red-Tracer Tungsten Buckshot, Airburst Flak (55m & 100m), Heavy Slug & FRAG-12 HEDP
     class 2Rnd_12Gauge_Pellets;
     class MDU_2Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
@@ -533,6 +546,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 2Rnd Red-Tracer Tungsten Buckshot (Kozlice)";
         displayNameShort = "12G Tungsten";
         descriptionShort = "2Rnd 12GA full-choke tungsten anti-drone buckshot (12 full red-tracer pellets, tight spread lethal vs FPVs up to ~85m).";
+        picture = "\mdu_jammer\data\mdu_12ga_tungsten_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         initSpeed = 548;
         tracersEvery = 1;
@@ -545,19 +559,21 @@ class CfgMagazines {
         displayName = "MDU 12GA 2Rnd Airburst Flak 55m (Kozlice, 50-110m)";
         displayNameShort = "12G Flak 55m";
         descriptionShort = "2Rnd 12GA timed airburst anti-drone slug. Flies ~55m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (50-110m!).";
+        picture = "\mdu_jammer\data\mdu_12ga_flak_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         initSpeed = 548;
         tracersEvery = 1;
         lastRoundsTracer = 2;
     };
 
-    // --- MZF512 (GM HK 512) 7-Round Anti-Drone Suite (4 specialized C-UAS variants!) ---
+    // --- MZF512 (GM HK 512) 7-Round Anti-Drone Suite (5 specialized C-UAS variants!) ---
     class MDU_7Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU 12GA 7Rnd Red-Tracer Tungsten Buckshot (MZF512, 0-85m)";
         displayNameShort = "12G Tungsten";
         descriptionShort = "7Rnd 12GA full-choke tungsten anti-drone buckshot for MZF512 (12 full red-tracer pellets, lethal vs FPVs 0-85m).";
+        picture = "\mdu_jammer\data\mdu_12ga_tungsten_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -574,6 +590,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 7Rnd Airburst Flak 55m (MZF512, 50-110m)";
         displayNameShort = "12G Flak 55m";
         descriptionShort = "7Rnd 12GA timed airburst anti-drone flak for MZF512. Flies ~55m as a bright red tracer slug then bursts mid-air into 14 red-tracer tungsten flak pellets (50-110m!).";
+        picture = "\mdu_jammer\data\mdu_12ga_flak_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -590,6 +607,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 7Rnd Airburst Flak 100m (MZF512, 95-165m)";
         displayNameShort = "12G Flak 100m";
         descriptionShort = "7Rnd 12GA long-range timed airburst anti-drone flak for MZF512. Flies ~100m as a bright red tracer slug then bursts mid-air into 16 red-tracer tungsten flak pellets (95-165m!).";
+        picture = "\mdu_jammer\data\mdu_12ga_flaklr_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_FlakLR";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -606,6 +624,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 7Rnd Heavy Anti-Drone Tracer Slug (MZF512, 0-250m)";
         displayNameShort = "12G Tr.Slug";
         descriptionShort = "7Rnd 12GA high-velocity bright red tracer precision anti-drone slug for MZF512 (600 m/s, effective 0-250m vs hover drones and medium UAVs).";
+        picture = "\mdu_jammer\data\mdu_12ga_slug_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_Slug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -622,6 +641,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 7Rnd FRAG-12 HEDP Anti-UGV Slug (MZF512, 0-220m)";
         displayNameShort = "12G FRAG-12";
         descriptionShort = "7Rnd 12GA fin-stabilized FRAG-12 HEDP micro-shaped-charge slug for MZF512 (0-220m). Disables UGVs and light vehicles, damages light APC tires and optics, ineffective against main battle tanks.";
+        picture = "\mdu_jammer\data\mdu_12ga_frag12_ca.paa";
         ammo = "MDU_Ammo_12GA_FRAG12";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -639,6 +659,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 20Rnd Red-Tracer Tungsten Buckshot (AA-40, 0-85m)";
         displayNameShort = "12G Tungsten";
         descriptionShort = "20Rnd drum of 12GA full-choke tungsten anti-drone buckshot for AA-40 (12 full red-tracer pellets, lethal vs FPVs 0-85m).";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_tungsten_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_Tungsten";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -655,6 +676,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 20Rnd Airburst Flak 55m (AA-40, 50-110m)";
         displayNameShort = "12G Flak 55m";
         descriptionShort = "20Rnd drum of 12GA timed airburst anti-drone flak slugs for AA-40. Bursts at ~55m into 14 red-tracer tungsten flak pellets (50-110m!).";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_flak_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_FlakSlug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -671,6 +693,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 20Rnd Airburst Flak 100m (AA-40, 95-165m)";
         displayNameShort = "12G Flak 100m";
         descriptionShort = "20Rnd drum of 12GA long-range timed airburst anti-drone flak slugs for AA-40. Bursts at ~100m into 16 red-tracer tungsten flak pellets (95-165m!).";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_flaklr_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_FlakLR";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -687,6 +710,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 20Rnd Heavy Anti-Drone Tracer Slug (AA-40, 0-250m)";
         displayNameShort = "12G Tr.Slug";
         descriptionShort = "20Rnd drum of 12GA high-velocity bright red tracer precision anti-drone slugs for AA-40 (0-250m).";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_slug_ca.paa";
         ammo = "MDU_Ammo_12GA_CUAS_Slug";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -703,6 +727,7 @@ class CfgMagazines {
         displayName = "MDU 12GA 20Rnd FRAG-12 HEDP Anti-UGV Slug (AA-40, 0-220m)";
         displayNameShort = "12G FRAG-12";
         descriptionShort = "20Rnd drum of 12GA fin-stabilized FRAG-12 HEDP micro-shaped-charge slugs for AA-40 (0-220m). Disables UGVs and light vehicles, light damage vs APCs, ineffective vs tanks.";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_frag12_ca.paa";
         ammo = "MDU_Ammo_12GA_FRAG12";
         modelSpecial = "";
         modelSpecialIsProxy = 0;
@@ -822,6 +847,7 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU EW Spectrum Gun";
         baseWeapon = "MDU_EW_Gun";
+        picture = "\mdu_jammer\data\mdu_ew_gun_ca.paa";
         // Use RscWeaponEmpty so Contact DLC's heavy RscWeaponSpectrumAnalyzer / BIN_fnc_addSignal / floating ADS screen
         // NEVER loads (even with -mod=contact!). MDU drives the physical 3D pistol LCD (Muzzle_1..10) directly instead!
         weaponInfoType = "RscWeaponEmpty";
@@ -844,7 +870,7 @@ class CfgWeapons {
         };
     };
 
-    // Compact Short/Medium-Range Optical Anti-Drone Micro-Interceptor Launcher (reuses native Titan Compact 3D model!)
+    // Compact Short/Medium-Range Optical Anti-Drone Micro-Interceptor Launcher (reuses native Titan Compact 3D model + custom MDU yellow-banded C-UAS texture!)
     class launch_B_Titan_short_F;
     class MDU_Launcher_CUAS: launch_B_Titan_short_F {
         scope = 2;
@@ -852,6 +878,12 @@ class CfgWeapons {
         displayName = "MDU C-UAS Interceptor Launcher";
         baseWeapon = "MDU_Launcher_CUAS";
         descriptionShort = "Optical-guided anti-drone micro-missile launcher (30-1000m). Tracks and intercepts Crocus FPVs, Tura, AP-5, Darter and Fiber-Optic drones with proximity airburst flak.";
+        picture = "\mdu_jammer\data\mdu_cuas_launcher_ca.paa";
+        hiddenSelections[] = {"camo_launcher", "camo_tube"};
+        hiddenSelectionsTextures[] = {
+            "\mdu_jammer\data\mdu_cuas_launcher_co.paa",
+            "\mdu_jammer\data\mdu_cuas_tube_co.paa"
+        };
         magazines[] = {"MDU_Mag_CUAS_Micro", "MDU_Mag_CUAS_EMP", "MDU_Mag_CUAS_Swarm"};
         magazineWell[] = {};
         modes[] = {"Single"};
@@ -869,18 +901,21 @@ class CfgWeapons {
         author = "Maxwa";
         displayName = "MDU Drone Command Terminal [NATO]";
         descriptionShort = "Upgraded BLUFOR UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
+        picture = "\mdu_jammer\data\mdu_terminal_ca.paa";
     };
     class MDU_UavTerminal_O: O_UavTerminal {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Drone Command Terminal [CSAT]";
         descriptionShort = "Upgraded OPFOR UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
+        picture = "\mdu_jammer\data\mdu_terminal_ca.paa";
     };
     class MDU_UavTerminal_I: I_UavTerminal {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Drone Command Terminal [AAF]";
         descriptionShort = "Upgraded Independent UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
+        picture = "\mdu_jammer\data\mdu_terminal_ca.paa";
     };
 };
 
@@ -895,6 +930,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Black)";
         descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_jammer\data\mdu_bag_jammer_blk_co.paa"};
         mass = 80;
         maximumLoad = 90;
     };
@@ -903,6 +939,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Woodland)";
         descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_jammer\data\mdu_bag_jammer_wdl_co.paa"};
         mass = 80;
         maximumLoad = 90;
     };
@@ -911,6 +948,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (MTP)";
         descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_jammer\data\mdu_bag_jammer_mtp_co.paa"};
         mass = 80;
         maximumLoad = 90;
     };
@@ -919,6 +957,7 @@ class CfgVehicles {
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Geometric)";
         descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
+        hiddenSelectionsTextures[] = {"\mdu_jammer\data\mdu_bag_jammer_eaf_co.paa"};
         mass = 80;
         maximumLoad = 90;
     };
@@ -1192,6 +1231,8 @@ class CfgFunctions {
             class hasJammerBag {};
             class hasEwGun {};
             class hasMduTerminal {};
+            class openDroneCommand {};
+            class buildDroneCommand {};
             class orderFriendlyDrones {};
             class checkSwarmStatus {};
             class getBatteryItem {};
@@ -1210,6 +1251,7 @@ class CfgFunctions {
             class jamDroneLocal {};
             class jamDroneTumble {};
             class notifyJammedLink {};
+            class onJamInterference {};
             class registerStaticJammer {};
         };
     };
@@ -1220,6 +1262,7 @@ class CfgRemoteExec {
         class MDU_fnc_jamDroneLocal        { allowedTargets = 0; };
         class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
         class MDU_fnc_notifyJammedLink     { allowedTargets = 1; };
+        class MDU_fnc_onJamInterference    { allowedTargets = 1; };
         class MDU_fnc_registerStaticJammer { allowedTargets = 2; };
     };
 };

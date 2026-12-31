@@ -1,8 +1,10 @@
 /*
  * Author: Maxwa
  * Finds the best hostile target for an MDU AI drone, factoring in Scout relays,
- * target type filter ("ALL", "INFANTRY", "VEHICLES", "AIR", "DRONES"),
- * stationary/cover stealth modifiers, and optional preference for stationary targets (for droppers).
+ * per-drone 5-category Target Filter Checkmarks (mdu_ai_targetMask:
+ *   [Infantry, Light Vehicles, Heavy Armor, Helis/Air, Enemy Drones]),
+ * legacy string filter ("ALL", "INFANTRY", "VEHICLES", "AIR", "DRONES"),
+ * stationary/cover stealth modifiers, and optional preference for stationary targets.
  *
  * Arguments:
  * 0: Drone <OBJECT>
@@ -26,7 +28,31 @@ params [
 if (isNull _drone || {!alive _drone}) exitWith {objNull};
 
 private _filterU = toUpper _filter;
-private _allowAirDrones = _filterU in ["AIR", "DRONES"];
+private _mask = _drone getVariable ["mdu_ai_targetMask", []];
+private _hasMask = (_mask isEqualType []) && {count _mask >= 5};
+
+// Unified candidate category matcher (honors explicit 5-checkmark mdu_ai_targetMask first, else legacy _filter)
+private _matchesFilter = {
+    params ["_cand"];
+    private _isUav = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
+    if (_hasMask) exitWith {
+        if (_isUav) exitWith {_mask select 4};
+        if (_cand isKindOf "Air") exitWith {_mask select 3};
+        if (_cand isKindOf "Tank" || {_cand isKindOf "Wheeled_APC_F"}) exitWith {_mask select 2};
+        if (_cand isKindOf "LandVehicle" || {_cand isKindOf "Ship"} || {_cand isKindOf "StaticWeapon"}) exitWith {_mask select 1};
+        if (_cand isKindOf "CAManBase") exitWith {_mask select 0};
+        false
+    };
+    switch (_filterU) do {
+        case "INFANTRY": {(!_isUav) && {_cand isKindOf "CAManBase"}};
+        case "VEHICLES": {(!_isUav) && {(_cand isKindOf "LandVehicle") || {_cand isKindOf "Ship"}}};
+        case "AIR":      {_cand isKindOf "Air"};
+        case "DRONES":   {_isUav};
+        default          {!_isUav};
+    }
+};
+
+private _allowAirDrones = if (_hasMask) then {(_mask select 3) || {_mask select 4}} else {_filterU in ["AIR", "DRONES"]};
 
 // Priority 0: Explicit commanded target (e.g. from MDU Drone Command Terminal "INTERCEPT LPDA TAG")
 private _forced = _drone getVariable ["mdu_ai_forceTarget", objNull];
@@ -42,27 +68,34 @@ if (
     {alive _rTgt} &&
     {(time - _rTime) < 25} &&
     {(_drone distance _rTgt) <= (_range * 1.8)} &&
-    {!(_filterU == "DRONES") || {unitIsUAV _rTgt || {[_rTgt] call MDU_fnc_isDrone}}} &&
-    {!(_filterU == "AIR") || {_rTgt isKindOf "Air"}}
+    {[_rTgt] call _matchesFilter}
 ) exitWith {
     _rTgt
 };
 
 private _dPos = getPosASL _drone;
-private _types = switch (_filterU) do {
-    case "INFANTRY": {["CAManBase"]};
-    case "VEHICLES": {["LandVehicle", "Ship"]};
-    case "AIR":      {["Air"]};
-    case "DRONES":   {["Air"]};
-    default          {["CAManBase", "LandVehicle", "Air"]};
+private _types = if (_hasMask) then {
+    private _t = [];
+    if (_mask select 0) then {_t pushBack "CAManBase";};
+    if ((_mask select 1) || {_mask select 2}) then {_t pushBack "LandVehicle"; _t pushBack "Ship"; _t pushBack "StaticWeapon";};
+    if ((_mask select 3) || {_mask select 4}) then {_t pushBack "Air";};
+    _t
+} else {
+    switch (_filterU) do {
+        case "INFANTRY": {["CAManBase"]};
+        case "VEHICLES": {["LandVehicle", "Ship"]};
+        case "AIR":      {["Air"]};
+        case "DRONES":   {["Air"]};
+        default          {["CAManBase", "LandVehicle", "Air"]};
+    }
 };
 
-private _near = (ASLToAGL _dPos) nearEntities [_types, _range];
+private _near = if (_types isEqualTo []) then {[]} else {(ASLToAGL _dPos) nearEntities [_types, _range]};
 
-// For AIR / DRONES filters, union with allUnitsUAV so high-altitude UAVs are never missed
+// Whenever AIR or DRONES are enabled, union with allUnitsUAV so high-altitude UAVs & UGVs are never missed
 if (_allowAirDrones) then {
     {
-        if (!isNull _x && {alive _x} && {_x != _drone} && {_x isKindOf "Air"} && {(_dPos distance (getPosASL _x)) <= _range}) then {
+        if (!isNull _x && {alive _x} && {_x != _drone} && {(_dPos distance (getPosASL _x)) <= _range}) then {
             _near pushBackUnique _x;
         };
     } forEach allUnitsUAV;
@@ -73,19 +106,12 @@ private _bestScore = 1e9;
 
 {
     private _cand = _x;
-    private _isUavCand = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
-    private _passesType = if (_filterU == "DRONES") then {
-        _isUavCand
-    } else {
-        if (_allowAirDrones) then {true} else {!_isUavCand}
-    };
-
     if (
         !isNull _cand &&
         {alive _cand} &&
         {_cand != _drone} &&
         {!(_cand isKindOf "HeadlessClient_F")} &&
-        {_passesType}
+        {[_cand] call _matchesFilter}
     ) then {
         private _cSide = side group _cand;
         if (_cSide isEqualTo sideUnknown || {_cSide isEqualTo civilian}) then {
@@ -103,6 +129,7 @@ private _bestScore = 1e9;
             };
 
             if (_dist <= _effMax) then {
+                private _isUavCand = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
                 private _eyeFrom = if (_drone isKindOf "Air") then {_dPos vectorAdd [0, 0, -0.45]} else {_dPos vectorAdd [0, 0, 1.5]};
                 private _eyeTo = _cPos vectorAdd [0, 0, if (_isUavCand) then {0.25} else {1.1}];
                 private _vis = [_drone, "VIEW", _cand] checkVisibility [_eyeFrom, _eyeTo];

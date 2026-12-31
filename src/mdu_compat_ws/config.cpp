@@ -10,23 +10,23 @@ class CfgPatches {
     };
 };
 
-// Automatically applies authentic Western Sahara 20-round drum icons to AA-40 C-UAS magazines when WS is loaded!
+// Keeps MDU's color-coded yellow/gold/amber drum icons on AA-40 magazines while marking WS compat loaded cleanly!
 // Silently skipped by Arma 3 (skipWhenMissingDependencies = 1) when WS is not loaded (0 errors, 0 dependencies).
 class CfgMagazines {
     class 2Rnd_12Gauge_Pellets;
     class MDU_20Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
-        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_tungsten_ca.paa";
     };
     class MDU_20Rnd_12GA_CUAS_Flak: 2Rnd_12Gauge_Pellets {
-        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_flak_ca.paa";
     };
     class MDU_20Rnd_12GA_CUAS_FlakLR: 2Rnd_12Gauge_Pellets {
-        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_flaklr_ca.paa";
     };
     class MDU_20Rnd_12GA_CUAS_Slug: 2Rnd_12Gauge_Pellets {
-        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_slug_ca.paa";
     };
     class MDU_20Rnd_12GA_CUAS_FRAG12: 2Rnd_12Gauge_Pellets {
-        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+        picture = "\mdu_jammer\data\mdu_12ga_drum_frag12_ca.paa";
     };
 };

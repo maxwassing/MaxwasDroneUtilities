@@ -76,7 +76,7 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 18) mod 360;
@@ -100,8 +100,8 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
             };
             [_drone, _side, _curCenter, _curRad, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
         } else {
-            // Acquire or validate target (respects HOLD_FIRE and commanded forceTarget!)
-            if (_holdFire) then {
+            // Acquire or validate target (respects HOLD_FIRE, STRIKE_HARD transit gate, and commanded forceTarget!)
+            if (_holdFire || {_transitOnly}) then {
                 _target = objNull;
                 _hoverStart = -1;
             } else {
@@ -116,15 +116,20 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
             };
 
             if (isNull _target || {(diag_tickTime - _lastDropTime) < _cooldown}) then {
-                // Orbit smoothly while patrolling or waiting between drops
-                _orbitAng = (_orbitAng + 1.8) mod 360;
-                private _orbPos = [
-                    (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.75),
-                    (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.75),
-                    0
-                ];
+                // Direct fast transit on STRIKE_HARD, calm tight overhead hover if empty, else smooth patrol orbit
+                private _orbSpd = if (_transitOnly) then {22} else {if (_curRad <= 30) then {9} else {14}};
+                _orbitAng = (_orbitAng + 1.6) mod 360;
+                private _orbPos = if (_transitOnly) then {
+                    [_curCenter select 0, _curCenter select 1, 0]
+                } else {
+                    [
+                        (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.75),
+                        (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.75),
+                        0
+                    ]
+                };
                 private _gASL = getTerrainHeightASL _orbPos;
-                [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _dropAlt], 14, 0.20, true] call MDU_fnc_aiSteerTo;
+                [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _dropAlt], _orbSpd, 0.20, true] call MDU_fnc_aiSteerTo;
                 sleep 0.12;
             } else {
                 // Compute ballistic lead point directly above target

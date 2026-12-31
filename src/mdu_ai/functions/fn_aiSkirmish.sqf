@@ -66,7 +66,7 @@ while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 20 * _orbitDir) mod 360;
@@ -75,7 +75,7 @@ while {!(call _isStopped)} do {
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (_holdFire) then {
+        if (_holdFire || {_transitOnly}) then {
             _target = objNull;
         } else {
             if (!isNull _forceTgt) then {
@@ -88,14 +88,19 @@ while {!(call _isStopped)} do {
         };
 
         if (isNull _target) then {
-            _orbitAng = (_orbitAng + 1.8 * _orbitDir) mod 360;
-            private _orbPos = [
-                (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.72),
-                (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.72),
-                0
-            ];
+            private _orbSpd = if (_transitOnly) then {_maxSpd max 18} else {if (_curRad <= 30) then {8} else {_maxSpd}};
+            _orbitAng = (_orbitAng + 1.6 * _orbitDir) mod 360;
+            private _orbPos = if (_transitOnly) then {
+                [_curCenter select 0, _curCenter select 1, 0]
+            } else {
+                [
+                    (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.72),
+                    (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.72),
+                    0
+                ]
+            };
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _skirmishAlt], _maxSpd, 0.16, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _skirmishAlt], _orbSpd, 0.16, true] call MDU_fnc_aiSteerTo;
             sleep 0.12;
         } else {
             // Coordinated gun-drone crossfire: spread orbit azimuth apart from allied gun-drones engaging the same area!

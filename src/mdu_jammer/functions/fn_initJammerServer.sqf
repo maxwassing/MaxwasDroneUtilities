@@ -107,6 +107,13 @@ if (isNil "mdu_jammer_staticSources") then {
                     if (_meter >= 1.0) then {
                         private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
                         [_drone, _bestSrc, "BUBBLE", _eff] remoteExecCall ["MDU_fnc_jamDroneLocal", _drone];
+                    } else {
+                        // Progressive PvP RF interference overlay while human pilot is linked/piloting inside hostile jammer bubble!
+                        if (_meter >= 0.25) then {
+                            {
+                                [_drone, _meter min 0.99, "INTERFERENCE", "BUBBLE"] remoteExecCall ["MDU_fnc_onJamInterference", _x];
+                            } forEach ([_drone] call MDU_fnc_getUavOperators);
+                        };
                     };
                 } else {
                     if (_meter > 0) then {

@@ -255,6 +255,26 @@ def check_configs_and_sounds() -> None:
 
     ok(f"All {sound_refs} playSound3D calls, CfgSounds entries, marker textures, and XML-safe config strings verified")
 
+    # Verify all custom MDU .paa textures referenced in configs exist and carry valid DXT1/DXT5 headers + CXAM=255
+    paa_refs: set[str] = set()
+    for addon in EXPECTED_ADDONS:
+        cfg = (SRC / addon / "config.cpp").read_text(encoding="utf-8")
+        for m in re.finditer(r'\\?(mdu_[a-z_]+\\data\\[A-Za-z0-9_]+\.paa)', cfg, re.I):
+            paa_refs.add(m.group(1).replace("\\", "/"))
+    for rel in sorted(paa_refs):
+        p = SRC / rel
+        if not p.exists():
+            fail(f"Missing custom .paa texture referenced in config: {rel}")
+            continue
+        raw = p.read_bytes()
+        magic = struct.unpack_from("<H", raw, 0)[0] if len(raw) >= 2 else 0
+        if magic not in (0xFF01, 0xFF05):
+            fail(f"Invalid .paa magic 0x{magic:04X} in {rel}")
+        cx = raw.find(b"GGATCXAM")
+        if cx < 0 or raw[cx + 12:cx + 16] != b"\xff\xff\xff\xff":
+            fail(f"{rel}: CXAM tag missing or not (255,255,255,255) (causes Arma 3 GPU color tint shift!)")
+    ok(f"Verified {len(paa_refs)} custom .paa textures (valid DXT1/DXT5 headers & neutral CXAM=255)")
+
 
 def check_wav_quality() -> None:
     print("\n[4/7] Validating all synthesized .wav audio assets...")

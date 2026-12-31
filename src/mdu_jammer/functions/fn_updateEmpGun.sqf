@@ -8,9 +8,22 @@
 
 if !(missionNamespace getVariable ["mdu_jammer_enabled", true]) exitWith {};
 
+private _setGunTxBeacon = {
+    params ["_on", ["_rad", 0], ["_pIdx", 1]];
+    private _prev = missionNamespace getVariable ["mdu_ew_txSyncedEmp", [false, 0]];
+    private _next = [_on, if (_on) then {_rad} else {0}];
+    if (_prev isNotEqualTo _next) then {
+        mdu_ew_txSyncedEmp = _next;
+        if (!isNull player) then {
+            player setVariable ["mdu_ew_txActive", if (_on) then {[true, _rad, _pIdx]} else {[false, 0, 0]}, true];
+        };
+    };
+};
+
 private _role = missionNamespace getVariable ["mdu_esd_activeRole", "NONE"];
 if (_role != "EMP_GUN") exitWith {
     ["GUN", false] call MDU_fnc_syncTreJammer;
+    [false] call _setGunTxBeacon;
 };
 
 private _curWpn = if (!isNull player && {alive player}) then {currentWeapon player} else {""};
@@ -18,6 +31,7 @@ private _holdingESD = (_curWpn != "") && {[_curWpn] call MDU_fnc_isEwGun};
 
 if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith {
     ["GUN", false] call MDU_fnc_syncTreJammer;
+    [false] call _setGunTxBeacon;
     if (mdu_jam_esdProgress > 0 || {missionNamespace getVariable ["#EM_Transmit", false]}) then {
         missionNamespace setVariable ["#EM_Transmit", false];
         missionNamespace setVariable ["#EM_Progress", 0];
@@ -29,6 +43,7 @@ if (!_holdingESD || {!mdu_jam_esdFireDown} || {visibleMap} || {dialog}) exitWith
 // Battery empty -> loud blocking 3D error buzzer whenever trying to fire!
 if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) && {mdu_jam_esdCharge <= 0.1}) exitWith {
     ["GUN", false] call MDU_fnc_syncTreJammer;
+    [false] call _setGunTxBeacon;
     missionNamespace setVariable ["#EM_Transmit", false];
     missionNamespace setVariable ["#EM_Progress", 0];
     missionNamespace setVariable ["mdu_esd_aimInfo", ["BATTERY EMPTY (0%) — PRESS R!", 0, false]];
@@ -42,6 +57,7 @@ if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) &&
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 missionNamespace setVariable ["#EM_Transmit", true];
 ["GUN", true, [18, 35, 65] select _pwrIdx] call MDU_fnc_syncTreJammer;
+[true, [110, 180, 260] select _pwrIdx, _pwrIdx] call _setGunTxBeacon;
 if !(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) then {
     mdu_jam_esdCharge = (mdu_jam_esdCharge - (9.1 * _drainMult * 0.15)) max 0;
 };
@@ -106,6 +122,17 @@ if (isNull _bestDrone) then {
         "mdu_esd_aimInfo",
         [format ["JAMMING %1 (~%2m) — %3%%", _dName, round _bestDist, round (mdu_jam_esdProgress * 100)], mdu_jam_esdProgress, true]
     ];
+
+    // PvP live RF interference feedback on any human pilot currently controlling or terminal-linked to this UAV
+    if (mdu_jam_esdProgress >= 0.25 && {mdu_jam_esdProgress < 1.0} && {(_now - (missionNamespace getVariable ["mdu_jam_lastPvpWarn", -10])) >= 0.38}) then {
+        private _ops = ([_bestDrone] call MDU_fnc_getUavOperators) select {_x != player};
+        if !(_ops isEqualTo []) then {
+            mdu_jam_lastPvpWarn = _now;
+            {
+                [_bestDrone, mdu_jam_esdProgress, "INTERFERENCE", "EMP"] remoteExecCall ["MDU_fnc_onJamInterference", _x];
+            } forEach _ops;
+        };
+    };
 
     if (mdu_jam_esdProgress >= 1.0) then {
         private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];

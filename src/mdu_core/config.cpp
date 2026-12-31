@@ -28,6 +28,7 @@ class CfgFunctions {
             class getDroneFrequency {};
             class scanDrones {};
             class scanJammers {};
+            class getUavOperators {};
             class getCompassDir {};
             class isEwGun {};
             class getAntennaRole {};

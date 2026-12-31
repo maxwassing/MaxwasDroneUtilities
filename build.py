@@ -746,10 +746,28 @@ def verify_pbo(pbo_path: Path, expected_prefix: str) -> tuple[bool, str]:
     return True, f"OK ({len(entries)} files, {len(data):,} bytes, prefix={expected_prefix}, SHA-1 & roundtrip verified)"
 
 
+def generate_textures() -> int:
+    """Synthesizes all 37 pure-Python .paa textures & inventory icons (skips if already up-to-date)."""
+    tools_dir = ROOT / "tools"
+    gen_script = tools_dir / "gen_textures.py"
+    marker = SRC_DIR / "mdu_jammer" / "data" / "mdu_cuas_tube_co.paa"
+    marker2 = SRC_DIR / "mdu_detector" / "data" / "mdu_bag_sensor_eaf_co.paa"
+    if marker.exists() and marker2.exists() and marker.stat().st_mtime >= gen_script.stat().st_mtime:
+        jam_n = len(list((SRC_DIR / "mdu_jammer" / "data").glob("*.paa")))
+        det_n = len(list((SRC_DIR / "mdu_detector" / "data").glob("*.paa")))
+        if (jam_n + det_n) >= 37:
+            return jam_n + det_n
+    if str(tools_dir) not in sys.path:
+        sys.path.insert(0, str(tools_dir))
+    import gen_textures
+    return gen_textures.generate_all(SRC_DIR)
+
+
 def main() -> int:
     print("=== Maxwa's Drone Utilities (MDU) Build Pipeline ===")
     generate_sounds()
-    print("[1/4] Synthesized 19 tactical/industrial .wav audio files.")
+    n_tex = generate_textures()
+    print(f"[1/4] Synthesized 19 .wav audio files + {n_tex} .paa textures & icons.")
 
     addon_dirs = sorted([d for d in SRC_DIR.iterdir() if d.is_dir() and d.name.startswith("mdu_")])
     if not addon_dirs:

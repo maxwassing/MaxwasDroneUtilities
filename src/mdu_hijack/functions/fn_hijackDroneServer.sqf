@@ -44,11 +44,12 @@ private _posASL = getPosASL _drone;
 private _dir = getDir _drone;
 private _hadGunner = (count (allTurrets _drone)) > 0;
 
-// 2) Disconnect any enemy human operator & strip old enemy AI crew FIRST
-private _oldOp = (UAVControl _drone) param [0, objNull];
-if (!isNull _oldOp && {isPlayer _oldOp} && {_oldOp != _hijacker}) then {
-    [_drone, false] remoteExecCall ["MDU_fnc_onHijackComplete", _oldOp];
-};
+// 2) Disconnect ALL enemy human operators (piloting OR terminal-linked!) & strip old enemy AI crew FIRST
+{
+    if (_x != _hijacker) then {
+        [_drone, false] remoteExecCall ["MDU_fnc_onHijackComplete", _x];
+    };
+} forEach ([_drone] call MDU_fnc_getUavOperators);
 
 // Pull enemy crew group to server first (required on HC-owned UAVs so deleteVehicleCrew & setOwner succeed!)
 private _oldGroup = group driver _drone;

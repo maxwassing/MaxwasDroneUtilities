@@ -30,6 +30,8 @@ class CfgFunctions {
         class AI {
             file = "\mdu_ai\functions";
             class startDroneAI {};
+            class aiGetAnchor {};
+            class aiShareIntel {};
             class aiFindTarget {};
             class aiSteerTo {};
             class aiDropper {};
@@ -38,7 +40,9 @@ class CfgFunctions {
             class aiSkirmish {};
             class aiInterceptor {};
             class aiUgvHunter {};
+            class issueDroneOrder {};
             class startUAVOperator {};
+            class startEwSpecialist {};
             class spawnDroneWave {};
             class startCramAI {};
         };
@@ -47,9 +51,11 @@ class CfgFunctions {
 
 class CfgRemoteExec {
     class Functions {
-        class MDU_fnc_startDroneAI     { allowedTargets = 0; };
-        class MDU_fnc_startUAVOperator { allowedTargets = 0; };
-        class MDU_fnc_spawnDroneWave   { allowedTargets = 2; };
-        class MDU_fnc_startCramAI      { allowedTargets = 0; };
+        class MDU_fnc_startDroneAI      { allowedTargets = 0; };
+        class MDU_fnc_issueDroneOrder   { allowedTargets = 0; };
+        class MDU_fnc_startUAVOperator  { allowedTargets = 0; };
+        class MDU_fnc_startEwSpecialist { allowedTargets = 0; };
+        class MDU_fnc_spawnDroneWave    { allowedTargets = 2; };
+        class MDU_fnc_startCramAI       { allowedTargets = 0; };
     };
 };

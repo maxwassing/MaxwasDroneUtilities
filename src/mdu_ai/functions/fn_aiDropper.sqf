@@ -76,9 +76,11 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 18) mod 360;
-        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _dropAlt];
+        private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, _dropAlt];
         _drone flyInHeight _dropAlt;
         (driver _drone) doMove _wp;
         sleep 2.0;
@@ -96,20 +98,29 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
             if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
                 [format ["[MDU AI] Dropper %1 Winchester (0 bombs left) -> switching to SCOUT orbit", typeOf _drone]] remoteExecCall ["MDU_fnc_debugChat", 0];
             };
-            [_drone, _side, _center, _patrolRad, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
+            [_drone, _side, _curCenter, _curRad, _detectRange, _targetFilter] spawn MDU_fnc_aiScout;
         } else {
-            // Acquire or validate target
-            if (isNull _target || {!alive _target} || {(_drone distance2D _target) > (_detectRange * 1.4)}) then {
-                _target = [_drone, _side, _detectRange, _targetFilter, true] call MDU_fnc_aiFindTarget;
+            // Acquire or validate target (respects HOLD_FIRE and commanded forceTarget!)
+            if (_holdFire) then {
+                _target = objNull;
                 _hoverStart = -1;
+            } else {
+                if (!isNull _forceTgt) then {
+                    _target = _forceTgt;
+                } else {
+                    if (isNull _target || {!alive _target} || {(_drone distance2D _target) > (_detectRange * 1.4)}) then {
+                        _target = [_drone, _side, _detectRange, _targetFilter, true] call MDU_fnc_aiFindTarget;
+                        _hoverStart = -1;
+                    };
+                };
             };
 
             if (isNull _target || {(diag_tickTime - _lastDropTime) < _cooldown}) then {
                 // Orbit smoothly while patrolling or waiting between drops
                 _orbitAng = (_orbitAng + 1.8) mod 360;
                 private _orbPos = [
-                    (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.75),
-                    (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.75),
+                    (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.75),
+                    (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.75),
                     0
                 ];
                 private _gASL = getTerrainHeightASL _orbPos;

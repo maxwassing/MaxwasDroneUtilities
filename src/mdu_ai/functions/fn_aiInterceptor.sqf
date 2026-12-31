@@ -76,27 +76,39 @@ while {!(call _isStopped)} do {
         {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0} ||
         {(allUnitsUAV findIf {alive _x && {_x != _drone} && {(_x distance2D _drone) <= _detectRange}}) >= 0};
 
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+    private _isEscort = ((toUpper (_drone getVariable ["mdu_ai_order", "GUARD"])) == "ESCORT");
+    private _effAlt = if (_isEscort) then {55} else {_patrolAlt};
+
     if (!_nearActivity) then {
         _orbitAng = (_orbitAng + 18 * _orbitDir) mod 360;
-        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _patrolAlt];
-        _drone flyInHeight _patrolAlt;
+        private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, _effAlt];
+        _drone flyInHeight _effAlt;
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.5)}) then {
-            _target = [_drone, _side, _detectRange, _effFilter, false] call MDU_fnc_aiFindTarget;
+        if (_holdFire) then {
+            _target = objNull;
+        } else {
+            if (!isNull _forceTgt) then {
+                _target = _forceTgt;
+            } else {
+                if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.5)}) then {
+                    _target = [_drone, _side, _detectRange, _effFilter, false] call MDU_fnc_aiFindTarget;
+                };
+            };
         };
 
         if (isNull _target) then {
-            // High-altitude CAP orbit searching for hostile drones & aircraft
-            _orbitAng = (_orbitAng + 1.6 * _orbitDir) mod 360;
+            // High-altitude CAP orbit (or tight protective CAP over Squad Leader during ESCORT!)
+            _orbitAng = (_orbitAng + (if (_isEscort) then {2.2} else {1.6}) * _orbitDir) mod 360;
             private _orbPos = [
-                (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.9),
-                (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.9),
+                (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.9),
+                (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.9),
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _patrolAlt], 19, 0.20, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _effAlt], 22, 0.22, true] call MDU_fnc_aiSteerTo;
             sleep 0.12;
         } else {
             private _dASL = getPosASL _drone;

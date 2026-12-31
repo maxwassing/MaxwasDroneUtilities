@@ -25,6 +25,7 @@ mdu_det_camIndex        = 0;             // Active camera channel index
 mdu_det_camTarget       = objNull;       // Currently intercepted drone object
 mdu_det_camera          = objNull;       // Active PiP camera object
 mdu_det_lastContacts    = [];            // Latest sorted scan results
+mdu_det_lastJammers     = [];            // Latest sorted ESM enemy jammer detections
 mdu_det_knownDrones     = [];            // Drones already alerted with "new contact" double-beep
 mdu_det_nextBeepTime    = 0;             // Next proximity beep diag_tickTime
 mdu_det_lastNewAlert    = 0;             // Anti-spam cooldown for simultaneous swarm spawn
@@ -163,12 +164,13 @@ mdu_det_rctrlDown       = false;
         };
         mdu_det_hasSensorBoost = _sensorBoost;
 
-        // Check local RF noise from nearby active Jammer Backpacks (especially HIGH / OVERDRIVE 200m!)
+        // Check local RF noise from nearby active Jammer Backpacks & Static/Vehicle Jammers!
         private _noise = 0;
         {
             if (!isNull _x && {alive _x}) then {
                 private _st = _x getVariable ["mdu_jammerState", [false, 0, 0]];
                 if (_st param [0, false]) then {
+                    private _jRad = _st param [1, 100];
                     private _jPwr = _st param [2, 1];
                     private _jDist = player distance _x;
                     if (_jPwr >= 2 && {_jDist <= 45}) then {
@@ -178,13 +180,19 @@ mdu_det_rctrlDown       = false;
                             _noise = _noise max (0.20 * (1 - (_jDist / 18)));
                         };
                     };
+                    // Also trigger strong RF NOISE when standing inside an enemy static/vehicle jammer bubble!
+                    private _jSide = _x getVariable ["mdu_jammerSide", side group _x];
+                    if ([_pSide, _jSide] call BIS_fnc_sideIsEnemy && {_jDist <= _jRad}) then {
+                        _noise = _noise max (0.38 + 0.55 * (1 - (_jDist / (_jRad max 1))));
+                    };
                 };
             };
-        } forEach allPlayers;
+        } forEach (allPlayers + (missionNamespace getVariable ["mdu_jammer_staticSources", []]));
         mdu_det_rfNoiseLevel = _noise;
 
         if (!_rd1ActiveNow) then {
             mdu_det_lastContacts = [];
+            mdu_det_lastJammers = [];
             mdu_det_arRd1Visible = [];
             if (!_hasDet || {!mdu_det_powerOn}) then {
                 mdu_det_knownDrones = [];
@@ -250,6 +258,7 @@ mdu_det_rctrlDown       = false;
             private _selRange = (mdu_det_ranges select mdu_det_rangeIdx) min _rMax;
 
             mdu_det_lastContacts = [player, _selRange, false] call MDU_fnc_scanDrones;
+            mdu_det_lastJammers  = [player, (_selRange max 500), true] call MDU_fnc_scanJammers;
 
             // Optional arcade AR Visor close-range LOS cache (<= 300m; DISABLED by default so only LPDA tags appear in AR Visor!)
             if ((missionNamespace getVariable ["mdu_detector_arRd1Link", false]) && {[player] call MDU_fnc_hasArGoggles}) then {

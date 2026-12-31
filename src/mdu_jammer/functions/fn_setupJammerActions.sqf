@@ -61,6 +61,24 @@ MDU_fnc_addVanillaJammerActions = {
         nil, 0.43, false, true, "",
         "[player] call MDU_fnc_hasJammerBag"
     ];
+    _unit addAction [
+        "<t color='#55DDFF'>MDU Drone Terminal | Swarm Escort Me</t>",
+        {["ESCORT", true] call MDU_fnc_orderFriendlyDrones;},
+        nil, 0.42, false, true, "",
+        "[player] call MDU_fnc_hasMduTerminal"
+    ];
+    _unit addAction [
+        "<t color='#55DDFF'>MDU Drone Terminal | Swarm Strike (Click Map)</t>",
+        {["STRIKE", true] call MDU_fnc_orderFriendlyDrones;},
+        nil, 0.41, false, true, "",
+        "[player] call MDU_fnc_hasMduTerminal"
+    ];
+    _unit addAction [
+        "<t color='#55DDFF'>MDU Drone Terminal | Intercept LPDA Tag</t>",
+        {["INTERCEPT_TAG", false] call MDU_fnc_orderFriendlyDrones;},
+        nil, 0.40, false, true, "",
+        "[player] call MDU_fnc_hasMduTerminal"
+    ];
 };
 
 [
@@ -112,6 +130,38 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
         private _act = [_id, _title, "", _code, _cond] call ace_interact_menu_fnc_createAction;
         ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment", "MDU_Jammer_Root"], _act, true] call ace_interact_menu_fnc_addActionToClass;
     } forEach _actions;
+
+    // Dedicated MDU Drone Command Terminal ACE Self-Interaction Tree (visible when carrying MDU_UavTerminal_B/O/I!)
+    private _cmdRoot = [
+        "MDU_DroneCmd_Root",
+        "MDU Drone Command",
+        "\A3\Weapons_F\Data\UI\gear_item_gps_ca.paa",
+        {[] call MDU_fnc_checkSwarmStatus;},
+        {[player] call MDU_fnc_hasMduTerminal}
+    ] call ace_interact_menu_fnc_createAction;
+    ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _cmdRoot, true] call ace_interact_menu_fnc_addActionToClass;
+
+    private _cmdActions = [
+        ["MDU_Cmd_OneEscort",   "Drone: Escort Me (Follow)",            {["ESCORT", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneAirCap",   "Drone: Air-Defense Escort (Anti-UAV)", {["INTERCEPT_AIR", false] call MDU_fnc_orderFriendlyDrones;}, {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneStrike",   "Drone: Offensive Strike (Click Map)",  {["STRIKE", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneTag",      "Drone: Intercept Active LPDA Tag",     {["INTERCEPT_TAG", false] call MDU_fnc_orderFriendlyDrones;}, {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneGuard",    "Drone: Guard Current Area",            {["GUARD", false] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneHold",     "Drone: Toggle Hold Fire",              {["HOLD_FIRE", false] call MDU_fnc_orderFriendlyDrones;},     {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_OneManual",   "Drone: Release to Manual Control",     {["MANUAL", false] call MDU_fnc_orderFriendlyDrones;},        {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmEscort", "ALL SWARM: Escort Squad",              {["ESCORT", true] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmAir",    "ALL SWARM: Air-Defense CAP",           {["INTERCEPT_AIR", true] call MDU_fnc_orderFriendlyDrones;},  {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmStrike", "ALL SWARM: Strike Waypoint (Map)",     {["STRIKE", true] call MDU_fnc_orderFriendlyDrones;},         {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmTag",    "ALL SWARM: Intercept LPDA Tag",        {["INTERCEPT_TAG", true] call MDU_fnc_orderFriendlyDrones;},  {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_SwarmHold",   "ALL SWARM: Toggle Hold Fire",          {["HOLD_FIRE", true] call MDU_fnc_orderFriendlyDrones;},      {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_Status",      "Swarm Status Overview (RCtrl+O)",      {[] call MDU_fnc_checkSwarmStatus;},                          {[player] call MDU_fnc_hasMduTerminal}]
+    ];
+
+    {
+        _x params ["_id", "_title", "_code", "_cond"];
+        private _act = [_id, _title, "", _code, _cond] call ace_interact_menu_fnc_createAction;
+        ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment", "MDU_DroneCmd_Root"], _act, true] call ace_interact_menu_fnc_addActionToClass;
+    } forEach _cmdActions;
 } else {
     [
         "unit",

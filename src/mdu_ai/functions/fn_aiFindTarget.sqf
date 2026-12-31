@@ -28,7 +28,13 @@ if (isNull _drone || {!alive _drone}) exitWith {objNull};
 private _filterU = toUpper _filter;
 private _allowAirDrones = _filterU in ["AIR", "DRONES"];
 
-// Check if a friendly Scout drone recently relayed a target to this drone (uses synced time across Server/HC)
+// Priority 0: Explicit commanded target (e.g. from MDU Drone Command Terminal "INTERCEPT LPDA TAG")
+private _forced = _drone getVariable ["mdu_ai_forceTarget", objNull];
+if (!isNull _forced && {alive _forced} && {(_drone distance _forced) <= ((_range * 2.5) max 1200)}) exitWith {
+    _forced
+};
+
+// Check if a friendly Scout drone or EW Specialist recently relayed a target to this drone (uses synced time across Server/HC)
 private _relayed = _drone getVariable ["mdu_ai_relayedTarget", [objNull, -999]];
 _relayed params ["_rTgt", "_rTime"];
 if (
@@ -114,11 +120,11 @@ private _bestScore = 1e9;
                     if (_allowAirDrones && {_isUavCand}) then {
                         _score = _score * 0.82;
                     };
-                    // Swarm target deconfliction: discourage stacking multiple drones on the same target!
+                    // Swarm target deconfliction: strongly discourage stacking multiple drones on the same target!
                     private _claim = _cand getVariable ["mdu_ai_claimedBy", [objNull, -999]];
                     _claim params ["_claimer", "_claimT"];
-                    if (!isNull _claimer && {alive _claimer} && {_claimer != _drone} && {(time - _claimT) < 12}) then {
-                        _score = _score + 125;
+                    if (!isNull _claimer && {alive _claimer} && {_claimer != _drone} && {(time - _claimT) < 14}) then {
+                        _score = _score + 165;
                     };
                     // Slight priority for player targets
                     if (isPlayer _cand) then {

@@ -93,9 +93,13 @@ if (_avoidObs) then {
 };
 
 // 2) 3D Boids Anti-Chain-Reaction Swarm Separation (prevents friendly drones bunching inside blast radius!)
-if (_avoidObs && {_dist > 10}) then {
+// Explosive FPV drones keep a wider 34m safety bubble so one shotgun/flak kill never chain-detonates an entire swarm!
+private _isExplosiveFpv = ((_drone getVariable ["mdu_ai_style", ""]) in ["BLITZ", "STALKER"]);
+private _minSepCheck = if (_isExplosiveFpv) then {12} else {10};
+if (_avoidObs && {_dist > _minSepCheck}) then {
     private _mySide = _drone getVariable ["mdu_ai_side", side group _drone];
-    private _sepDist = 24;
+    private _sepDist = if (_isExplosiveFpv) then {34} else {24};
+    private _sepGain = if (_isExplosiveFpv) then {14.5} else {11.5};
     private _sepVec = [0, 0, 0];
     private _sepCount = 0;
 
@@ -122,8 +126,8 @@ if (_avoidObs && {_dist > 10}) then {
                 } else {
                     _horiz = _horiz vectorMultiply (1 / _hMag);
                 };
-                private _zPush = if ((_pos select 2) >= (_oPos select 2)) then {0.38} else {-0.22};
-                _sepVec = _sepVec vectorAdd ((_horiz vectorMultiply (11.5 * _w)) vectorAdd [0, 0, 6.0 * _w * _zPush]);
+                private _zPush = if ((_pos select 2) >= (_oPos select 2)) then {0.42} else {-0.24};
+                _sepVec = _sepVec vectorAdd ((_horiz vectorMultiply (_sepGain * _w)) vectorAdd [0, 0, 6.5 * _w * _zPush]);
                 _sepCount = _sepCount + 1;
             };
         };

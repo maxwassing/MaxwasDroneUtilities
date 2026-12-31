@@ -26,4 +26,7 @@ class CfgMagazines {
     class MDU_20Rnd_12GA_CUAS_Slug: 2Rnd_12Gauge_Pellets {
         picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
     };
+    class MDU_20Rnd_12GA_CUAS_FRAG12: 2Rnd_12Gauge_Pellets {
+        picture = "\lxWS\weapons_1_f_lxws\Shotguns\AA40\Data\ui\icon_20Rnd_12gauge_pellet_ca.paa";
+    };
 };

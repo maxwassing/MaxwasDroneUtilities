@@ -127,12 +127,24 @@ switch (_actionType) do {
 
     case "CRAM_AI": {
         if (!isNil "MDU_fnc_startCramAI") then {
-            _payload params [["_rng", 1000], ["_elev", 5], ["_flak", true], ["_siren", true], ["_fo", true], ["_flt", "DRONES"], ["_unlim", false]];
+            _payload params [["_rng", 500], ["_elev", 5], ["_flak", true], ["_siren", true], ["_fo", true], ["_flt", "DRONES"], ["_unlim", false]];
             {
                 if (!isNull _x && {alive _x}) then {
                     [_x, _rng, _elev, _flak, _siren, _fo, _flt, _unlim] call MDU_fnc_startCramAI;
                 };
             } forEach _vehs;
+        };
+    };
+
+    case "EW_SPEC": {
+        if (!isNil "MDU_fnc_startEwSpecialist") then {
+            _payload params [["_detR", 650], ["_relR", 900], ["_arty", true]];
+            private _ewTargets = if (count _vehs > 0) then {_vehs} else {_men};
+            {
+                if (!isNull _x && {alive _x} && {!isPlayer _x}) then {
+                    [_x, _detR, _relR, _arty] call MDU_fnc_startEwSpecialist;
+                };
+            } forEach _ewTargets;
         };
     };
 };

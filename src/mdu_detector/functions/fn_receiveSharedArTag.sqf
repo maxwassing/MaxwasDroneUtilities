@@ -21,10 +21,15 @@ params [
 if (!hasInterface || {isNull player} || {!alive player}) exitWith {};
 if (isNull _drone || {!alive _drone} || {isNull _sender} || {_sender isEqualTo player}) exitWith {};
 
+private _senderIsUav = (unitIsUAV _sender) || {[_sender] call MDU_fnc_isDrone};
+private _senderSide = if (_senderIsUav) then {_sender getVariable ["mdu_ai_side", side group _sender]} else {side group _sender};
+if (_senderSide isEqualTo sideUnknown || {_senderSide isEqualTo civilian}) then {
+    _senderSide = [east, west, independent, civilian] param [getNumber (configOf _sender >> "side"), sideUnknown];
+};
 private _shareMode = missionNamespace getVariable ["mdu_detector_arShareMode", "SIDE"];
-if (_shareMode == "SELF") exitWith {};
-if (_shareMode == "GROUP" && {group player != group _sender}) exitWith {};
-if (_shareMode == "SIDE" && {side group player != side group _sender}) exitWith {};
+if (!_senderIsUav && {_shareMode == "SELF"}) exitWith {};
+if (!_senderIsUav && {_shareMode == "GROUP"} && {group player != group _sender}) exitWith {};
+if (side group player != _senderSide) exitWith {};
 
 private _maxRange = if (_shareRangeOverride > 0) then {
     _shareRangeOverride max 50

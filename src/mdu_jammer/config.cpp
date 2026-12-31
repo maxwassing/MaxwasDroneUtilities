@@ -15,7 +15,10 @@ class CfgPatches {
             "MDU_Antenna_Scanner",
             "MDU_Antenna_Jammer",
             "MDU_Antenna_Hijack",
-            "MDU_Launcher_CUAS"
+            "MDU_Launcher_CUAS",
+            "MDU_UavTerminal_B",
+            "MDU_UavTerminal_O",
+            "MDU_UavTerminal_I"
         };
         requiredVersion = 2.06;
         requiredAddons[] = {
@@ -26,6 +29,7 @@ class CfgPatches {
             "A3_Weapons_F_Enoch",
             "A3_Weapons_F_Enoch_Pistols_ESD",
             "A3_Weapons_F_Exp",
+            "A3_Weapons_F_Items",
             "A3_Weapons_F_Launchers_Titan",
             "cba_common",
             "cba_keybinding",
@@ -169,6 +173,22 @@ class CfgAmmo {
         tracerStartTime = 0.001;
         tracerEndTime = 2.6;
         nvgOnly = 0;
+    };
+
+    // Realistic FRAG-12 HEDP 12-Gauge Fin-Stabilized Micro-Shaped-Charge Slug (0-220m):
+    // Disables UGVs & unarmored vehicles, damages APC tires/optics/light armor on repeated hits, ineffective vs MBT hull!
+    class MDU_Ammo_12GA_FRAG12: MDU_Ammo_12GA_CUAS_Slug {
+        hit = 52;
+        caliber = 2.60;
+        explosive = 0.55;
+        indirectHit = 14;
+        indirectHitRange = 2.8;
+        typicalSpeed = 480;
+        airFriction = -0.0014;
+        craterEffects = "ExploAmmoCrater";
+        explosionEffects = "ExploAmmoExplosion";
+        SoundSetExplosion[] = {"Shell19mm25mm_Exp_SoundSet"};
+        tracerScale = 2.70;
     };
 
     // Rifle 6-pellet Full Red-Tracer Buckshot (parent ALSO carries red tracer flags so submunitions always render tracers!)
@@ -596,6 +616,22 @@ class CfgMagazines {
         lastRoundsTracer = 7;
     };
 
+    class MDU_7Rnd_12GA_CUAS_FRAG12: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 7Rnd FRAG-12 HEDP Anti-UGV Slug (MZF512, 0-220m)";
+        displayNameShort = "12G FRAG-12";
+        descriptionShort = "7Rnd 12GA fin-stabilized FRAG-12 HEDP micro-shaped-charge slug for MZF512 (0-220m). Disables UGVs and light vehicles, damages light APC tires and optics, ineffective against main battle tanks.";
+        ammo = "MDU_Ammo_12GA_FRAG12";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 7;
+        mass = 14;
+        initSpeed = 480;
+        tracersEvery = 1;
+        lastRoundsTracer = 7;
+    };
+
     // --- Western Sahara AA-40 20-Round Drum Anti-Drone Suite ---
     class MDU_20Rnd_12GA_CUAS_Tungsten: 2Rnd_12Gauge_Pellets {
         scope = 2;
@@ -660,6 +696,22 @@ class CfgMagazines {
         tracersEvery = 1;
         lastRoundsTracer = 20;
     };
+
+    class MDU_20Rnd_12GA_CUAS_FRAG12: 2Rnd_12Gauge_Pellets {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 12GA 20Rnd FRAG-12 HEDP Anti-UGV Slug (AA-40, 0-220m)";
+        displayNameShort = "12G FRAG-12";
+        descriptionShort = "20Rnd drum of 12GA fin-stabilized FRAG-12 HEDP micro-shaped-charge slugs for AA-40 (0-220m). Disables UGVs and light vehicles, light damage vs APCs, ineffective vs tanks.";
+        ammo = "MDU_Ammo_12GA_FRAG12";
+        modelSpecial = "";
+        modelSpecialIsProxy = 0;
+        count = 20;
+        mass = 42;
+        initSpeed = 480;
+        tracersEvery = 1;
+        lastRoundsTracer = 20;
+    };
 };
 
 // Zero weapon overrides — automatically compatible with Vanilla, GM, WS, CUP, NiArms, JCA and NAF rifles & shotguns via MagazineWells!
@@ -695,13 +747,13 @@ class CfgMagazineWells {
         MDU_Magazines[] = {"MDU_2Rnd_12GA_CUAS_Tungsten", "MDU_2Rnd_12GA_CUAS_Flak"};
     };
     class gm_magazineWell_12ga_7rnd {
-        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug"};
+        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug", "MDU_7Rnd_12GA_CUAS_FRAG12"};
     };
     class CBA_12g_7rnds {
-        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug"};
+        MDU_Magazines[] = {"MDU_7Rnd_12GA_CUAS_Tungsten", "MDU_7Rnd_12GA_CUAS_Flak", "MDU_7Rnd_12GA_CUAS_FlakLR", "MDU_7Rnd_12GA_CUAS_Slug", "MDU_7Rnd_12GA_CUAS_FRAG12"};
     };
     class AA40_12Gauge {
-        MDU_Magazines[] = {"MDU_20Rnd_12GA_CUAS_Tungsten", "MDU_20Rnd_12GA_CUAS_Flak", "MDU_20Rnd_12GA_CUAS_FlakLR", "MDU_20Rnd_12GA_CUAS_Slug"};
+        MDU_Magazines[] = {"MDU_20Rnd_12GA_CUAS_Tungsten", "MDU_20Rnd_12GA_CUAS_Flak", "MDU_20Rnd_12GA_CUAS_FlakLR", "MDU_20Rnd_12GA_CUAS_Slug", "MDU_20Rnd_12GA_CUAS_FRAG12"};
     };
 };
 
@@ -805,6 +857,30 @@ class CfgWeapons {
         modes[] = {"Single"};
         canLock = 0;
         weaponLockDelay = 0.1;
+    };
+
+    // MDU Drone Command Terminals — full drop-in replacement for vanilla UAV Terminals + autonomous Swarm/Escort/Strike orders!
+    class B_UavTerminal;
+    class O_UavTerminal;
+    class I_UavTerminal;
+
+    class MDU_UavTerminal_B: B_UavTerminal {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Drone Command Terminal [NATO]";
+        descriptionShort = "Upgraded BLUFOR UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
+    };
+    class MDU_UavTerminal_O: O_UavTerminal {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Drone Command Terminal [CSAT]";
+        descriptionShort = "Upgraded OPFOR UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
+    };
+    class MDU_UavTerminal_I: I_UavTerminal {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Drone Command Terminal [AAF]";
+        descriptionShort = "Upgraded Independent UAV Terminal with full vanilla manual flight plus autonomous MDU Drone Swarm commands (Escort Squad, Air-Defense CAP, Map Strike Waypoint, Intercept LPDA Tag, Hold Fire).";
     };
 };
 
@@ -1025,6 +1101,18 @@ class CfgVehicles {
                 name = "optic_ERCO_blk_F";
                 count = 40;
             };
+            class _xx_MDU_UavTerminal_B {
+                name = "MDU_UavTerminal_B";
+                count = 50;
+            };
+            class _xx_MDU_UavTerminal_O {
+                name = "MDU_UavTerminal_O";
+                count = 50;
+            };
+            class _xx_MDU_UavTerminal_I {
+                name = "MDU_UavTerminal_I";
+                count = 50;
+            };
             class _xx_B_UavTerminal {
                 name = "B_UavTerminal";
                 count = 50;
@@ -1103,6 +1191,9 @@ class CfgFunctions {
             class updateJammerHud {};
             class hasJammerBag {};
             class hasEwGun {};
+            class hasMduTerminal {};
+            class orderFriendlyDrones {};
+            class checkSwarmStatus {};
             class getBatteryItem {};
             class toggleJammerBag {};
             class cycleJammerPower {};

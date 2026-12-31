@@ -66,28 +66,52 @@ while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 20 * _orbitDir) mod 360;
-        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _skirmishAlt];
+        private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, _skirmishAlt];
         _drone flyInHeight _skirmishAlt;
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.4)}) then {
-            _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+        if (_holdFire) then {
+            _target = objNull;
+        } else {
+            if (!isNull _forceTgt) then {
+                _target = _forceTgt;
+            } else {
+                if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.4)}) then {
+                    _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+                };
+            };
         };
 
         if (isNull _target) then {
             _orbitAng = (_orbitAng + 1.8 * _orbitDir) mod 360;
             private _orbPos = [
-                (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.72),
-                (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.72),
+                (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.72),
+                (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.72),
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
             [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _skirmishAlt], _maxSpd, 0.16, true] call MDU_fnc_aiSteerTo;
             sleep 0.12;
         } else {
+            // Coordinated gun-drone crossfire: spread orbit azimuth apart from allied gun-drones engaging the same area!
+            _drone setVariable ["mdu_skirm_target", _target, false];
+            _drone setVariable ["mdu_skirm_ang", _orbitAng, false];
+            {
+                if (!isNull _x && {alive _x} && {_x != _drone} && {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} && {(_x getVariable ["mdu_skirm_target", objNull]) isEqualTo _target}) then {
+                    private _aOther = _x getVariable ["mdu_skirm_ang", -999];
+                    if (_aOther >= 0) then {
+                        private _angDiff = abs (((_orbitAng - _aOther + 540) mod 360) - 180);
+                        if (_angDiff < 65) then {
+                            _orbitAng = (_orbitAng + (6.5 * _orbitDir)) mod 360;
+                        };
+                    };
+                };
+            } forEach allUnitsUAV;
             private _tASL = getPosASL _target;
             private _dASL = getPosASL _drone;
             private _dist = _dASL distance _tASL;

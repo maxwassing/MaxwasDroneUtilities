@@ -34,6 +34,7 @@ if (isClass (configFile >> "CfgWeapons" >> "gm_hk512_ris_wud")) then {
     _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Flak", 500];
     _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_FlakLR", 500];
     _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_Slug", 500];
+    _box addMagazineCargoGlobal ["MDU_7Rnd_12GA_CUAS_FRAG12", 250];
 };
 
 if (isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS")) then {
@@ -42,4 +43,5 @@ if (isClass (configFile >> "CfgWeapons" >> "sgun_aa40_lxWS")) then {
     _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Flak", 500];
     _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_FlakLR", 500];
     _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_Slug", 500];
+    _box addMagazineCargoGlobal ["MDU_20Rnd_12GA_CUAS_FRAG12", 250];
 };

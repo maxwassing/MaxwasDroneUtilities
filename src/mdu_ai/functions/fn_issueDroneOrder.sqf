@@ -1,0 +1,143 @@
+/*
+ * Author: Maxwa
+ * Server/Owner-local executor for MDU Drone Command Terminal orders (single drone OR entire friendly/hijacked swarm!).
+ * Cleanly enforces side ownership, clears mdu_hijacked/mdu_ai_stop when re-tasking captured swarms,
+ * and starts/redirects each drone in its natural tactical role (or AIR-DEFENSE INTERCEPTOR!).
+ *
+ * Arguments:
+ * 0: Drone Object or Array of Drones <OBJECT|ARRAY>
+ * 1: Order ("ESCORT", "INTERCEPT_AIR", "STRIKE", "INTERCEPT_TAG", "GUARD", "HOLD_FIRE", "MANUAL") <STRING>
+ * 2: Commander Unit <OBJECT>
+ * 3: Order Param (ASL Pos for STRIKE, Target Object for INTERCEPT_TAG, or objNull) <ANY>
+ */
+
+params [
+    ["_dronesIn", [], [objNull, []]],
+    ["_order", "ESCORT", [""]],
+    ["_commander", objNull, [objNull]],
+    ["_param", objNull]
+];
+
+private _list = if (_dronesIn isEqualType []) then {_dronesIn} else {[_dronesIn]};
+if (_list isEqualTo [] || {isNull _commander}) exitWith {};
+
+private _cmdSide = side group _commander;
+private _ordU = toUpper _order;
+
+{
+    private _drone = _x;
+    if (!isNull _drone && {alive _drone} && {!(_drone getVariable ["mdu_jammed", false])}) then {
+        // Locality hop: always run on the machine that owns the drone (Dedicated Server, HC, or Client!)
+        if (!local _drone) then {
+            [_drone, _ordU, _commander, _param] remoteExecCall ["MDU_fnc_issueDroneOrder", _drone];
+        } else {
+            // Security check: only command drones belonging to commander's side
+            private _dSide = side group _drone;
+            if (_dSide isEqualTo sideUnknown || {_dSide isEqualTo civilian}) then {
+                _dSide = [east, west, independent, civilian] param [getNumber (configOf _drone >> "side"), sideUnknown];
+            };
+            if (_dSide isEqualTo _cmdSide) then {
+                if (_ordU == "MANUAL") then {
+                    _drone setVariable ["mdu_ai_stop", true, true];
+                    _drone setVariable ["mdu_ai_running", false, true];
+                    _drone setVariable ["mdu_ai_order", "MANUAL", true];
+                    _drone setVariable ["mdu_ai_followObj", objNull, true];
+                    _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                } else {
+                    if (_ordU == "HOLD_FIRE") then {
+                        private _curHf = _drone getVariable ["mdu_ai_holdFire", false];
+                        _drone setVariable ["mdu_ai_holdFire", !_curHf, true];
+                    } else {
+                        // Allow hijacked or idle drones to accept fresh friendly autonomous orders!
+                        _drone setVariable ["mdu_hijacked", false, true];
+                        _drone setVariable ["mdu_ai_stop", false, true];
+                        _drone setVariable ["mdu_ai_alwaysActive", true, true];
+                        _drone setVariable ["mdu_ai_holdFire", false, true];
+
+                        private _wantStyle = "AUTO";
+                        private _wantFilter = "ALL";
+                        private _wantAnchor = getPosASL _drone;
+                        private _wantRad = 160;
+
+                        switch (_ordU) do {
+                            case "ESCORT": {
+                                _drone setVariable ["mdu_ai_order", "ESCORT", true];
+                                _drone setVariable ["mdu_ai_followObj", _commander, true];
+                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                _wantAnchor = getPosASL _commander;
+                                _wantRad = 80;
+                            };
+                            case "INTERCEPT_AIR": {
+                                _drone setVariable ["mdu_ai_order", "ESCORT", true];
+                                _drone setVariable ["mdu_ai_followObj", _commander, true];
+                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                _wantStyle = "INTERCEPTOR";
+                                _wantFilter = "AIR";
+                                _wantAnchor = getPosASL _commander;
+                                _wantRad = 85;
+                                // If already running a different style, cleanly restart into INTERCEPTOR!
+                                if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
+                                    _drone setVariable ["mdu_ai_stop", true, true];
+                                    _drone setVariable ["mdu_ai_running", false, true];
+                                };
+                            };
+                            case "STRIKE": {
+                                private _sPos = if (_param isEqualType [] && {count _param >= 2}) then {
+                                    if (count _param >= 3) then {_param} else {[_param select 0, _param select 1, getTerrainHeightASL _param]}
+                                } else {
+                                    getPosASL _commander
+                                };
+                                _drone setVariable ["mdu_ai_order", "STRIKE", true];
+                                _drone setVariable ["mdu_ai_strikePos", _sPos, true];
+                                _drone setVariable ["mdu_ai_followObj", objNull, true];
+                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                _wantAnchor = _sPos;
+                                _wantRad = 140;
+                            };
+                            case "INTERCEPT_TAG": {
+                                if (_param isEqualType objNull && {!isNull _param} && {alive _param}) then {
+                                    _drone setVariable ["mdu_ai_forceTarget", _param, true];
+                                    _drone setVariable ["mdu_ai_order", "STRIKE", true];
+                                    _drone setVariable ["mdu_ai_strikePos", getPosASL _param, true];
+                                    _wantAnchor = getPosASL _param;
+                                    if (_param isKindOf "Air") then {
+                                        _wantStyle = "INTERCEPTOR";
+                                        _wantFilter = "AIR";
+                                        if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
+                                            _drone setVariable ["mdu_ai_stop", true, true];
+                                            _drone setVariable ["mdu_ai_running", false, true];
+                                        };
+                                    };
+                                };
+                            };
+                            case "GUARD": {
+                                _drone setVariable ["mdu_ai_order", "GUARD", true];
+                                _drone setVariable ["mdu_ai_home", getPosASL _drone, true];
+                                _drone setVariable ["mdu_ai_followObj", objNull, true];
+                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                _wantAnchor = getPosASL _drone;
+                                _wantRad = 150;
+                            };
+                        };
+
+                        if !(_drone getVariable ["mdu_ai_running", false]) then {
+                            // Brief defer if we just signaled a style switch so the old loop exits cleanly
+                            if (_drone getVariable ["mdu_ai_stop", false]) then {
+                                [_drone, _wantStyle, [_wantAnchor, _wantRad, 0, 4, "G_40mm_HE", _wantFilter]] spawn {
+                                    params ["_d", "_st", "_op"];
+                                    sleep 0.25;
+                                    if (!isNull _d && {alive _d}) then {
+                                        _d setVariable ["mdu_ai_stop", false, true];
+                                        [_d, _st, _op] call MDU_fnc_startDroneAI;
+                                    };
+                                };
+                            } else {
+                                [_drone, _wantStyle, [_wantAnchor, _wantRad, 0, 4, "G_40mm_HE", _wantFilter]] call MDU_fnc_startDroneAI;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+} forEach _list;

@@ -130,6 +130,7 @@ if ((_display getVariable ["mdu_lastRadarView", -1]) != _wantViewId) then {
 };
 
 private _contacts  = if (mdu_det_powerOn) then {+mdu_det_lastContacts} else {[]};
+private _jammers   = if (mdu_det_powerOn) then {+(missionNamespace getVariable ["mdu_det_lastJammers", []])} else {[]};
 private _scnPings  = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
 private _lastPing  = missionNamespace getVariable ["mdu_det_lastPing", []];
 private _hasActivePing = (count _lastPing >= 6) && {!isNull (_lastPing select 0)} && {alive (_lastPing select 0)} && {_now < (_lastPing select 1)};
@@ -213,7 +214,8 @@ if (!_showRadarView) then {
             };
         } forEach _mSegs;
 
-        // Bottom Lock Card inside Signal Meter: lights up vividly whenever YOU or a TEAMMATE tags a drone with LPDA!
+        // Bottom Lock Card inside Signal Meter: lights up vividly whenever YOU or a TEAMMATE tags a drone with LPDA,
+        // or warns clearly if an enemy broadband RF Jammer is detected via ESM!
         if (mdu_det_powerOn && {_hasActivePing}) then {
             _lastPing params ["_pDrone", "", "_pAlly", "_pCol", "_pName"];
             private _pDist = ((round ((player distance _pDrone) / 5)) * 5) max 5;
@@ -223,9 +225,17 @@ if (!_showRadarView) then {
             _mLockTxt ctrlSetText format ["LOCK: [%1] %2 | %3 %4m A:%5m", _pAlly, _pName, _pCard, _pDist, _pAlt];
             _mLockTxt ctrlSetTextColor _pCol;
         } else {
-            _mLockBg ctrlSetBackgroundColor [0.04, 0.08, 0.06, 0.92];
-            _mLockTxt ctrlSetText "NO BEARING — USE LPDA / SQUAD / SENSOR BAG";
-            _mLockTxt ctrlSetTextColor [0.96, 0.78, 0.34, 0.88];
+            if (mdu_det_powerOn && {!(_jammers isEqualTo [])}) then {
+                private _jNear = (_jammers select 0) select 1;
+                private _jApprox = ((round (_jNear / 10)) * 10) max 10;
+                _mLockBg ctrlSetBackgroundColor [0.24, 0.05, 0.26, 0.95];
+                _mLockTxt ctrlSetText format ["EW JAMMER DETECTED! (~%1m) — SCAN WITH LPDA", _jApprox];
+                _mLockTxt ctrlSetTextColor [0.98, 0.42, 1.00, 0.98];
+            } else {
+                _mLockBg ctrlSetBackgroundColor [0.04, 0.08, 0.06, 0.92];
+                _mLockTxt ctrlSetText "NO BEARING — USE LPDA / SQUAD / SENSOR BAG";
+                _mLockTxt ctrlSetTextColor [0.96, 0.78, 0.34, 0.88];
+            };
         };
     };
 } else {
@@ -351,6 +361,16 @@ if (!_showRadarView) then {
         } forEach _scnPings;
     };
 
+    // Inject active enemy RF Jammers detected via ESM (vivid magenta warning markers on TRI / DF Radar!)
+    if (mdu_det_powerOn && {!(_jammers isEqualTo [])}) then {
+        {
+            _x params ["_jObj", "_jDist", "_jBrg"];
+            if (!isNull _jObj && {alive _jObj} && {(_contacts findIf {(_x select 0) isEqualTo _jObj}) < 0}) then {
+                _contacts pushBack [_jObj, _jDist, _jBrg, "JAMMER", 450, "JAM", true];
+            };
+        } forEach _jammers;
+    };
+
     private _total = count _contacts;
     private _maxBlips = count _blipCtrls;
     private _shownIdx = 0;
@@ -386,33 +406,45 @@ if (!_showRadarView) then {
             ((_plotBearing + 540) mod 360) - 180
         };
 
-        private _col = if (_isPinged) then {
-            _pingEntry select 3
+        private _col = if (_cat == "JAMMER") then {
+            [0.98, 0.30, 1.00, 0.72 + (0.28 * _pulseFast)]
         } else {
-            if (_dist < 120) then {
-                [1.0, 0.18, 0.15, _pulseFast]
+            if (_isPinged) then {
+                _pingEntry select 3
             } else {
-                if (_dist < (_range * 0.62)) then {
-                    [1.0, 0.64, 0.14, if (_triTier == 1) then {0.72} else {0.95}]
+                if (_dist < 120) then {
+                    [1.0, 0.18, 0.15, _pulseFast]
                 } else {
-                    [0.44, 0.98, 0.46, if (_triTier == 1) then {0.64} else {0.88}]
+                    if (_dist < (_range * 0.62)) then {
+                        [1.0, 0.64, 0.14, if (_triTier == 1) then {0.72} else {0.95}]
+                    } else {
+                        [0.44, 0.98, 0.46, if (_triTier == 1) then {0.64} else {0.88}]
+                    }
                 }
             }
         };
 
-        private _icon = if (_isPinged) then {
-            "\a3\ui_f\data\map\markers\military\objective_ca.paa"
+        private _icon = if (_cat == "JAMMER") then {
+            "\a3\ui_f\data\map\markers\military\warning_ca.paa"
         } else {
-            if (_cat == "UGV" || {_cat == "STATIC"}) then {
-                "\a3\ui_f\data\map\markers\military\box_ca.paa"
+            if (_isPinged) then {
+                "\a3\ui_f\data\map\markers\military\objective_ca.paa"
             } else {
-                if (_triTier == 1) then {"\a3\ui_f\data\map\markers\military\circle_ca.paa"} else {"\a3\ui_f\data\map\markers\military\dot_ca.paa"}
+                if (_cat == "UGV" || {_cat == "STATIC"}) then {
+                    "\a3\ui_f\data\map\markers\military\box_ca.paa"
+                } else {
+                    if (_triTier == 1) then {"\a3\ui_f\data\map\markers\military\circle_ca.paa"} else {"\a3\ui_f\data\map\markers\military\dot_ca.paa"}
+                }
             }
         };
-        private _sizePx = if (_isPinged) then {
-            15
+        private _sizePx = if (_cat == "JAMMER") then {
+            16
         } else {
-            if (_triTier == 1) then {22} else {if (_dist < 150) then {13} else {11}}
+            if (_isPinged) then {
+                15
+            } else {
+                if (_triTier == 1) then {22} else {if (_dist < 150) then {13} else {11}}
+            }
         };
 
         private _bx = _cx;

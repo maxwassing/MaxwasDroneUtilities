@@ -38,4 +38,10 @@ class CfgMagazines {
         modelSpecial = "\gm\gm_weapons\gm_rifles\gm_hk512\gm_7rnd_12ga_hk512_modelspecial";
         modelSpecialIsProxy = 1;
     };
+    class MDU_7Rnd_12GA_CUAS_FRAG12: 2Rnd_12Gauge_Pellets {
+        picture = "\gm\gm_weapons\gm_rifles\gm_hk512\data\ui\picture_gm_7rnd_12ga_hk512_grn_ca.paa";
+        model = "\gm\gm_weapons\gm_rifles\gm_hk512\gm_7rnd_12ga_hk512_grn";
+        modelSpecial = "\gm\gm_weapons\gm_rifles\gm_hk512\gm_7rnd_12ga_hk512_modelspecial";
+        modelSpecialIsProxy = 1;
+    };
 };

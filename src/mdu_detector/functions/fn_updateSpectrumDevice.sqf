@@ -134,6 +134,17 @@ if (count mdu_det_scnPings > 0) then {
 
 private _contacts = [player, _effRange, false] call MDU_fnc_scanDrones;
 
+// Jammer ESM (Home-on-Jam): LPDA Scanner Antenna also picks up active enemy RF Jammers as loud broadband 450 MHz beacons!
+if (_role == "SCANNER" && {missionNamespace getVariable ["mdu_detector_jammerEsm", true]}) then {
+    private _esmJams = [player, _effRange, true] call MDU_fnc_scanJammers;
+    {
+        _x params ["_jObj", "_jDist", "_jBrg"];
+        if ((_contacts findIf {(_x select 0) isEqualTo _jObj}) < 0) then {
+            _contacts pushBack [_jObj, _jDist, _jBrg, "JAMMER", 450.0, "EW JAM", true];
+        };
+    } forEach _esmJams;
+};
+
 // Sensor/Data-Relay Backpack bonus: also allow LPDA Triangle Scanner to detect & tag active enemy helis/aircraft/vehicles!
 private _hasSensorBoost = (missionNamespace getVariable ["mdu_det_hasSensorBoost", false]) || {[player] call MDU_fnc_hasSensorBag};
 private _scanDur = if (_hasSensorBoost) then {1.0} else {2.2};
@@ -379,9 +390,17 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
         };
         _allyMeta params ["_allyTag", "_allyCol"];
 
-        private _dispName = getText (configOf _bDrone >> "displayName");
-        if (_dispName == "") then {_dispName = typeOf _bDrone;};
-        if (count _dispName > 18) then {_dispName = _dispName select [0, 18];};
+        private _dispName = if (_bCat == "JAMMER") then {
+            "EW JAMMER"
+        } else {
+            private _dn = getText (configOf _bDrone >> "displayName");
+            if (_dn == "") then {_dn = typeOf _bDrone;};
+            if (count _dn > 18) then {_dn = _dn select [0, 18];};
+            _dn
+        };
+        if (_bCat == "JAMMER") then {
+            _allyCol = [0.98, 0.32, 1.00, 1];
+        };
 
         // Detect armed gun-drones (AP-5 Bustard / Roshanak / MQ-12) for clearer role tag
         private _hasGun = (count (((_bDrone weaponsTurret [0]) + (weapons _bDrone)) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera", "Bomb_40mm_HE_lxWS"])) > 0;

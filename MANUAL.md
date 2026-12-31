@@ -26,6 +26,7 @@ All keybinds can be customized via **Esc → Options → Controls → Configure 
 | **`Right Ctrl + U`** | Cycle Jammer Backpack power: **`LOW (50m, ~6 min)`** → **`MED (100m, ~3 min)`** → **`HIGH / OVERDRIVE (200m, ~1 min)`** |
 | **`Right Ctrl + R`** | Reload **Jammer Backpack** battery *(allowed below 50% threshold to prevent waste)* |
 | **`Right Ctrl + T`** | Load **C-UAS Launcher CLU** battery (`MDU_Battery` / `ACE_UAVBattery`, allowed below 50%) |
+| **`Right Ctrl + O`** | **MDU Drone Command Terminal:** Swarm Status Overview *(use ACE `Equipment → MDU Drone Command` or Scroll for `ESCORT`, `STRIKE` map waypoint, `INTERCEPT LPDA TAG`, `HOLD FIRE`)* |
 | **Standard `R`** *(holding MDU EW Gun)* | Reload **MDU EW Spectrum Gun** battery *(allowed below 50%; never interferes with rifles)* |
 | **`Page Up` / `Page Down`** *(standard weapon zeroing keys, holding MDU EW Gun)* | Adjust MDU EW Gun range & power: **`ECO` (50% range, 0.5× drain)** → **`STD` (100%, 1.0×)** → **`BOOST` (150%, 1.5×)** |
 | **Scroll Wheel (`MDU Gun \| Swap Antenna`)** | Cycle carried MDU antennas with native hand animation (`GestureChangeAntenna`) & 3D swap audio |
@@ -48,7 +49,7 @@ Found in Eden under *Props → Supplies* and in Zeus:
   * **40× per scope:** `40× optic_ACO_grn`, `40× optic_Holosight_blk_F`, `40× optic_ERCO_blk_F`
   * **5× of every Jammer Backpack color** (`5× Black`, `5× Woodland`, `5× MTP`, `5× Geometric`) **+ 5× of every MDU Sensor / Data-Relay Backpack color** (`MDU_Sensor_Bag_Black/WDL/MTP/EAF`) + `10× Carryall`
   * **1000× `MDU EW Power Cell`** (`MDU_Battery`) **+ 1000× `ACE_UAVBattery`** *(if ACE3 loaded)* **+ 200× `DB_fpv_battery`** *(if ArmaFPV loaded)*
-  * **50× UAV Terminals per side** (`50× BLUFOR`, `50× OPFOR`, `50× INDFOR`) + **50× `ToolKit`**
+  * **50× `MDU Drone Command Terminal` per side** (`MDU_UavTerminal_B/O/I`) **+ 50× vanilla UAV Terminals per side** + **50× `ToolKit`**
 
 ---
 
@@ -109,7 +110,7 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 * **Pure-Config Anti-Drone Tracer Buckshot & 12GA Airburst Flak Ammunition (0 scripts, 0 weapon overrides!):**
   * Integrated natively into Vanilla, GM, WS & CBA `CfgMagazineWells` (`AK_762x39`, `AK_545x39`, `STANAG_556x45`, `MX_65x39`, `HunterShotgun_01_12GA`, `gm_magazineWell_12ga_7rnd`, `AA40_12Gauge` + `CBA_*` equivalents) so they work across Vanilla, GM, WS, CUP, NiArms, JCA & NAF weapons.
   * **Rifle Full Red-Tracer Buckshot & 50/50 Hybrid Mix (ALL 4 calibers — 7.62 / 5.45 / 5.56 / 6.5):** `tracersEvery = 1` with 6 bright red-tracer tungsten micro-pellets per shot (clearly visible against daylight sky, lethal vs FPVs up to ~65 m, weak vs armor at 150 m+): `MDU_30Rnd_*_CUAS_Shot` & `MDU_30Rnd_*_CUAS_Mix`.
-  * **12-Gauge MZF512 (7Rnd) & AA-40 (20Rnd) C-UAS Suite (4 variants, authentic icons via auto-skipping `mdu_compat_gm` / `mdu_compat_ws`):** Full-choke 12-pellet **Red-Tracer Tungsten Buckshot (`0–85 m`)**, **Airburst Flak 55 m** (14 flak pellets, `50–110 m`), **Airburst Flak 100 m** (16 flak pellets, `95–165 m`), and **Heavy Anti-Drone Tracer Slug (`0–250 m`)**.
+  * **12-Gauge MZF512 (7Rnd) & AA-40 (20Rnd) C-UAS Suite (5 variants, authentic icons via auto-skipping `mdu_compat_gm` / `mdu_compat_ws`):** Full-choke 12-pellet **Red-Tracer Tungsten Buckshot (`0–85 m`)**, **Airburst Flak 55 m** (14 flak pellets, `50–110 m`), **Airburst Flak 100 m** (16 flak pellets, `95–165 m`), **Heavy Anti-Drone Tracer Slug (`0–250 m`)**, and optional realistic **`FRAG-12` HEDP Anti-UGV Slug (`0–220 m`, disables UGVs & light vehicles, damages APC tires/optics, ineffective vs tank hulls)**.
 
 ---
 
@@ -125,7 +126,7 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 * **`UGV_HUNTER`** — Ground patrol & flank AI for Stomper / ED-1D UGVs.
 * **Realistic Varied Detection Range:** Each AI drone receives an organically varied spot range (`mdu_ai_detectRangeBase = 350 m` ± `mdu_ai_detectVariancePct = 20%` → ~`280–420 m`), and stationary crouched/prone infantry benefit from a subtle ground-stealth reduction.
 
-### 9 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
+### 10 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
 1. **`MDU: Give EW / Detector Gear`**
 2. **`MDU: Set Fiber-Optic (RF Immune)`**
 3. **`MDU: Configure Custom RF Drone`**
@@ -141,6 +142,9 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 9. **`MDU: C-RAM / Anti-Drone Turret AI`**:
    * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) at configurable range (**`500 m` default**, adjustable per module & via CBA `mdu_ai_cramDefaultRange`, 50% optical range on Fiber-Optic drones).
    * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines (with an optional **`Unlimited Ammunition`** checkbox per module or globally via CBA `mdu_ai_cramUnlimitedAmmo`), plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
+10. **`MDU: AI EW Specialist (Counter-EW)`**:
+    * Sync to any AI soldier, EW truck, or `fenAIS_moduleGroup`.
+    * Passively direction-finds active hostile Jammer Backpacks (`LOW ≤ 220 m`, `MED ≤ 380 m`, `HIGH Overdrive ≤ 650 m`), Static Jammers (`2.5×` radius), and RF drones — relaying fixes to nearby AI squads via **LAMBS Danger** (or vanilla fallback), enemy UAV Operators/drones (Home-on-Jam), and optional **LAMBS WP artillery** after 12+ seconds of sustained jamming (stops permanently when eliminated).
 
 ### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
 * **Large drone formations via `fenAIS_moduleGroup`:** Sync any MDU entity module (`Assign Drone AI`, `AI UAV Operator`, `Set Fiber-Optic`, `Vehicle/Static Jammer`, `Configure Custom RF Drone`) directly to a **`fenAIS_moduleGroup`** (or to drones inside it). `fenAIS` caches them at mission start (0 FPS cost) and when the `fenAIS_moduleCreateLocation` activates (or respawns after despawn!), MDU automatically powers on rotors and applies the exact module behavior.
@@ -187,6 +191,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_sensorTagDuration` | `300` s | Extended Scanner AR tag duration (`60–600 s`, 5 min default) when wearing / within 100 m of an MDU Sensor Backpack |
 | `mdu_detector_sensorShareRange` | `1500` m | Extended team AR share range (`500–3000 m`) when wearing / within 100 m of an MDU Sensor Backpack |
 | `mdu_detector_sensorTagVehicles` | `true` | Allow Sensor Backpack spotters to also scan & AR-tag active enemy helicopters, aircraft & vehicles |
+| `mdu_detector_jammerEsm` | `true` | Enable two-way Jammer ESM detection (RD-1 + LPDA Scanner detect active enemy jammers at `2.5×`–`3.25×` jam radius) |
 
 ### 4 & 5. Jammer, Anti-Drone Gun & Hijacking
 | CBA Variable | Default | Description |
@@ -224,7 +229,10 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_ai_detectRangeBase` | `350` m | Average AI drone ground spot distance (`150–800 m`) |
 | `mdu_ai_detectVariancePct` | `20` % | Per-drone random `±%` spot-range variation (`0–40%`) |
 | `mdu_ai_dropperCooldown` | `7` s | Delay between grenade drops for `DROPPER` drones |
-| `mdu_ai_scoutAlertRange` | `800` m | Relay radius for `SCOUT` spotter drones |
+| `mdu_ai_scoutAlertRange` | `800` m | Relay radius for `SCOUT` spotter drones & LAMBS squads |
+| `mdu_ai_scoutArUplink` | `true` | Friendly `SCOUT` drones push spotted hostiles straight onto teammates' MDU AR Visors (`1500 m`) |
+| `mdu_ai_lambsIntegration` | `true` | Zero-dependency **LAMBS Danger** radio intel sharing for MDU Scout drones & AI EW Specialists |
+| `mdu_ai_lambsArtillery` | `true` | Allow Scout drones & AI EW Specialists to request **LAMBS WP artillery** on confirmed targets (`90 s` side cooldown) |
 | `mdu_ai_cramDefaultRange` | `500` m | Default engagement range (`200–2500 m`) for C-RAM / Anti-Drone turrets & vehicles (overridable per module) |
 | `mdu_ai_cramUnlimitedAmmo` | `false` | Optional global unlimited ammunition for C-RAM / Anti-Drone turrets (also toggleable per module) |
 | `mdu_ai_debugChat` | `false` | Diagnostic chat logs for testing in Eden |

@@ -11,7 +11,8 @@ class CfgPatches {
             "MDU_Module_UAVOperator",
             "MDU_Module_DroneSpawner",
             "MDU_Module_DroneAlarm",
-            "MDU_Module_CRAM"
+            "MDU_Module_CRAM",
+            "MDU_Module_EWSpecialist"
         };
         weapons[] = {};
         requiredVersion = 2.06;
@@ -47,6 +48,7 @@ class CfgFunctions {
             class moduleDroneSpawner {};
             class moduleDroneAlarm {};
             class moduleCRAM {};
+            class moduleEWSpecialist {};
             class fenAisCollectAndHook {};
             class fenAisOnSpawnGroup {};
             class curatorHook {
@@ -788,6 +790,56 @@ class CfgVehicles {
         class ModuleDescription: ModuleDescription {
             description = "Upgrades Praetorian 1C (B_AAA_System_01_F) or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including Crocus FPVs), play an incoming C-RAM klaxon, fire 3D-lead bursts with safe elevation floor, and detonate proximity airburst flak.";
             sync[] = {"AnyVehicle"};
+        };
+    };
+
+    // ========================================================================
+    // 10. AI EW Specialist (Counter-EW RF Direction Finding + LAMBS / Drone Relay)
+    // ========================================================================
+    class MDU_Module_EWSpecialist: Module_F {
+        scope = 2;
+        scopeCurator = 2;
+        curatorCanAttach = 1;
+        author = "Maxwa";
+        displayName = "MDU: AI EW Specialist (Counter-EW)";
+        icon = "\A3\ui_f\data\map\markers\military\warning_ca.paa";
+        category = "MDU_Modules";
+
+        function = "MDU_fnc_moduleEWSpecialist";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 1;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class DetectRange: Edit {
+                property = "MDU_EWSpec_Range";
+                displayName = "Max RF DF Detection Range (m)";
+                tooltip = "Maximum range in meters to detect active hostile Overdrive jammers and RF emitters (LOW jammer 220m, MED 380m, HIGH/OVERDRIVE up to this limit).";
+                typeName = "NUMBER";
+                defaultValue = "650";
+            };
+            class RelayRange: Edit {
+                property = "MDU_EWSpec_Relay";
+                displayName = "Intel Relay Radius (m)";
+                tooltip = "Radius in meters to share fixed jammer positions with friendly AI squads (via LAMBS Danger if loaded), AI UAV Operators, and friendly drones.";
+                typeName = "NUMBER";
+                defaultValue = "900";
+            };
+            class AllowLambsArty: Checkbox {
+                property = "MDU_EWSpec_Arty";
+                displayName = "Allow LAMBS Artillery Call on Sustained Jamming";
+                tooltip = "If LAMBS WP is loaded and friendly artillery exists, allows calling counter-EW fire when a hostile jammer transmits continuously for 12+ seconds (90s cooldown).";
+                typeName = "BOOL";
+                defaultValue = "true";
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sync to AI soldiers, EW radar trucks, or a fenAIS_moduleGroup. Passively direction-finds active hostile Jammer Backpacks, Static Jammers, and RF drones, relaying fixes to nearby AI squads (LAMBS-native), UAV Operators, and counter-EW drones until eliminated.";
+            sync[] = {"AnyBrain", "AnyVehicle"};
         };
     };
 };

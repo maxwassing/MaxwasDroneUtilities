@@ -96,17 +96,21 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_detector_sensorTagDuration", 0]) == 300} &&
         {(missionNamespace getVariable ["mdu_detector_sensorShareRange", 0]) == 1500} &&
         {(missionNamespace getVariable ["mdu_detector_sensorTagVehicles", false])} &&
+        {(missionNamespace getVariable ["mdu_detector_jammerEsm", false])} &&
         {(missionNamespace getVariable ["mdu_jammer_treInterference", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
         {(missionNamespace getVariable ["mdu_ai_cramDefaultRange", 0]) == 500} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
-        {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
+        {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20} &&
+        {(missionNamespace getVariable ["mdu_ai_scoutArUplink", false])} &&
+        {(missionNamespace getVariable ["mdu_ai_lambsIntegration", false])} &&
+        {(missionNamespace getVariable ["mdu_ai_lambsArtillery", false])};
     ["T01_Addons_And_CBA", _addonsOk && _cbaOk, format ["addons=%1 cba=%2", _addonsOk, _cbaOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 2: Config Classes (Weapons, Magazines, Vehicles, Modules, Sounds, Slots)
     // -------------------------------------------------------------------------
-    private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack","MDU_Launcher_CUAS"] findIf {
+    private _wpnsOk = (["MDU_DroneDetector","MDU_Battery","MDU_EW_Gun","MDU_Antenna_Scanner","MDU_Antenna_Jammer","MDU_Antenna_Hijack","MDU_Launcher_CUAS","MDU_UavTerminal_B","MDU_UavTerminal_O","MDU_UavTerminal_I"] findIf {
         !(isClass (configFile >> "CfgWeapons" >> _x))
     }) < 0;
     private _magsOk = ([
@@ -116,18 +120,18 @@ mdu_smoke_started = true;
         "MDU_30Rnd_556x45_CUAS_Shot","MDU_30Rnd_556x45_CUAS_Mix",
         "MDU_30Rnd_65x39_CUAS_Shot","MDU_30Rnd_65x39_CUAS_Mix",
         "MDU_2Rnd_12GA_CUAS_Tungsten","MDU_2Rnd_12GA_CUAS_Flak",
-        "MDU_7Rnd_12GA_CUAS_Tungsten","MDU_7Rnd_12GA_CUAS_Flak","MDU_7Rnd_12GA_CUAS_FlakLR","MDU_7Rnd_12GA_CUAS_Slug",
-        "MDU_20Rnd_12GA_CUAS_Tungsten","MDU_20Rnd_12GA_CUAS_Flak","MDU_20Rnd_12GA_CUAS_FlakLR","MDU_20Rnd_12GA_CUAS_Slug"
+        "MDU_7Rnd_12GA_CUAS_Tungsten","MDU_7Rnd_12GA_CUAS_Flak","MDU_7Rnd_12GA_CUAS_FlakLR","MDU_7Rnd_12GA_CUAS_Slug","MDU_7Rnd_12GA_CUAS_FRAG12",
+        "MDU_20Rnd_12GA_CUAS_Tungsten","MDU_20Rnd_12GA_CUAS_Flak","MDU_20Rnd_12GA_CUAS_FlakLR","MDU_20Rnd_12GA_CUAS_Slug","MDU_20Rnd_12GA_CUAS_FRAG12"
     ] findIf {
         !(isClass (configFile >> "CfgMagazines" >> _x))
     }) < 0;
-    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Sensor_Bag_Black","MDU_Sensor_Bag_WDL","MDU_Sensor_Bag_MTP","MDU_Sensor_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM"] findIf {
+    private _vehsOk = (["MDU_Jammer_Bag_Black","MDU_Jammer_Bag_WDL","MDU_Jammer_Bag_MTP","MDU_Jammer_Bag_EAF","MDU_Sensor_Bag_Black","MDU_Sensor_Bag_WDL","MDU_Sensor_Bag_MTP","MDU_Sensor_Bag_EAF","MDU_Box_EW","MDU_Module_GiveDetector","MDU_Module_FiberOptic","MDU_Module_RegisterDrone","MDU_Module_StaticJammer","MDU_Module_DroneAI","MDU_Module_UAVOperator","MDU_Module_DroneSpawner","MDU_Module_DroneAlarm","MDU_Module_CRAM","MDU_Module_EWSpecialist"] findIf {
         !(isClass (configFile >> "CfgVehicles" >> _x))
     }) < 0;
     private _sndsOk = (["MDU_Alarm_CRAM","MDU_Alarm_Radar","MDU_Alert_New","MDU_Beep_Far","MDU_Beep_Mid","MDU_Beep_Near","MDU_UI_Click","MDU_Scan_Lock","MDU_Jammer_On","MDU_Jammer_Off","MDU_Jammer_Hum","MDU_EMP_Pulse","MDU_Antenna_Swap","MDU_Battery_Empty","MDU_CUAS_Seek","MDU_CUAS_Lock","MDU_Hijack_OK","MDU_Hijack_Tx","MDU_Grenade_Drop"] findIf {
         !(isClass (configFile >> "CfgSounds" >> _x))
     }) < 0;
-    private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_receiveSharedArTag","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_startUAVOperator","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
+    private _reOk = (["MDU_fnc_refuelDroneLocal","MDU_fnc_damageEngineLocal","MDU_fnc_deleteGroupLocal","MDU_fnc_debugChat","MDU_fnc_updateScannerMarker","MDU_fnc_receiveSharedArTag","MDU_fnc_registerDroneAlarm","MDU_fnc_jamDroneLocal","MDU_fnc_jamDroneTumble","MDU_fnc_notifyJammedLink","MDU_fnc_registerStaticJammer","MDU_fnc_hijackDroneServer","MDU_fnc_onHijackComplete","MDU_fnc_startDroneAI","MDU_fnc_issueDroneOrder","MDU_fnc_startUAVOperator","MDU_fnc_startEwSpecialist","MDU_fnc_spawnDroneWave","MDU_fnc_startCramAI","MDU_fnc_applyUnitGear"] findIf {
         !(isClass (configFile >> "CfgRemoteExec" >> "Functions" >> _x))
     }) < 0;
     private _slot1 = getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "WeaponSlotsInfo" >> "MuzzleSlot" >> "compatibleItems");
@@ -360,6 +364,9 @@ mdu_smoke_started = true;
         {({_x == "mdu_antenna_jammer"} count _iCargo) >= 50} &&
         {({_x == "mdu_antenna_hijack"} count _iCargo) >= 50} &&
         {({_x == "b_uavterminal"} count _iCargo) >= 50} &&
+        {({_x == "mdu_uavterminal_b"} count _iCargo) >= 50} &&
+        {({_x == "mdu_uavterminal_o"} count _iCargo) >= 50} &&
+        {({_x == "mdu_uavterminal_i"} count _iCargo) >= 50} &&
         {({_x == "mdu_jammer_bag_black"} count _bCargo) >= 5} &&
         {({_x == "mdu_jammer_bag_wdl"} count _bCargo) >= 5} &&
         {({_x == "mdu_jammer_bag_mtp"} count _bCargo) >= 5} &&
@@ -575,12 +582,142 @@ mdu_smoke_started = true;
     {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _cuasTgt + [_cuasTgt, _cuasProj] + crew _empTgt1 + [_empTgt1] + crew _empTgt2 + [_empTgt2] + crew _empFO + [_empFO, _empProj] + crew _swTgt1 + [_swTgt1] + crew _swTgt2 + [_swTgt2, _swProj]);
 
     // -------------------------------------------------------------------------
-    // TEST 15: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 15: MDU Drone Command Terminal & Live Swarm Orders (Hijack -> Escort -> Strike -> HoldFire -> Manual)
+    // -------------------------------------------------------------------------
+    private _cmdGrp = createGroup [west, true];
+    private _cmdr = _cmdGrp createUnit ["B_Soldier_F", [7500, 7500, 0], [], 0, "NONE"];
+    _cmdr linkItem "MDU_UavTerminal_B";
+    private _termOk = ([_cmdr] call MDU_fnc_hasMduTerminal) && {[_cmdr] call MDU_fnc_hasUavTerminal};
+
+    // Hijack an OPFOR drone and immediately send it on ESCORT, then STRIKE waypoint, then HOLD_FIRE, then MANUAL!
+    private _ordDrone = createVehicle ["O_UAV_01_F", [7560, 7560, 50], [], 0, "FLY"];
+    createVehicleCrew _ordDrone;
+    _ordDrone setPosATL [7560, 7560, 50];
+    _ordDrone engineOn true;
+    [_ordDrone, _cmdr] call MDU_fnc_hijackDroneServer;
+    sleep 0.35;
+
+    [[_ordDrone], "ESCORT", _cmdr, objNull] call MDU_fnc_issueDroneOrder;
+    sleep 0.35;
+    ([_ordDrone, [0,0,0], 180] call MDU_fnc_aiGetAnchor) params ["_escAnch", "_escRad", "_escHf"];
+    private _escOk = (_ordDrone getVariable ["mdu_ai_running", false]) &&
+        {!(_ordDrone getVariable ["mdu_hijacked", true])} &&
+        {(_ordDrone getVariable ["mdu_ai_order", ""]) == "ESCORT"} &&
+        {(_escAnch distance2D (getPosASL _cmdr)) < 5} &&
+        {_escRad <= 85} && {!_escHf};
+
+    private _strikeGoal = [7750, 7750, 5];
+    [[_ordDrone], "STRIKE", _cmdr, _strikeGoal] call MDU_fnc_issueDroneOrder;
+    sleep 0.25;
+    ([_ordDrone, [0,0,0], 180] call MDU_fnc_aiGetAnchor) params ["_strAnch"];
+    private _strOk = ((_ordDrone getVariable ["mdu_ai_order", ""]) == "STRIKE") && {(_strAnch distance2D _strikeGoal) < 5};
+
+    [[_ordDrone], "HOLD_FIRE", _cmdr, objNull] call MDU_fnc_issueDroneOrder;
+    private _hfOk = _ordDrone getVariable ["mdu_ai_holdFire", false];
+
+    [[_ordDrone], "MANUAL", _cmdr, objNull] call MDU_fnc_issueDroneOrder;
+    sleep 0.2;
+    private _manOk = !(_ordDrone getVariable ["mdu_ai_running", true]) && {(_ordDrone getVariable ["mdu_ai_order", ""]) == "MANUAL"};
+
+    ["T15_MduTerminal_And_SwarmOrders", _termOk && _escOk && _strOk && _hfOk && _manOk, format ["term=%1 esc=%2 str=%3 hf=%4 man=%5", _termOk, _escOk, _strOk, _hfOk, _manOk]] call _assert;
+    {deleteVehicle _x;} forEach (crew _ordDrone + [_ordDrone, _cmdr]);
+
+    // -------------------------------------------------------------------------
+    // TEST 16: Jammer ESM Detection (2.5x Radius) + Enemy AI EW Specialist Counter-EW Relay
+    // -------------------------------------------------------------------------
+    private _esmBluGrp = createGroup [west, true];
+    private _esmBlu = _esmBluGrp createUnit ["B_Soldier_F", [8000, 8000, 0], [], 0, "NONE"];
+    _esmBlu setVariable ["mdu_jammerState", [true, 200, 2], true]; // BLUFOR Overdrive 200m jammer!
+
+    private _esmOpfJam = createVehicle ["O_MRAP_02_F", [8000, 8270, 0], [], 0, "NONE"];
+    [_esmOpfJam, 120, true, east] call MDU_fnc_registerStaticJammer; // 120m jammer -> 300m ESM reach!
+    sleep 0.2;
+    private _jScan = [_esmBlu, 1000, true] call MDU_fnc_scanJammers;
+    private _esmFoundOk = (_jScan findIf {(_x select 0) isEqualTo _esmOpfJam}) >= 0;
+
+    // OPFOR AI EW Specialist at 520m (detects BLUFOR Overdrive jammer <= 650m & relays to OPFOR squad + OPFOR drone!)
+    private _ewGrp = createGroup [east, true];
+    private _ewSpec = _ewGrp createUnit ["O_Soldier_F", [8520, 8000, 0], [], 0, "NONE"];
+    private _allyGrp = createGroup [east, true];
+    private _allyUnit = _allyGrp createUnit ["O_Soldier_F", [8620, 8000, 0], [], 0, "NONE"];
+    private _allyDrn = createVehicle ["O_UAV_01_F", [8600, 8040, 45], [], 0, "FLY"];
+    createVehicleCrew _allyDrn;
+    _allyDrn setPosATL [8600, 8040, 45];
+    _allyDrn engineOn true;
+    [_allyDrn, "BLITZ", [AGLToASL [8600, 8040, 45], 160, 350, 3, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+
+    [_ewSpec, 650, 900, false] call MDU_fnc_startEwSpecialist;
+    sleep 1.4;
+    private _ewActiveOk = _ewSpec getVariable ["mdu_ew_specActive", false];
+    private _relayedToDrn = ((_allyDrn getVariable ["mdu_ai_relayedTarget", [objNull, -999]]) select 0) isEqualTo _esmBlu;
+    private _relayedToSquad = (_allyGrp knowsAbout _esmBlu) > 0;
+    _ewSpec setDamage 1;
+    sleep 3.3;
+    private _ewStoppedDead = !(_ewSpec getVariable ["mdu_ew_specActive", true]);
+
+    ["T16_JammerEsm_And_EwSpecialist", _esmFoundOk && _ewActiveOk && _relayedToDrn && _relayedToSquad && _ewStoppedDead, format ["esm=%1 active=%2 drnRelay=%3 squadKnows=%4 deadStop=%5", _esmFoundOk, _ewActiveOk, _relayedToDrn, round ((_allyGrp knowsAbout _esmBlu) * 10) / 10, _ewStoppedDead]] call _assert;
+    {deleteVehicle _x;} forEach (crew _allyDrn + [_allyDrn, _esmBlu, _esmOpfJam, _ewSpec, _allyUnit]);
+
+    // -------------------------------------------------------------------------
+    // TEST 17: Smart Swarm 34m Anti-Chain-Reaction Boids Separation + Scout Relay
+    // -------------------------------------------------------------------------
+    private _sw1 = createVehicle ["O_UAV_01_F", [9000, 9000, 50], [], 0, "FLY"];
+    private _sw2 = createVehicle ["O_UAV_01_F", [9008, 9000, 50], [], 0, "FLY"];
+    {
+        createVehicleCrew _x;
+        _x engineOn true;
+        _x setVariable ["mdu_ai_side", east, true];
+        _x setVariable ["mdu_ai_style", "BLITZ", true];
+    } forEach [_sw1, _sw2];
+    _sw1 setPosATL [9000, 9000, 50];
+    _sw2 setPosATL [9008, 9000, 50];
+    private _dStart = _sw1 distance2D _sw2;
+    for "_k" from 1 to 16 do {
+        [_sw1, [9004, 9200, 55], 18, 0.30, true] call MDU_fnc_aiSteerTo;
+        [_sw2, [9004, 9200, 55], 18, 0.30, true] call MDU_fnc_aiSteerTo;
+        sleep 0.08;
+    };
+    private _dEnd = _sw1 distance2D _sw2;
+    private _sepOk = _dEnd > (_dStart + 4.0);
+    ["T17_SmartSwarm_34m_Separation", _sepOk, format ["dStart=%1m -> dEnd=%2m", round (_dStart * 10) / 10, round (_dEnd * 10) / 10]] call _assert;
+    {deleteVehicle _x;} forEach (crew _sw1 + [_sw1] + crew _sw2 + [_sw2]);
+
+    // -------------------------------------------------------------------------
+    // TEST 18: Realistic 12GA FRAG-12 HEDP Ballistics (Hurts UGV, NOT a Tank-Killer!)
+    // -------------------------------------------------------------------------
+    private _f12CfgOk = (getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_FRAG12" >> "explosive") >= 0.5) &&
+        {(getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_FRAG12" >> "hit") >= 45)} &&
+        {(getNumber (configFile >> "CfgAmmo" >> "MDU_Ammo_12GA_FRAG12" >> "hit") <= 70)} &&
+        {("MDU_7Rnd_12GA_CUAS_FRAG12" in (getArray (configFile >> "CfgMagazineWells" >> "gm_magazineWell_12ga_7rnd" >> "MDU_Magazines")))} &&
+        {("MDU_20Rnd_12GA_CUAS_FRAG12" in (getArray (configFile >> "CfgMagazineWells" >> "AA40_12Gauge" >> "MDU_Magazines")))};
+
+    // Fire 2 live FRAG-12 slugs into an unarmored UGV vs an MBT hull (T-100 Varsuk)
+    private _testUgv = createVehicle ["O_UGV_01_F", [9500, 9500, 0], [], 0, "NONE"];
+    private _testMbt = createVehicle ["O_MBT_02_cannon_F", [9560, 9500, 0], [], 0, "NONE"];
+    sleep 0.25;
+    for "_shot" from 1 to 2 do {
+        private _pU = createVehicle ["MDU_Ammo_12GA_FRAG12", [9500, 9485, 1.3], [], 0, "CAN_COLLIDE"];
+        _pU setPosASL ((getPosASL _testUgv) vectorAdd [0, -10, 1.1]);
+        _pU setVelocity [0, 480, 0];
+        private _pM = createVehicle ["MDU_Ammo_12GA_FRAG12", [9560, 9485, 1.3], [], 0, "CAN_COLLIDE"];
+        _pM setPosASL ((getPosASL _testMbt) vectorAdd [0, -10, 1.3]);
+        _pM setVelocity [0, 480, 0];
+        sleep 0.25;
+    };
+    private _ugvDmg = damage _testUgv;
+    private _mbtHull = _testMbt getHitPointDamage "HitHull";
+    private _mbtSafe = (alive _testMbt) && {_mbtHull < 0.25};
+    private _ugvHitOk = (_ugvDmg > 0.10) || {(_testUgv getHitPointDamage "HitEngine") > 0.10} || {(_testUgv getHitPointDamage "HitHull") > 0.10};
+    ["T18_Frag12_Realistic_Ballistics", _f12CfgOk && _ugvHitOk && _mbtSafe, format ["cfg=%1 ugvDmg=%2 mbtAlive=%3 mbtHull=%4", _f12CfgOk, round (_ugvDmg * 100) / 100, alive _testMbt, round (_mbtHull * 100) / 100]] call _assert;
+    {deleteVehicle _x;} forEach [_testUgv, _testMbt];
+
+    // -------------------------------------------------------------------------
+    // TEST 19: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T15_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T19_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -652,7 +789,7 @@ def main() -> int:
     rpt_file: Path | None = None
     finished = False
     t0 = time.time()
-    timeout_s = 60.0
+    timeout_s = 75.0
 
     try:
         while (time.time() - t0) < timeout_s:
@@ -714,7 +851,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 15 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 19 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

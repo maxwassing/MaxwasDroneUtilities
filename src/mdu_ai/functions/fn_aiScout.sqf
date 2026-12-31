@@ -38,12 +38,13 @@ while {!(call _isStopped)} do {
         };
     };
     private _nearPlayer = true;
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire"];
     // Fixed-wing UAVs use native Arma flight model (doMove + flyInHeight)
     if (_isFixedWing) then {
         _orbitAng = (_orbitAng + 35 * _orbitDir) mod 360;
         private _wp = [
-            (_center select 0) + (sin _orbitAng) * (_patrolRad max 320),
-            (_center select 1) + (cos _orbitAng) * (_patrolRad max 320),
+            (_curCenter select 0) + (sin _orbitAng) * (_curRad max 320),
+            (_curCenter select 1) + (cos _orbitAng) * (_curRad max 320),
             _scoutAlt
         ];
         _drone flyInHeight _scoutAlt;
@@ -53,55 +54,50 @@ while {!(call _isStopped)} do {
         _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
         if (!_nearPlayer) then {
             _orbitAng = (_orbitAng + 18 * _orbitDir) mod 360;
-            private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _scoutAlt];
+            private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, _scoutAlt];
             _drone flyInHeight _scoutAlt;
             (driver _drone) doMove _wp;
         } else {
             _orbitAng = (_orbitAng + 1.4 * _orbitDir) mod 360;
             private _orbPos = [
-                (_center select 0) + (sin _orbitAng) * _patrolRad,
-                (_center select 1) + (cos _orbitAng) * _patrolRad,
+                (_curCenter select 0) + (sin _orbitAng) * _curRad,
+                (_curCenter select 1) + (cos _orbitAng) * _curRad,
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
-            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _scoutAlt], 12, 0.16, true] call MDU_fnc_aiSteerTo;
+            [_drone, [_orbPos select 0, _orbPos select 1, _gASL + _scoutAlt], 14, 0.18, true] call MDU_fnc_aiSteerTo;
         };
     };
 
-    // Periodically scan for hostiles & relay to friendly hunter-killer drones + operators
-    if ((diag_tickTime - _lastRelay) >= 2.5) then {
+    // Periodically scan for hostiles -> relay to MDU swarm, LAMBS squads/arty, AND friendly MDU AR Visors!
+    if ((diag_tickTime - _lastRelay) >= 2.2) then {
         _lastRelay = diag_tickTime;
-        private _spotted = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+        private _relayRad = missionNamespace getVariable ["mdu_ai_scoutAlertRange", 800];
+        private _scanR = _detectRange * 1.15;
+        private _spotted = [_drone, _side, _scanR, _targetFilter, false] call MDU_fnc_aiFindTarget;
         if (!isNull _spotted) then {
-            private _relayRad = missionNamespace getVariable ["mdu_ai_scoutAlertRange", 800];
-            private _now = time;
-
-            // Relay to all friendly MDU AI drones within radius (synced across Server/HC)
+            [_drone, _side, _spotted, _relayRad, (!_holdFire)] call MDU_fnc_aiShareIntel;
+        };
+        // Also spot up to 2 extra hostiles (incl. enemy drones) in LOS so friendly Scouts illuminate full enemy squads in AR Visors!
+        if ((missionNamespace getVariable ["mdu_ai_scoutArUplink", true]) && {!isNil "MDU_fnc_receiveSharedArTag"}) then {
+            private _dPos = getPosASL _drone;
+            private _nearH = ((ASLToAGL _dPos) nearEntities [["CAManBase", "LandVehicle", "Air"], _scanR min 650]);
+            private _extraSent = 0;
             {
-                if (
-                    !isNull _x &&
-                    {alive _x} &&
-                    {_x != _drone} &&
-                    {_x getVariable ["mdu_ai_running", false]} &&
-                    {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
-                    {(_x distance2D _drone) <= _relayRad}
-                ) then {
-                    _x setVariable ["mdu_ai_relayedTarget", [_spotted, _now], true];
+                if (_extraSent >= 2) exitWith {};
+                if (!isNull _x && {alive _x} && {_x != _drone} && {_x != _spotted} && {!(_x isKindOf "HeadlessClient_F")}) then {
+                    private _xSide = side group _x;
+                    if (_xSide isEqualTo sideUnknown || {_xSide isEqualTo civilian}) then {
+                        _xSide = [east, west, independent, civilian] param [getNumber (configOf _x >> "side"), sideUnknown];
+                    };
+                    if ([_side, _xSide] call BIS_fnc_sideIsEnemy) then {
+                        if (([_drone, "VIEW", _x] checkVisibility [_dPos vectorAdd [0, 0, -0.4], (getPosASL _x) vectorAdd [0, 0, 1.0]]) > 0.12) then {
+                            [_drone, _side, _x, _relayRad, false] call MDU_fnc_aiShareIntel;
+                            _extraSent = _extraSent + 1;
+                        };
+                    };
                 };
-            } forEach allUnitsUAV;
-
-            // Relay to friendly AI UAV Operators (synced across Server/HC)
-            {
-                if (
-                    !isNull _x &&
-                    {alive _x} &&
-                    {_x getVariable ["mdu_op_active", false]} &&
-                    {(side group _x) isEqualTo _side} &&
-                    {(_x distance2D _drone) <= _relayRad}
-                ) then {
-                    _x setVariable ["mdu_op_relayedTarget", [_spotted, _now], true];
-                };
-            } forEach allUnits;
+            } forEach _nearH;
         };
     };
 

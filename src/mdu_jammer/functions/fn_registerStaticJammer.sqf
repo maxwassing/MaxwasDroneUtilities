@@ -32,3 +32,4 @@ _obj setVariable ["mdu_jammerSide", _side, true];
 
 if (isNil "mdu_jammer_staticSources") then {mdu_jammer_staticSources = [];};
 mdu_jammer_staticSources pushBackUnique _obj;
+publicVariable "mdu_jammer_staticSources";

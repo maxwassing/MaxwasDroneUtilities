@@ -106,31 +106,45 @@ while {!(call _isStopped)} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt"];
+
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 22 * _orbitDir) mod 360;
-        private _wp = [(_center select 0) + (sin _orbitAng) * _patrolRad, (_center select 1) + (cos _orbitAng) * _patrolRad, _cruiseAlt];
+        private _wp = [(_curCenter select 0) + (sin _orbitAng) * _curRad, (_curCenter select 1) + (cos _orbitAng) * _curRad, _cruiseAlt];
         _drone flyInHeight _cruiseAlt;
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
-        if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.6)}) then {
-            _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
-            _stalkStart = -1;
-            _losLostAt = -1;
-            _lastKnownASL = [];
-            _overshootUntil = -1;
-            _staggerUntil = -1;
-            _committing = !_isStalker;
+        if (_holdFire) then {
+            _target = objNull;
             _drone setVariable ["mdu_fpv_committing", false, false];
-            _drone setVariable ["mdu_fpv_target", _target, false];
+            _drone setVariable ["mdu_fpv_target", objNull, false];
+        } else {
+            if (!isNull _forceTgt && {_forceTgt isNotEqualTo _target}) then {
+                _target = _forceTgt;
+                _committing = true;
+                _drone setVariable ["mdu_fpv_target", _target, false];
+            } else {
+                if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.6)}) then {
+                    _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+                    _stalkStart = -1;
+                    _losLostAt = -1;
+                    _lastKnownASL = [];
+                    _overshootUntil = -1;
+                    _staggerUntil = -1;
+                    _committing = !_isStalker;
+                    _drone setVariable ["mdu_fpv_committing", false, false];
+                    _drone setVariable ["mdu_fpv_target", _target, false];
+                };
+            };
         };
 
         if (isNull _target) then {
-            // Calm search cruise orbit (16-20 m/s)
+            // Calm search cruise orbit (16-20 m/s) around dynamic anchor (ESCORT / STRIKE / GUARD!)
             _orbitAng = (_orbitAng + 2.0 * _orbitDir) mod 360;
             private _orbPos = [
-                (_center select 0) + (sin _orbitAng) * (_patrolRad * 0.70),
-                (_center select 1) + (cos _orbitAng) * (_patrolRad * 0.70),
+                (_curCenter select 0) + (sin _orbitAng) * (_curRad * 0.70),
+                (_curCenter select 1) + (cos _orbitAng) * (_curRad * 0.70),
                 0
             ];
             private _gASL = getTerrainHeightASL _orbPos;
@@ -290,20 +304,25 @@ while {!(call _isStopped)} do {
                         sleep 0.10;
                     } else {
                         // ====================================================
-                        // 4. STAGGERED SWARM DIVE CHECK (don't collide mid-air!)
+                        // 4. STAGGERED SWARM DIVE CHECK (don't collide mid-air or chain-detonate!)
                         // ====================================================
-                        if (_dist > 36 && {_now >= _staggerUntil}) then {
-                            private _allyDiving = (allUnitsUAV findIf {
-                                !isNull _x &&
-                                {alive _x} &&
-                                {_x != _drone} &&
-                                {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
-                                {_x getVariable ["mdu_fpv_committing", false]} &&
-                                {(_x getVariable ["mdu_fpv_target", objNull]) isEqualTo _target} &&
-                                {(_x distance _target) < 42}
-                            }) >= 0;
+                        if (_dist > 34 && {_now >= _staggerUntil}) then {
+                            private _lastDiveT = _target getVariable ["mdu_ai_swarmLastDive", -999];
+                            private _lastDiveU = _target getVariable ["mdu_ai_swarmDiveUnit", objNull];
+                            private _allyDiving = (
+                                (!isNull _lastDiveU && {alive _lastDiveU} && {_lastDiveU != _drone} && {(time - _lastDiveT) < 3.6}) ||
+                                {(allUnitsUAV findIf {
+                                    !isNull _x &&
+                                    {alive _x} &&
+                                    {_x != _drone} &&
+                                    {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
+                                    {_x getVariable ["mdu_fpv_committing", false]} &&
+                                    {(_x getVariable ["mdu_fpv_target", objNull]) isEqualTo _target} &&
+                                    {(_x distance _target) < 50}
+                                }) >= 0}
+                            );
                             if (_allyDiving) then {
-                                _staggerUntil = _now + 2.5 + (random 2.0);
+                                _staggerUntil = _now + 3.0 + (random 2.0);
                             };
                         };
 
@@ -311,18 +330,20 @@ while {!(call _isStopped)} do {
                             _drone setVariable ["mdu_fpv_committing", false, false];
                             _orbitAng = (_orbitAng + 2.0 * _orbitDir) mod 360;
                             private _holdPos = [
-                                (_tASL select 0) + (sin _orbitAng) * 58,
-                                (_tASL select 1) + (cos _orbitAng) * 58,
+                                (_tASL select 0) + (sin _orbitAng) * 65,
+                                (_tASL select 1) + (cos _orbitAng) * 65,
                                 0
                             ];
                             private _hgASL = (getTerrainHeightASL _holdPos) max (_tASL select 2);
-                            [_drone, [_holdPos select 0, _holdPos select 1, _hgASL + 28], 17, 0.16, true] call MDU_fnc_aiSteerTo;
+                            [_drone, [_holdPos select 0, _holdPos select 1, _hgASL + 30], 17, 0.16, true] call MDU_fnc_aiSteerTo;
                             sleep 0.10;
                         } else {
                             // ================================================
                             // 5. TERMINAL INTERCEPT / DYNAMIC SPEED DIVE!
                             // ================================================
                             _drone setVariable ["mdu_fpv_committing", true, false];
+                            _target setVariable ["mdu_ai_swarmLastDive", time, false];
+                            _target setVariable ["mdu_ai_swarmDiveUnit", _drone, false];
                             private _detDist = if (_target isKindOf "CAManBase") then {3.5} else {5.0};
 
                             if (_dist <= _detDist) then {

@@ -303,6 +303,15 @@ MDU_fnc_parseClassList = {
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_detector_jammerEsm",
+    "CHECKBOX",
+    ["Jammer ESM Detection (Home-on-Jam)", "Allows RD-1 Detectors and LPDA Scanners to detect and bear on active enemy RF Jammer Backpacks and Static/Vehicle Jammers at 2.5x their jamming radius."],
+    _catAud,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 4. JAMMER BACKPACK & DIRECTIONAL ANTI-DRONE GUN SETTINGS
 // ============================================================================
@@ -591,9 +600,36 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
 [
     "mdu_ai_scoutAlertRange",
     "SLIDER",
-    ["Scout Drone Relay Radius (m)", "Radius within which a Scout drone automatically relays spotted targets to friendly Blitz/Stalker/Dropper drones."],
+    ["Scout Drone Relay Radius (m)", "Radius within which a Scout drone automatically relays spotted targets to friendly Blitz/Stalker/Dropper drones and LAMBS squads."],
     _catAI,
     [150, 2000, 800, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_scoutArUplink",
+    "CHECKBOX",
+    ["Friendly Scout Drone: AR Visor Target Uplink", "Friendly Scout drones automatically push spotted hostile units, vehicles, drones, and jammers onto teammates' MDU C-UAS AR Visors within 1500m."],
+    _catAI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_lambsIntegration",
+    "CHECKBOX",
+    ["LAMBS Danger AI Intel Sharing (Zero-Dep)", "When LAMBS Danger is loaded, MDU Scout drones and AI EW Specialists automatically share spotted targets and RF jammer fixes through LAMBS radio networks."],
+    _catAI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_lambsArtillery",
+    "CHECKBOX",
+    ["LAMBS WP Artillery Call-In by Scout / EW AI", "When LAMBS WP is loaded and friendly artillery exists in the mission, Scout drones and AI EW Specialists can request fire on confirmed targets (90s side cooldown)."],
+    _catAI,
+    true,
     1
 ] call CBA_fnc_addSetting;
 

@@ -66,13 +66,13 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
 
 ## 4. RD-1 Squad Triangulation, Sensor Backpack & RF Jammer (`SMART` + `@LT_TRE`)
 
-### RD-1 Pocket Detector & Squad Triangulation Tiers *(Fixed HUD Size — Never Resizes!)*
-| Tier / Badge | Condition | Range | Radar Precision |
+### RD-1 Pocket Detector & Squad Triangulation Modes *(Fixed 312 px Frame — Never Resizes!)*
+| Mode / Header | Condition | Range | Visual Display & Capabilities |
 |---|---|---|---|
-| **`SOLO`** *(Tier 0)* | Carrying RD-1 alone | **`300 m`** *(CBA adjustable)* | *Tsukorok + Chuika*: 3D proximity beeps, signal-strength warning rings & live PiP `CAM` (no fake bearing — Scanner-tagged drones still plot pinpoint IFF diamonds!) |
-| **`TRI-2`** *(Tier 1)* | 2 spaced friendly RD-1s (`12–180 m` apart) | **`350 m`** | Rough 45° directional sector markers + distance |
-| **`TRI-3+`** *(Tier 2)* | 3+ spaced friendly RD-1s (`12–180 m` apart) | **`450 m`** | Full pinpoint 2D radar blips |
-| **`ARR`** *(Tier 3)* | Wearing or within `100 m` of **`MDU Sensor / Data-Relay Backpack`** | **`1000 m`** | Full long-range pinpoint DF radar array + fast `1.0 s` Scanner tags + `5 min / 1500 m` AR relay + air/vehicle tagging |
+| **`SIGNAL METER`** *(Tier 0)* | Carrying RD-1 alone | **`300 m`** *(CBA adjustable)* | **12-segment digital *Tsukorok* RF Signal Meter** (NO compass radar!) — threat bars, frequency bands, 3D beeps, live `256×256` PiP `CAM`, plus a vivid `LOCK:` card when any drone is LPDA-scanned |
+| **`SECTOR`** *(Tier 1)* | 2 spaced friendly RD-1s (`12–180 m` apart) | **`350 m`** | Switches to compass arc with **45° directional sector markers** (`2-NODE TRIANGULATION`) |
+| **`TRI-3+`** *(Tier 2)* | 3+ spaced friendly RD-1s (`12–180 m` apart) | **`450 m`** | Full rotating **Pinpoint 2D Compass Radar** |
+| **`DF RADAR`** *(Tier 3)* | Wearing or within `100 m` of **`MDU Sensor / Data-Relay Backpack`** *(compact ~4.5 kg pouch)* | **`1000 m`** | Full **`1000 m` Pinpoint DF Compass Radar** (`DF ARRAY LINKED`) + fast `1.0 s` LPDA tags + `5 min / 1500 m` AR relay + air/vehicle tagging |
 
 ### RF Jammer Backpack — Modes, Ranges, `@LT_TRE` & Battery Durations
 
@@ -132,7 +132,7 @@ Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 ant
    * Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, vehicle, `fenAIS_moduleGroup`, or drop standalone.
    * Triggers a loud 3D **FOB / C-RAM Air-Raid Klaxon** or **Radar Warning Alarm** (`playSound3D`, realistic **850 m** audible reach) + optional JIP-safe flashing red warning beacon when hostile airborne drones enter radius (`650 m` default). Respects Fiber-Optic immunity (optional 35% short-range optical/acoustic backup) and stops permanently if destroyed.
 9. **`MDU: C-RAM / Anti-Drone Turret AI`**:
-   * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) at configurable range (**`1000 m` default**, adjustable per module & via CBA `mdu_ai_cramDefaultRange`, 50% optical range on Fiber-Optic drones).
+   * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) at configurable range (**`500 m` default**, adjustable per module & via CBA `mdu_ai_cramDefaultRange`, 50% optical range on Fiber-Optic drones).
    * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines (with an optional **`Unlimited Ammunition`** checkbox per module or globally via CBA `mdu_ai_cramUnlimitedAmmo`), plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
 
 ### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
@@ -174,7 +174,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_overrideContactEM` | `true` | Also allow vanilla `hgun_esd_01_F` as MDU Gun outside official Contact campaign missions |
 | `mdu_detector_scannerMapMarkers` | `false` | Optional local map/minimap dot on Scanner ping (disabled by default for pure milsim) |
 | `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping / AR Visor 3D tag duration (`10–180 s`) on EW strip, MDU AR Visor, and RD-1 Radar IFF |
-| `mdu_detector_arRd1Link` | `true` | When wearing MDU AR Visor with powered-ON RD-1 Detector, also show muted unidentified `RF` brackets on close-range (`≤ 300 m`) LOS drones |
+| `mdu_detector_arRd1Link` | `false` | Optional arcade mode: also show muted unidentified `RF` brackets on close-range (`≤ 300 m`) LOS drones from a solo RD-1 (`false` = AR Visor displays LPDA-tagged drones + off-screen `<`/`>` edge chevrons only) |
 | `mdu_detector_arShareMode` | `SIDE` | Share Scanner Antenna 3D AR tags with: `SIDE` (Friendly Team, default), `GROUP` (Squad Only), or `SELF` |
 | `mdu_detector_arShareRange` | `500` m | Maximum datalink range (`100–1500 m`) from a solo Spotter for shared 3D AR tags |
 | `mdu_detector_sensorTagDuration` | `300` s | Extended Scanner AR tag duration (`60–600 s`, 5 min default) when wearing / within 100 m of an MDU Sensor Backpack |
@@ -218,7 +218,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_ai_detectVariancePct` | `20` % | Per-drone random `±%` spot-range variation (`0–40%`) |
 | `mdu_ai_dropperCooldown` | `7` s | Delay between grenade drops for `DROPPER` drones |
 | `mdu_ai_scoutAlertRange` | `800` m | Relay radius for `SCOUT` spotter drones |
-| `mdu_ai_cramDefaultRange` | `1000` m | Default engagement range (`200–2500 m`) for C-RAM / Anti-Drone turrets (overridable per module) |
+| `mdu_ai_cramDefaultRange` | `500` m | Default engagement range (`200–2500 m`) for C-RAM / Anti-Drone turrets & vehicles (overridable per module) |
 | `mdu_ai_cramUnlimitedAmmo` | `false` | Optional global unlimited ammunition for C-RAM / Anti-Drone turrets (also toggleable per module) |
 | `mdu_ai_debugChat` | `false` | Diagnostic chat logs for testing in Eden |
 

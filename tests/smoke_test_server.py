@@ -88,7 +88,7 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 0]) == 100} &&
         {(missionNamespace getVariable ["mdu_jammer_defaultEffect", ""]) == "IMPACT"} &&
         {!(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true])} &&
-        {(missionNamespace getVariable ["mdu_detector_arRd1Link", false])} &&
+        {!(missionNamespace getVariable ["mdu_detector_arRd1Link", true])} &&
         {(missionNamespace getVariable ["mdu_detector_arShareMode", ""]) == "SIDE"} &&
         {(missionNamespace getVariable ["mdu_detector_arShareRange", 0]) == 500} &&
         {(missionNamespace getVariable ["mdu_detector_soloRange", 0]) == 300} &&
@@ -98,6 +98,7 @@ mdu_smoke_started = true;
         {(missionNamespace getVariable ["mdu_detector_sensorTagVehicles", false])} &&
         {(missionNamespace getVariable ["mdu_jammer_treInterference", false])} &&
         {(missionNamespace getVariable ["mdu_hijack_range", 0]) == 400} &&
+        {(missionNamespace getVariable ["mdu_ai_cramDefaultRange", 0]) == 500} &&
         {(missionNamespace getVariable ["mdu_ai_detectRangeBase", 0]) == 350} &&
         {(missionNamespace getVariable ["mdu_ai_detectVariancePct", -1]) == 20};
     ["T01_Addons_And_CBA", _addonsOk && _cbaOk, format ["addons=%1 cba=%2", _addonsOk, _cbaOk]] call _assert;
@@ -135,10 +136,12 @@ mdu_smoke_started = true;
     private _slotsOk = ("MDU_Antenna_Scanner" in _slot1) && {"MDU_Antenna_Hijack" in _slot2} && {"MDU_Antenna_Jammer" in _slot3};
     private _glassesOk = (isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR")) && {isClass (configFile >> "CfgGlasses" >> "MDU_Goggles_AR_Blk")};
     private _gridOk = isClass (configFile >> "CfgUIGrids" >> "IGUI" >> "Variables" >> "grid_MDU_HUD");
+    private _bagLoadOk = ((getNumber (configFile >> "CfgVehicles" >> "MDU_Jammer_Bag_Black" >> "maximumLoad")) <= 100) &&
+        {(getNumber (configFile >> "CfgVehicles" >> "MDU_Sensor_Bag_Black" >> "maximumLoad")) <= 100};
     private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponEmpty") &&
         {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0} &&
         {(getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "discreteDistance")) isEqualTo []};
-    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 esdClean=%9", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _esdCleanOk]] call _assert;
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _bagLoadOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 bagLoad=%9 esdClean=%10", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _bagLoadOk, _esdCleanOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 3: Gun Power Profile (200/400/600m & 800/1600/2400m) + Swapped Antenna Roles
@@ -400,7 +403,7 @@ mdu_smoke_started = true;
     createVehicleCrew _cram;
     private _cramWpn = ((_cram weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher"]) param [0, ""];
     private _ammoBefore = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
-    [_cram, 1000, 5, true, true, true, "DRONES", false] call MDU_fnc_startCramAI;
+    [_cram, 0, 5, true, true, true, "DRONES", false] call MDU_fnc_startCramAI;
 
     // Spawn airborne OPFOR drone 260m away at 75m altitude (+16 deg elevation -> valid C-RAM air target!)
     private _cramTgt = createVehicle ["O_UAV_01_F", [5500, 5760, 75], [], 0, "FLY"];

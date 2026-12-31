@@ -145,6 +145,7 @@ private _ry = _rPx * _pxH;
 
 // Helper to draw a vector arc using crisp ST_LINE segments
 // Clamps near-zero dx/dy because Arma ST_LINE hides controls with w==0 or h==0
+private _radarGeomCtrls = [];
 private _minDx = 0.65 * pixelW;
 private _minDy = 0.65 * pixelH;
 private _drawArc = {
@@ -163,6 +164,7 @@ private _drawArc = {
         if (abs _dy < _minDy) then {_dy = if (_dy < 0) then {-_minDy} else {_minDy};};
         private _ln = ["MDU_RscLine", [_p1x, _p1y, _dx, _dy]] call _mk;
         _ln ctrlSetTextColor _col;
+        _radarGeomCtrls pushBack _ln;
     };
 };
 
@@ -175,10 +177,12 @@ if (_isArc) then {
     // Horizon baseline across bottom of semicircle (thin solid bar so it never culls)
     private _baseLn = ["MDU_RscText", [_cx - _rx, _cy - (0.6 * _pxH), _rx * 2, 1.3 * _pxH]] call _mk;
     _baseLn ctrlSetBackgroundColor [0.22, 0.85, 0.48, 0.65];
+    _radarGeomCtrls pushBack _baseLn;
 
     // Vertical center bearing line (0 deg) as solid 1px bar
     private _sp0 = ["MDU_RscText", [_cx - (0.5 * _pxW), _cy - _ry, 1.1 * _pxW, _ry]] call _mk;
     _sp0 ctrlSetBackgroundColor [0.18, 0.66, 0.38, 0.32];
+    _radarGeomCtrls pushBack _sp0;
 
     // Diagonal bearing spokes (-45, +45)
     {
@@ -186,6 +190,7 @@ if (_isArc) then {
         private _ey = _cy - (cos _x) * _ry;
         private _sp = ["MDU_RscLine", [_cx, _cy, _ex - _cx, _ey - _cy]] call _mk;
         _sp ctrlSetTextColor [0.18, 0.66, 0.38, 0.30];
+        _radarGeomCtrls pushBack _sp;
     } forEach [-45, 45];
 } else {
     [1.00, 0, 360, 32, [0.22, 0.85, 0.48, 0.68]] call _drawArc;
@@ -195,34 +200,89 @@ if (_isArc) then {
     // Horizontal & vertical crosshairs as crisp solid 1px bars
     private _hLn = ["MDU_RscText", [_cx - _rx, _cy - (0.5 * _pxH), _rx * 2, 1.1 * _pxH]] call _mk;
     _hLn ctrlSetBackgroundColor [0.18, 0.66, 0.38, 0.30];
+    _radarGeomCtrls pushBack _hLn;
     private _vLn = ["MDU_RscText", [_cx - (0.5 * _pxW), _cy - _ry, 1.1 * _pxW, _ry * 2]] call _mk;
     _vLn ctrlSetBackgroundColor [0.18, 0.66, 0.38, 0.30];
+    _radarGeomCtrls pushBack _vLn;
 };
 
 // Live radar sweep beam + soft ghost trail + active Scanner-tag bearing lock vector
 private _sweepTrail = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
 _sweepTrail ctrlSetTextColor [0.24, 0.95, 0.56, 0.24];
+_radarGeomCtrls pushBack _sweepTrail;
 
 private _sweepLine = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
 _sweepLine ctrlSetTextColor [0.34, 1.00, 0.62, 0.74];
+_radarGeomCtrls pushBack _sweepLine;
 
 // High-contrast bearing lock vector drawn from center directly to your actively Scanner-tagged target!
 private _tagLine = ["MDU_RscLine", [_cx, _cy, _minDx, -_ry]] call _mk;
 _tagLine ctrlSetTextColor [1.0, 0.34, 0.28, 0.85];
 _tagLine ctrlShow false;
 
-// Centered pulsing Omni-RF proximity ring (used ONLY in SOLO Tsukorok mode instead of confusing fake north-pointing dots!)
-private _omniRing = ["MDU_RscPicture", [_cx - 24 * _pxW, _cy - 24 * _pxH, 48 * _pxW, 48 * _pxH]] call _mk;
-_omniRing ctrlSetText "\a3\ui_f\data\map\markers\military\circle_ca.paa";
-_omniRing ctrlSetTextColor [1.0, 0.62, 0.16, 0.75];
-_omniRing ctrlShow false;
+// Clear radar-tier status badge inside the bottom of the radar canvas (only shown in TRI-2 / TRI-3+ / DF ARRAY!)
+private _radarModeBanner = ["MDU_RscTextCenter", [_x0 + 8 * _pxW, _yCanvas + (_canvasHpx - 17) * _pxH, _w - 16 * _pxW, 15 * _pxH]] call _mk;
+_radarModeBanner ctrlSetFontHeight (11.5 * _pxH);
+_radarModeBanner ctrlSetTextColor [0.42, 0.98, 0.68, 0.92];
+_radarModeBanner ctrlSetText "";
+_radarModeBanner ctrlShow false;
 
-// Clean subtle bottom-canvas mode banner for SOLO no-bearing RF clarity (sits cleanly below baseline without touching omni-ring)
-private _soloNote = ["MDU_RscTextCenter", [_x0 + 8 * _pxW, _yCanvas + (_canvasHpx - 17) * _pxH, _w - 16 * _pxW, 15 * _pxH]] call _mk;
-_soloNote ctrlSetFontHeight (11.5 * _pxH);
-_soloNote ctrlSetTextColor [0.96, 0.76, 0.32, 0.88];
-_soloNote ctrlSetText "";
-_soloNote ctrlShow false;
+// ============================================================================
+// 2b. DIGITAL TSUKOROK RF SIGNAL METER (SOLO POCKET RD-1 VIEW — SAME 312px BOX!)
+// ============================================================================
+private _meterCtrls = [];
+private _mTitleY = _yCanvas + (14 * _pxH);
+private _mTitle = ["MDU_RscTextCenter", [_x0 + 10 * _pxW, _mTitleY, _w - 20 * _pxW, 24 * _pxH]] call _mk;
+_mTitle ctrlSetFontHeight (19 * _pxH);
+_mTitle ctrlSetTextColor [0.48, 0.94, 0.66, 0.95];
+_mTitle ctrlSetText "CLEAR — NO RF SIGNALS";
+_meterCtrls pushBack _mTitle;
+
+// 12-Segment Tactical RF Strength Bar Graph (Green -> Amber -> Pulsing Red!)
+private _mBarWpx = 276;
+private _mBarX0  = _x0 + (((_panelWpx - _mBarWpx) * 0.5) * _pxW);
+private _mBarY0  = _yCanvas + (44 * _pxH);
+private _mBarHpx = 34;
+
+private _mBarsBg = ["MDU_RscText", [_mBarX0 - 4 * _pxW, _mBarY0 - 4 * _pxH, (_mBarWpx + 8) * _pxW, (_mBarHpx + 8) * _pxH]] call _mk;
+_mBarsBg ctrlSetBackgroundColor [0.008, 0.022, 0.016, 0.96];
+_meterCtrls pushBack _mBarsBg;
+
+private _mSegs = [];
+private _segCount = 12;
+private _segGapPx = 4;
+private _segWpx   = (_mBarWpx - ((_segCount - 1) * _segGapPx)) / _segCount;
+for "_s" from 0 to (_segCount - 1) do {
+    private _sx = _mBarX0 + ((_s * (_segWpx + _segGapPx)) * _pxW);
+    private _seg = ["MDU_RscText", [_sx, _mBarY0, _segWpx * _pxW, _mBarHpx * _pxH]] call _mk;
+    _seg ctrlSetBackgroundColor [0.06, 0.14, 0.10, 0.75];
+    _mSegs pushBack _seg;
+    _meterCtrls pushBack _seg;
+};
+
+private _mMetric = ["MDU_RscTextCenter", [_x0 + 10 * _pxW, _yCanvas + (88 * _pxH), _w - 20 * _pxW, 20 * _pxH]] call _mk;
+_mMetric ctrlSetFontHeight (15.5 * _pxH);
+_mMetric ctrlSetTextColor [0.76, 0.98, 0.86, 0.95];
+_mMetric ctrlSetText "0 RF CONTACTS  |  PASSIVE LISTEN";
+_meterCtrls pushBack _mMetric;
+
+private _mBands = ["MDU_RscTextCenter", [_x0 + 10 * _pxW, _yCanvas + (110 * _pxH), _w - 20 * _pxW, 18 * _pxH]] call _mk;
+_mBands ctrlSetFontHeight (13 * _pxH);
+_mBands ctrlSetTextColor [0.46, 0.86, 0.94, 0.88];
+_mBands ctrlSetText "BANDS: SCANNING 433 / 915 / 2.4 / 5.8 GHz";
+_meterCtrls pushBack _mBands;
+
+private _mLockBg = ["MDU_RscText", [_x0 + 10 * _pxW, _yCanvas + (134 * _pxH), _w - 20 * _pxW, 30 * _pxH]] call _mk;
+_mLockBg ctrlSetBackgroundColor [0.04, 0.08, 0.06, 0.92];
+_meterCtrls pushBack _mLockBg;
+
+private _mLockTxt = ["MDU_RscTextCenter", [_x0 + 12 * _pxW, _yCanvas + (139 * _pxH), _w - 24 * _pxW, 20 * _pxH]] call _mk;
+_mLockTxt ctrlSetFontHeight (13.2 * _pxH);
+_mLockTxt ctrlSetTextColor [0.96, 0.78, 0.34, 0.92];
+_mLockTxt ctrlSetText "NO BEARING — SCAN (LPDA) / SQUAD / SENSOR BAG";
+_meterCtrls pushBack _mLockTxt;
+
+{_x ctrlShow false;} forEach _meterCtrls;
 
 // 8 Rotating compass direction labels (N, NE, E, SE, S, SW, W, NW)
 private _compassCtrls = [];
@@ -256,6 +316,8 @@ _ringLbl3 ctrlSetTextColor [0.68, 0.98, 0.78, 0.92];
 _ringLbl3 ctrlSetText "500m";
 
 private _ringLbls = [_ringLbl1, _ringLbl2, _ringLbl3];
+{_radarGeomCtrls pushBack _x;} forEach _ringLbls;
+{_radarGeomCtrls pushBack (_x select 0);} forEach _compassCtrls;
 
 // 24 Pooled blip controls (halo ring + core icon) for zero-lag swarm rendering
 private _blipCtrls = [];
@@ -277,6 +339,7 @@ for "_i" from 0 to 23 do {
 private _playerIcon = ["MDU_RscPicture", [_cx - 7 * _pxW, _cy - 7 * _pxH, 14 * _pxW, 14 * _pxH]] call _mk;
 _playerIcon ctrlSetText "\a3\ui_f\data\map\markers\military\arrow2_ca.paa";
 _playerIcon ctrlSetTextColor [0.32, 0.92, 1.0, 0.95];
+_radarGeomCtrls pushBack _playerIcon;
 
 // ============================================================================
 // 3. STATUS BAR & FOOTER / CLICKABLE BUTTONS
@@ -462,9 +525,12 @@ _display setVariable ["mdu_uiRefs", [
     _ledCtrl, _hdrLeft, _hdrRight, _sweepLine, _sweepTrail,
     _compassCtrls, _ringLbls, _blipCtrls, _playerIcon,
     _statusLeft, _statusRight, _btnCtrls, _camCtrls,
-    _tagLine, _omniRing, _soloNote
+    _tagLine, _radarModeBanner, _radarGeomCtrls,
+    [_mTitle, _mBarsBg, _mSegs, _mMetric, _mBands, _mLockBg, _mLockTxt],
+    _meterCtrls
 ]];
 _display setVariable ["mdu_lastShownBlips", 24];
+_display setVariable ["mdu_lastRadarView", -1];
 
 // Immediately populate one frame so there is zero blank-frame flicker
 [_display, _isInteractive] call MDU_fnc_updateDisplay;

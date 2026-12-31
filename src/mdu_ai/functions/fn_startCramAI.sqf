@@ -36,7 +36,7 @@ params [
 ];
 
 if (_engageRange <= 0) then {
-    _engageRange = missionNamespace getVariable ["mdu_ai_cramDefaultRange", 1000];
+    _engageRange = missionNamespace getVariable ["mdu_ai_cramDefaultRange", 500];
 };
 
 if (isNull _turret || {!alive _turret}) exitWith {};

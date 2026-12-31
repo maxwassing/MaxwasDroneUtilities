@@ -193,6 +193,7 @@ mdu_det_rctrlDown       = false;
                 [false] call MDU_fnc_updateCamera;
             };
         } else {
+            private _prevTier = mdu_det_triTier;
             private _maxCap  = missionNamespace getVariable ["mdu_detector_maxRange", 1000];
             private _soloCap = (missionNamespace getVariable ["mdu_detector_soloRange", 300]) min _maxCap;
             private _useTri  = missionNamespace getVariable ["mdu_detector_triangulation", true];
@@ -228,11 +229,15 @@ mdu_det_rctrlDown       = false;
                             mdu_det_triTier = 1; // 2 spaced RD-1 nodes -> rough directional sector!
                             mdu_det_effMaxRange = ((_soloCap * 1.2) max 350) min _maxCap;
                         } else {
-                            mdu_det_triTier = 0; // Solo pocket RD-1 -> Tsukorok + Chuika (300m beep + strength + live CAM!)
+                            mdu_det_triTier = 0; // Solo pocket RD-1 -> Tsukorok Signal Meter (300m beep + bar graph + live CAM!)
                             mdu_det_effMaxRange = _soloCap;
                         };
                     };
                 };
+            };
+
+            if (mdu_det_triTier != _prevTier && {mdu_det_hudOpen}) then {
+                playSound "MDU_UI_Click";
             };
 
             // Scale the 3 selectable range rings smoothly to current effMaxRange (without ever changing HUD size!)
@@ -246,8 +251,8 @@ mdu_det_rctrlDown       = false;
 
             mdu_det_lastContacts = [player, _selRange, false] call MDU_fnc_scanDrones;
 
-            // Update AR Visor close-range LOS cache (<= 300m) ONLY when player actually wears MDU AR Goggles!
-            if ((missionNamespace getVariable ["mdu_detector_arRd1Link", true]) && {[player] call MDU_fnc_hasArGoggles}) then {
+            // Optional arcade AR Visor close-range LOS cache (<= 300m; DISABLED by default so only LPDA tags appear in AR Visor!)
+            if ((missionNamespace getVariable ["mdu_detector_arRd1Link", false]) && {[player] call MDU_fnc_hasArGoggles}) then {
                 private _eye = eyePos player;
                 private _visList = [];
                 {
@@ -328,6 +333,10 @@ addMissionEventHandler ["Draw3D", {
 
     private _pings = missionNamespace getVariable ["mdu_det_scnPings", nil];
     if (!isNil "_pings" && {count _pings > 0}) then {
+        (getCameraViewDirection player) params ["_cvx", "_cvy"];
+        private _camHdg = ((_cvx atan2 _cvy) mod 360 + 360) mod 360;
+        private _edgeLCount = 0;
+        private _edgeRCount = 0;
         {
             _y params ["_d", "_exp", "_ally", "_col", "_name"];
             if (!isNull _d && {alive _d} && {_now < _exp}) then {
@@ -336,22 +345,43 @@ addMissionEventHandler ["Draw3D", {
                 private _dist = round (player distance _d);
                 private _pos = _d modelToWorldVisual [0, 0, 0.18];
 
-                if (_d isEqualTo _cuasPreTgt) then {
-                    // C-UAS Launcher AR Datalink Hip-Fire Pre-Lock overlay!
-                    private _pCol = if (_cuasLocked) then {
-                        if (_cuasLoaded > 0) then {[0.24, 1.00, 0.46, 0.98]} else {[1.00, 0.30, 0.24, 0.96]}
+                private _scr = worldToScreen _pos;
+                private _onScreen = (count _scr >= 2) && {
+                    (_scr select 0) >= (safeZoneX + 0.03) &&
+                    {(_scr select 0) <= (safeZoneX + safeZoneW - 0.03)} &&
+                    {(_scr select 1) >= (safeZoneY + 0.03)} &&
+                    {(_scr select 1) <= (safeZoneY + safeZoneH - 0.03)}
+                };
+
+                if (_onScreen) then {
+                    if (_d isEqualTo _cuasPreTgt) then {
+                        private _pCol = if (_cuasLocked) then {
+                            if (_cuasLoaded > 0) then {[0.24, 1.00, 0.46, 0.98]} else {[1.00, 0.30, 0.24, 0.96]}
+                        } else {
+                            [1.00, 0.78, 0.20, 0.95]
+                        };
+                        private _pTxt = if (_cuasLocked) then {
+                            if (_cuasLoaded > 0) then {format ["PRE-LOCK %1m [FIRE]", _dist]} else {format ["RELOAD (%1m)", _dist]}
+                        } else {
+                            format ["LINK %1%% | %2m", _cuasProg, _dist]
+                        };
+                        drawIcon3D [mdu_det_arIconDiamond, _pCol, _pos, 1.12, 1.12, 0, _pTxt, 2, 0.032, "PuristaBold", "center", false];
                     } else {
-                        [1.00, 0.78, 0.20, 0.95]
+                        private _c = [_col select 0, _col select 1, _col select 2, _alpha];
+                        drawIcon3D [mdu_det_arIconDiamond, _c, _pos, 0.92, 0.92, 0, format ["[%1] %2 | %3m", _ally, _name, _dist], 2, 0.029, "PuristaBold", "center", false];
                     };
-                    private _pTxt = if (_cuasLocked) then {
-                        if (_cuasLoaded > 0) then {format ["PRE-LOCK %1m [FIRE]", _dist]} else {format ["RELOAD (%1m)", _dist]}
-                    } else {
-                        format ["LINK %1%% | %2m", _cuasProg, _dist]
-                    };
-                    drawIcon3D [mdu_det_arIconDiamond, _pCol, _pos, 1.12, 1.12, 0, _pTxt, 2, 0.032, "PuristaBold", "center", false];
                 } else {
-                    private _c = [_col select 0, _col select 1, _col select 2, _alpha];
-                    drawIcon3D [mdu_det_arIconDiamond, _c, _pos, 0.92, 0.92, 0, format ["[%1] %2 | %3m", _ally, _name, _dist], 2, 0.029, "PuristaBold", "center", false];
+                    // Off-screen peripheral AR Visor directional chevron (< / >) for LPDA-tagged targets!
+                    private _relYaw = (((player getDir _d) - _camHdg + 540) mod 360) - 180;
+                    private _isLeft = (_relYaw < 0);
+                    private _slot = if (_isLeft) then {_edgeLCount} else {_edgeRCount};
+                    if (_slot < 3) then {
+                        if (_isLeft) then {_edgeLCount = _edgeLCount + 1;} else {_edgeRCount = _edgeRCount + 1;};
+                        private _edgePos = positionCameraToWorld [if (_isLeft) then {-0.54} else {0.54}, 0.08 - (_slot * 0.075), 1.0];
+                        private _edgeTxt = if (_isLeft) then {format ["< [%1] %2m", _ally, _dist]} else {format ["[%1] %2m >", _ally, _dist]};
+                        private _eCol = [_col select 0, _col select 1, _col select 2, _alpha * 0.88];
+                        drawIcon3D ["", _eCol, _edgePos, 0, 0, 0, _edgeTxt, 2, 0.030, "PuristaBold", if (_isLeft) then {"left"} else {"right"}, false];
+                    };
                 };
                 _drawn pushBack _d;
             };

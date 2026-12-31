@@ -16,7 +16,7 @@ if (isNil "MDU_fnc_startCramAI") exitWith {
     diag_log "[MDU] CRAM module skipped: mdu_ai.pbo is not loaded.";
 };
 
-private _defRange   = missionNamespace getVariable ["mdu_ai_cramDefaultRange", 1000];
+private _defRange   = missionNamespace getVariable ["mdu_ai_cramDefaultRange", 500];
 private _range      = (_logic getVariable ["EngageRange", _defRange]) max 150;
 private _minElev    = (_logic getVariable ["MinElevation", 5]) max 0;
 private _airburst   = _logic getVariable ["UseAirburst", true];

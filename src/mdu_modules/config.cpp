@@ -732,9 +732,9 @@ class CfgVehicles {
             class EngageRange: Edit {
                 property = "MDU_CRAM_Range";
                 displayName = "Engagement Range (m)";
-                tooltip = "Maximum range in meters at which the C-RAM / AA turret tracks and engages hostile drones (default 1000m; set lower to avoid over-engaging distant airspace).";
+                tooltip = "Maximum range in meters at which the C-RAM / AA turret or vehicle tracks and engages hostile drones (default 500m; adjust per mission as needed).";
                 typeName = "NUMBER";
-                defaultValue = "1000";
+                defaultValue = "500";
             };
             class MinElevation: Edit {
                 property = "MDU_CRAM_MinElev";

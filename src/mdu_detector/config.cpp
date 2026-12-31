@@ -112,33 +112,33 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Black)";
-        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
         mass = 55;
-        maximumLoad = 160;
+        maximumLoad = 100;
     };
     class MDU_Sensor_Bag_WDL: B_RadioBag_01_wdl_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Woodland)";
-        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
         mass = 55;
-        maximumLoad = 160;
+        maximumLoad = 100;
     };
     class MDU_Sensor_Bag_MTP: B_RadioBag_01_mtp_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (MTP)";
-        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
         mass = 55;
-        maximumLoad = 160;
+        maximumLoad = 100;
     };
     class MDU_Sensor_Bag_EAF: B_RadioBag_01_eaf_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU Sensor / Data-Relay Backpack (Geometric)";
-        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay radio pack. Boosts RD-1 radar to 1000m pinpoint (and teammates within 100m), speeds up Scanner tags (1.0s), extends AR tag persistence to 5 min / 1500m, and enables enemy air/vehicle tagging.";
+        descriptionShort = "Long-range RF Direction-Finding and AR Data-Relay pack. Unlocks full 1000m pinpoint RD-1 radar (for wearer and teammates within 100m), fast 1.0s LPDA tags (5 min / 1500m), and air/vehicle tagging. Compact pouch space (~4.5 kg) for small gear only.";
         mass = 55;
-        maximumLoad = 160;
+        maximumLoad = 100;
     };
 
     class Box_NATO_Support_F;

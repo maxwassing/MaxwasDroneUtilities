@@ -818,33 +818,33 @@ class CfgVehicles {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Black)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
         mass = 80;
-        maximumLoad = 120;
+        maximumLoad = 90;
     };
     class MDU_Jammer_Bag_WDL: B_RadioBag_01_wdl_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Woodland)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
         mass = 80;
-        maximumLoad = 120;
+        maximumLoad = 90;
     };
     class MDU_Jammer_Bag_MTP: B_RadioBag_01_mtp_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (MTP)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
         mass = 80;
-        maximumLoad = 120;
+        maximumLoad = 90;
     };
     class MDU_Jammer_Bag_EAF: B_RadioBag_01_eaf_F {
         scope = 2;
         author = "Maxwa";
         displayName = "MDU RF Jammer Backpack (Geometric)";
-        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH power modes. Powered by ACE_UAVBattery or MDU EW Power Cells (RCtrl+R to reload below 50%).";
+        descriptionShort = "Man-portable broadband RF drone jammer with LOW/MED/HIGH and SMART modes. Heavy RF internals leave compact side-pouch space (~4 kg) for spare batteries and small gear only.";
         mass = 80;
-        maximumLoad = 120;
+        maximumLoad = 90;
     };
 
     class Box_NATO_Support_F;

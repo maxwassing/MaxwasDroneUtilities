@@ -252,9 +252,9 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_arRd1Link",
     "CHECKBOX",
-    ["MDU AR Visor: Link Close-Range RD-1 Blips", "When wearing the MDU C-UAS AR Visor with a powered-ON RD-1 Drone Detector, also show muted unidentified RF brackets on line-of-sight drones within 300m (IFF still requires Scanner Antenna)."],
+    ["MDU AR Visor: Link Close-Range RD-1 Blips (Arcade)", "Disabled by default for realistic role separation (AR Visor displays LPDA Scanner-tagged drones only). Enable for arcade close-range (<=300m) LOS brackets from a solo RD-1."],
     _catAud,
-    true,
+    false,
     1
 ] call CBA_fnc_addSetting;
 
@@ -618,9 +618,9 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
 [
     "mdu_ai_cramDefaultRange",
     "SLIDER",
-    ["C-RAM / Anti-Drone Turret Default Range (m)", "Default engagement range in meters for MDU C-RAM / Anti-Drone Turrets (default 1000m; overridable per Eden/Zeus module)."],
+    ["C-RAM / Anti-Drone Turret Default Range (m)", "Default engagement range in meters for MDU C-RAM / Anti-Drone Turrets & Vehicles (default 500m; overridable per Eden/Zeus module)."],
     _catAI,
-    [200, 2500, 1000, 0],
+    [200, 2500, 500, 0],
     1
 ] call CBA_fnc_addSetting;
 

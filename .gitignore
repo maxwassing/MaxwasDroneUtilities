@@ -7,6 +7,7 @@ shakedown.local.toml
 *.pbo
 src/**/sounds/*.wav
 src/**/data/*.paa
+logo_mdu_ca.paa
 
 # Python / IDE / OS files
 __pycache__/

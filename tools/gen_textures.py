@@ -640,6 +640,37 @@ def gen_dazzler_icon(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=True)
 
 
+def gen_mod_logo(path: Path) -> None:
+    """Draws the official 256x256 MDU radar/EW badge for mod.cpp (logo_mdu_ca.paa)."""
+    c = Canvas(512, 512)
+    # Dark tactical hexagon/rounded radar housing
+    c.circle(256, 256, 232, (20, 26, 24, 255))
+    c.circle(256, 256, 218, (238, 196, 28, 255))   # Bold yellow C-UAS outer ring
+    c.circle(256, 256, 202, (16, 32, 28, 255))
+    # Radar range rings
+    for r in (162, 112, 62):
+        c.circle(256, 256, r, (38, 142, 108, 255))
+        c.circle(256, 256, r - 5, (16, 32, 28, 255))
+    # Crosshair axes
+    c.rect(62, 253, 450, 259, (36, 128, 96, 220))
+    c.rect(253, 62, 259, 450, (36, 128, 96, 220))
+    # Glowing emerald radar sweep wedge (NE quadrant)
+    c.poly([(256, 256), (256, 68), (392, 122), (434, 218)], (44, 228, 152, 85))
+    # Stylized quadcopter drone silhouette in center-top + laser/EW lock diamond
+    c.rect(218, 196, 294, 212, (226, 236, 232, 255))
+    c.rect(248, 166, 264, 242, (226, 236, 232, 255))
+    for rx, ry in [(208, 174), (304, 174), (208, 234), (304, 234)]:
+        c.circle(rx, ry, 24, (238, 196, 28, 255))
+        c.circle(rx, ry, 14, (16, 32, 28, 255))
+    # Crisp cyan RF arcs + crimson lock reticle dot
+    c.circle(256, 204, 10, (242, 56, 46, 255))
+    # Bottom tactical cyan bar
+    c.rect(144, 344, 368, 364, (48, 214, 242, 255))
+    c.rect(176, 376, 336, 390, (238, 196, 28, 255))
+    c.outline_mask((10, 12, 14, 235), radius=4)
+    c.save_paa(path, dxt5=True, supersample_2x=True)
+
+
 def generate_all(src_dir: Path) -> int:
     jam_data = src_dir / "mdu_jammer" / "data"
     det_data = src_dir / "mdu_detector" / "data"
@@ -716,6 +747,7 @@ def generate_all(src_dir: Path) -> int:
     gen_ew_gun_icon(jam_data / "mdu_ew_gun_ca.paa")
     gen_terminal_icon(jam_data / "mdu_terminal_ca.paa")
     gen_dazzler_icon(jam_data / "mdu_ant_dazzler_ca.paa")
+    gen_mod_logo(src_dir.parent / "logo_mdu_ca.paa")
     count += 7
 
     return count

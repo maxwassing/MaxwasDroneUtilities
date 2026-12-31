@@ -80,6 +80,8 @@ if (_bat in (items player)) then {
 switch (_chosen) do {
     case "GUN": {
         mdu_jam_esdCharge = 100;
+        mdu_det_lcdFlashVal = 100.0;
+        mdu_det_lcdFlashUntil = diag_tickTime + 1.15;
         playSound3D ["mdu_jammer\sounds\mdu_jammer_on.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.20], 1.1, 1.15, 12];
         hintSilent parseText "<t color='#55DDFF' size='1.05'>EW SPECTRUM GUN RELOADED (100%)</t>";
     };

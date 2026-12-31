@@ -28,7 +28,7 @@ if (!_holdingESD) exitWith {
         missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
         mdu_det_scnHoldProg = 0;
         mdu_det_scnHoldTgt = objNull;
-        mdu_det_lcdCache = [-1,-1,-1,-1,-1,-1,-1,-1,-1];
+        mdu_det_lcdCache = [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1];
         mdu_det_spectrumActive = false;
     };
 };
@@ -220,43 +220,71 @@ if (isNull _bestAimDrone && {_role == "SCANNER"} && {_hasSensorBoost} && {missio
 };
 
 // Direct MDU Physical 3D Pistol LCD Driver (Muzzle_1..10 on ESD_01_F.p3d) — ZERO Contact overlay needed!
+//   - Muzzle_1: 4-digit XXX.X readout (live drone MHz, active band sweep when idle, or brief range/reload flash!)
+//   - Muzzle_2: 6 white directional signal bars (1->6 bars as you sweep onto a drone's bearing!)
+//   - Muzzle_3: Built-in orange/red TRANSMIT warning overlay during active EMP / Hijack / LPDA Scan
+//   - Muzzle_4: Band-width / Power level indicator (0=ECO, 1=STD, 2=BOOST)
+//   - Muzzle_5: Green horizontal bar = live Scan/Jam/Hijack progress (0-100%) while firing, or live Gun Battery % when idle!
+//   - Muzzle_6: Sliding top compass ribbon
+//   - Muzzle_7 / Muzzle_8 / Muzzle_9: 3 live sliding target blips on the top compass strip (2nd drone / primary drone / LPDA-tagged drone; 9999=hidden!)
+//   - Muzzle_10: 1=LCD ON, 0=screen off/glitch on 0% battery or heavy Overdrive jammer noise
 private _updatePistolLcd = {
-    params ["_freqMHz", "_sigPct", "_txOn", "_progPct", "_focusObj", "_roleName"];
+    params ["_freqMHz", "_sigPct", "_txOn", "_progPct", "_focusObj", "_secondObj", "_roleName", "_powerIdx"];
     if ((player ammo "Muzzle_7") == 0) then {
         for "_m" from 1 to 10 do {
             player addHandgunItem format ["ESD_01_DummyMagazine_%1", _m];
         };
     };
-    private _batOk = (missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) || {(missionNamespace getVariable ["mdu_jam_esdCharge", 100]) > 0.1};
-    private _lcdPwr = if (_batOk && {(missionNamespace getVariable ["mdu_det_rfNoiseLevel", 0]) < 0.75}) then {1} else {0};
-    private _antId = switch (_roleName) do {
-        case "SCANNER":  {1};
-        case "HIJACKER": {2};
-        default          {0};
+    private _unlimGun = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
+    private _batPct   = if (_unlimGun) then {100} else {missionNamespace getVariable ["mdu_jam_esdCharge", 100]};
+    private _batOk    = _unlimGun || {_batPct > 0.1};
+    private _lcdPwr   = if (_batOk && {(missionNamespace getVariable ["mdu_det_rfNoiseLevel", 0]) < 0.75}) then {1} else {0};
+
+    // Brief 1.15s action flash on 4-digit LCD (e.g. range change via PageUp/Dn or 100.0 on R reload)
+    private _dispFreqMHz = if (_nowTick < (missionNamespace getVariable ["mdu_det_lcdFlashUntil", 0])) then {
+        missionNamespace getVariable ["mdu_det_lcdFlashVal", _freqMHz]
+    } else {
+        _freqMHz
     };
-    private _m1 = if (_roleName == "BARE") then {10000} else {(round (_freqMHz * 10)) max 0};
+
+    private _m1 = if (_roleName == "BARE") then {10000} else {((round (_dispFreqMHz * 10)) max 0) min 9999};
     private _m2 = (round (_sigPct max 0 min 100));
     private _m3 = [0, 1] select _txOn;
-    private _m5 = (round (_progPct max 0 min 100));
+    private _m4 = (_powerIdx max 0) min 2;
+
+    // Green bar: live Scan/Jam/Hijack progress while active (>2%), otherwise live Gun Battery % (blinks below 20%!)
+    private _m5 = if (_progPct > 2) then {
+        (round (_progPct min 100))
+    } else {
+        if (!_unlimGun && {_batPct < 20} && {(sin (_nowTick * 360)) < 0}) then {
+            0
+        } else {
+            (round (_batPct max 0 min 100))
+        }
+    };
+
     private _m6 = round ((getDir player) * 10);
-    private _m8 = if (!isNull _focusObj && {alive _focusObj}) then {round ((player getRelDir _focusObj) * 10)} else {0};
+    // Keep Muzzle_7 >= 1: 1800 = 180 deg behind player (off-strip cleanly on [-1800..1800] loop without tripping ==0 init guard!)
+    private _m7 = if (!isNull _secondObj && {alive _secondObj}) then {((round ((player getRelDir _secondObj) * 10)) max 1) min 3600} else {1800};
+    private _m8 = if (!isNull _focusObj && {alive _focusObj}) then {((round ((player getRelDir _focusObj) * 10)) max 1) min 3600} else {1800};
     private _lpObj = (missionNamespace getVariable ["mdu_det_lastPing", []]) param [0, objNull];
     private _lpExp = (missionNamespace getVariable ["mdu_det_lastPing", []]) param [1, 0];
-    private _m9 = if (!isNull _lpObj && {alive _lpObj} && {_nowTick < _lpExp}) then {round ((player getRelDir _lpObj) * 10)} else {_m8};
+    private _m9 = if (!isNull _lpObj && {alive _lpObj} && {_nowTick < _lpExp}) then {((round ((player getRelDir _lpObj) * 10)) max 1) min 3600} else {1800};
 
     // Only issue setAmmo when values changed (keeps C++ animation crisp with minimal overhead!)
-    private _prevLcd = missionNamespace getVariable ["mdu_det_lcdCache", [-1,-1,-1,-1,-1,-1,-1,-1,-1]];
-    private _curLcd  = [_m1, _m2, _m3, _antId, _m5, _m6, _m8, _m9, _lcdPwr];
+    private _prevLcd = missionNamespace getVariable ["mdu_det_lcdCache", [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]];
+    private _curLcd  = [_m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9, _lcdPwr];
     if !(_curLcd isEqualTo _prevLcd) then {
-        if (_lcdPwr != (_prevLcd select 8)) then {player setAmmo ["Muzzle_10", _lcdPwr];};
+        if (_lcdPwr != (_prevLcd select 9)) then {player setAmmo ["Muzzle_10", _lcdPwr];};
         if (_m1 != (_prevLcd select 0))     then {player setAmmo ["Muzzle_1", _m1];};
         if (_m2 != (_prevLcd select 1))     then {player setAmmo ["Muzzle_2", _m2];};
         if (_m3 != (_prevLcd select 2))     then {player setAmmo ["Muzzle_3", _m3];};
-        if (_antId != (_prevLcd select 3))  then {player setAmmo ["Muzzle_4", _antId];};
+        if (_m4 != (_prevLcd select 3))     then {player setAmmo ["Muzzle_4", _m4];};
         if (_m5 != (_prevLcd select 4))     then {player setAmmo ["Muzzle_5", _m5];};
         if (_m6 != (_prevLcd select 5))     then {player setAmmo ["Muzzle_6", _m6];};
-        if (_m8 != (_prevLcd select 6))     then {player setAmmo ["Muzzle_8", _m8];};
-        if (_m9 != (_prevLcd select 7))     then {player setAmmo ["Muzzle_9", _m9];};
+        if (_m7 != (_prevLcd select 6))     then {player setAmmo ["Muzzle_7", _m7];};
+        if (_m8 != (_prevLcd select 7))     then {player setAmmo ["Muzzle_8", _m8];};
+        if (_m9 != (_prevLcd select 8))     then {player setAmmo ["Muzzle_9", _m9];};
         mdu_det_lcdCache = _curLcd;
     };
 };
@@ -268,9 +296,14 @@ if (_contacts isEqualTo [] && {isNull _bestAimDrone}) exitWith {
     mdu_det_scnHoldProg = 0;
     mdu_det_scnHoldTgt = objNull;
     mdu_det_scnPingReq = false;
-    private _idleFreq = if (_role == "HIJACKER") then {83.5} else {433.9};
+    // Live continuous frequency sweep when sky is clear so the pistol LCD visibly scans like a real RF receiver!
+    private _sweepFreq = if (_role == "HIJACKER") then {
+        78.0 + ((_nowTick * 2.4) mod 11.0)
+    } else {
+        390.0 + ((_nowTick * 22.0) mod 110.0)
+    };
     private _idleTx = (missionNamespace getVariable ["mdu_jam_esdFireDown", false]) && {_role in ["EMP_GUN", "HIJACKER"]};
-    [_idleFreq, 0, _idleTx, 0, objNull, _role] call _updatePistolLcd;
+    [_sweepFreq, 0, _idleTx, 0, objNull, objNull, _role, _pwrIdx] call _updatePistolLcd;
     if !(missionNamespace getVariable ["mdu_jam_esdFireDown", false]) then {
         missionNamespace setVariable ["mdu_esd_aimInfo", ["No RF signatures in range", 0, false]];
     };
@@ -279,13 +312,31 @@ if (_contacts isEqualTo [] && {isNull _bestAimDrone}) exitWith {
 missionNamespace setVariable ["#EM_Values", _emValues];
 
 private _lcdFocusObj = if (!isNull _bestAimDrone) then {_bestAimDrone} else {if !(_contacts isEqualTo []) then {(_contacts select 0) select 0} else {objNull}};
+private _lcdSecondObj = objNull;
+{
+    private _cObj = _x select 0;
+    if (!isNull _cObj && {_cObj isNotEqualTo _lcdFocusObj}) exitWith {
+        _lcdSecondObj = _cObj;
+    };
+} forEach _contacts;
+
 private _lcdFocusFreq = if (!isNull _bestAimDrone) then {_bestAimData select 4} else {if !(_contacts isEqualTo []) then {(_contacts select 0) select 4} else {(_fMin + _fMax) * 0.5}};
+
+// Expressive 6-bar directional DF signal strength (ESD_01_F thresholds: 15/30/45/65/80/92):
+//   - Outside aim cone: climbs smoothly 1->4 bars (16..76) as you sweep toward the drone's bearing
+//   - Inside aim cone:  5 bars (82..91) at cone edge -> FULL 6 BARS (94..100) when dead-center on target!
 private _lcdSigPct = if (!isNull _bestAimDrone) then {
-    (((_bestAimData select 5) + 98) / 94) * 100
+    private _coneEdge = cos _coneDeg;
+    private _centerFrac = (((_bestAimDot - _coneEdge) / ((1 - _coneEdge) max 0.001)) max 0) min 1;
+    private _strFrac = ((((_bestAimData select 5) + 98) / 94) max 0.35) min 1;
+    (82 + (18 * (0.65 * _centerFrac + 0.35 * _strFrac))) min 100
 } else {
-    if !(_contacts isEqualTo []) then {
+    if (!isNull _lcdFocusObj && {!(_contacts isEqualTo [])}) then {
         private _nearD = (_contacts select 0) select 1;
-        ((1 - (_nearD / (_effRange max 100))) * 70) max 12
+        private _nearDir = vectorNormalized ((getPosASL _lcdFocusObj) vectorDiff _eyePos);
+        private _align = ((_aimDir vectorDotProduct _nearDir) max 0) ^ 2.2;
+        private _distFrac = (1 - (_nearD / (_effRange max 100))) max 0.15;
+        (((0.22 + (0.78 * _align)) * (0.40 + (0.60 * _distFrac))) * 76) max 16
     } else {0}
 };
 private _lcdProgPct = switch (_role) do {
@@ -294,14 +345,14 @@ private _lcdProgPct = switch (_role) do {
     case "HIJACKER": {if (!isNil "mdu_hijack_esdProgress") then {mdu_hijack_esdProgress * 100} else {0}};
     default          {0};
 };
-private _lcdTx = (missionNamespace getVariable ["#EM_Transmit", false]) || {(_role == "SCANNER") && {(missionNamespace getVariable ["mdu_det_scnHoldProg", 0]) > 0.05}};
+private _lcdTx = (missionNamespace getVariable ["#EM_Transmit", false]) || {(_role == "SCANNER") && {(missionNamespace getVariable ["mdu_det_scnHoldProg", 0]) > 0.05 || {_nowTick < (missionNamespace getVariable ["mdu_det_scnFlashUntil", 0])}}};
 if (!isNull _lcdFocusObj) then {
     private _span = (_fMax - _fMin) * 0.10;
     private _cFreq = (_lcdFocusFreq max (_fMin + (_span * 0.5))) min (_fMax - (_span * 0.5));
     missionNamespace setVariable ["#EM_SelMin", _cFreq - (_span * 0.5)];
     missionNamespace setVariable ["#EM_SelMax", _cFreq + (_span * 0.5)];
 };
-[_lcdFocusFreq, _lcdSigPct, _lcdTx, _lcdProgPct, _lcdFocusObj, _role] call _updatePistolLcd;
+[_lcdFocusFreq, _lcdSigPct, _lcdTx, _lcdProgPct, _lcdFocusObj, _lcdSecondObj, _role, _pwrIdx] call _updatePistolLcd;
 
 private _fireDown = missionNamespace getVariable ["mdu_jam_esdFireDown", false];
 private _fireHeldSec = if (_fireDown) then {_nowTick - (missionNamespace getVariable ["mdu_jam_esdFireStart", _nowTick])} else {0};

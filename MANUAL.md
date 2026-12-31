@@ -52,9 +52,16 @@ Found in Eden under *Props → Supplies* and in Zeus:
 
 ---
 
-## 3. `MDU EW Spectrum Gun` — 3 Specialized Antennas
+## 3. `MDU EW Spectrum Gun` — Interactive 3D LCD & 3 Specialized Antennas
 
 Directional aim cone is **`10°` per side (`20°` total cone)** across all 3 antennas by default (fully configurable from `4°` to `35°` via CBA `mdu_jammer_gunCone`).
+
+### Built-In Interactive 3D Pistol LCD *(Hipfire & Clean ADS — Zero Contact Overlay)*
+Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live feedback directly on the weapon:
+* **4-Digit Readout (`XXX.X MHz`):** Continuously sweeps across the active RF band (`390–500 MHz` or `78–89 MHz`) when the sky is clear, locks onto exact target MHz when drones are in range, and flashes for `1.15 s` on **`Page Up`/`Page Down`** range switch (`200.0 / 400.0 / 600.0 / 800.0` or `001.6 / 002.4` km) and on **`R`** battery reload (`100.0`).
+* **6-Bar Directional DF Signal Meter:** Climbs smoothly `1 → 4` bars as you sweep your aim toward a drone's bearing and lights **5–6 full bars** inside the `10°` aim cone.
+* **Dual-Mode Green Horizontal Bar:** Displays **live Gun Battery `%`** when idle (gently blinking `< 20%`) and switches instantly to **live Scan / EMP Jam / Hijack lock progress (`0 → 100%`)** while holding `LMB`.
+* **Glowing Wireless Transmit Icon (`(((●)))`) & Power Indicator:** Lights up the built-in wireless TX icon during active Scan / Jam / Hijack transmission, updates the `±` bandwidth label for **`ECO` / `STD` / `BOOST`**, tracks up to **3 live target blips** on the top compass strip (primary drone, 2nd drone, and active LPDA-tagged target), and turns pitch black when battery hits `0%` or under heavy Overdrive RF noise.
 
 | Antenna (Classname) | Role | Range (`ECO` / `STD` / `BOOST`) | Active Behavior, Telemetry & 3D Audio |
 |---|---|---|---|

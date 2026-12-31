@@ -32,10 +32,14 @@ private _role = missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"];
 private _baseRange = switch (_role) do {
     case "EMP_GUN":  {missionNamespace getVariable ["mdu_jammer_gunRange", 400]};
     case "HIJACKER": {missionNamespace getVariable ["mdu_hijack_range", 400]};
-    case "SCANNER":  {missionNamespace getVariable ["mdu_detector_spectrumRange", 1200]};
+    case "SCANNER":  {missionNamespace getVariable ["mdu_detector_spectrumRange", 1600]};
     default          {200};
 };
 private _effRange = (round ((_baseRange * _rMult) / 5)) * 5;
+
+// Briefly flash the new range on the 3D pistol LCD (meters <= 999, or km for > 999m!)
+mdu_det_lcdFlashVal   = if (_effRange <= 999) then {_effRange} else {(_effRange / 1000)};
+mdu_det_lcdFlashUntil = diag_tickTime + 1.15;
 
 private _col = switch (_next) do {
     case 0:  {"#55EE99"};

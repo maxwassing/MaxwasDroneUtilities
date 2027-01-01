@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -806,6 +807,10 @@ def main() -> int:
         src_m = ROOT / meta_f
         if src_m.exists():
             shutil.copy2(src_m, OUT_MOD / meta_f)
+    src_bikey = ROOT / "keys" / "mdu_v1.bikey"
+    if src_bikey.exists():
+        (OUT_MOD / "keys").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_bikey, OUT_MOD / "keys" / "mdu_v1.bikey")
 
     locked_files: list[str] = []
     for addon in addon_dirs:
@@ -830,6 +835,23 @@ def main() -> int:
 
     if not all_ok:
         return 1
+
+    # Optional automatic PBO signing when Arma 3 Tools DSSignFile + local private key are present
+    ds_sign = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Arma 3 Tools\DSSignFile\DSSignFile.exe")
+    priv_key = ROOT.parent / "_mdu_private_keys" / "mdu_v1.biprivatekey"
+    if ds_sign.is_file() and priv_key.is_file():
+        signed_n = 0
+        for addon in addon_dirs:
+            out_pbo = OUT_ADDONS / f"{addon.name}.pbo"
+            res = subprocess.run([str(ds_sign), str(priv_key), str(out_pbo)], capture_output=True)
+            sig = Path(str(out_pbo) + ".mdu_v1.bisign")
+            if res.returncode == 0 and sig.exists():
+                signed_n += 1
+                try:
+                    shutil.copy2(sig, root_addons / sig.name)
+                except PermissionError:
+                    pass
+        print(f"      Signed {signed_n}/{len(addon_dirs)} .pbo archives with mdu_v1.bikey (verifySignatures=2 ready).")
 
     if locked_files:
         print(f"\nPARTIAL COPY: Arma 3 is currently locking {', '.join(locked_files)} in addons/.")

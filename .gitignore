@@ -8,6 +8,8 @@ shakedown.local.toml
 src/**/sounds/*.wav
 src/**/data/*.paa
 logo_mdu_ca.paa
+*.biprivatekey
+*.bisign
 
 # Python / IDE / OS files
 __pycache__/

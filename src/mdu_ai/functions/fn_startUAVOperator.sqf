@@ -128,9 +128,28 @@ _op setBehaviour "AWARE";
                     [format ["[MDU Operator] Launched %1 (%2) -> %3 left", _droneClass, _useStyle, _remaining]] remoteExecCall ["MDU_fnc_debugChat", 0];
                 };
             };
-            sleep _interval;
+            // Responsive interval wait: wakes within 0.5s if operator is killed/incapacitated so cutOnDeath fires immediately!
+            private _waitEnd = diag_tickTime + _interval;
+            waitUntil {
+                sleep 0.5;
+                diag_tickTime >= _waitEnd ||
+                {isNull _op} ||
+                {!alive _op} ||
+                {lifeState _op == "INCAPACITATED"} ||
+                {_op getVariable ["ACE_isUnconscious", false]} ||
+                {!local _op}
+            };
         } else {
-            sleep 3.0;
+            private _idleEnd = diag_tickTime + 3.0;
+            waitUntil {
+                sleep 0.5;
+                diag_tickTime >= _idleEnd ||
+                {isNull _op} ||
+                {!alive _op} ||
+                {lifeState _op == "INCAPACITATED"} ||
+                {_op getVariable ["ACE_isUnconscious", false]} ||
+                {!local _op}
+            };
         };
     };
 

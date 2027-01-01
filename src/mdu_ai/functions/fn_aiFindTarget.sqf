@@ -133,7 +133,7 @@ private _bestScore = 1e9;
 
             if (_dist <= _effMax) then {
                 private _isUavCand = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
-                private _eyeFrom = if (_drone isKindOf "Air") then {_dPos vectorAdd [0, 0, -0.45]} else {_dPos vectorAdd [0, 0, 1.5]};
+                private _eyeFrom = if (_drone isKindOf "Air") then {_dPos vectorAdd [0, 0, -0.45]} else {_dPos vectorAdd [0, 0, 2.0]};
                 private _eyeTo = _cPos vectorAdd [0, 0, if (_isUavCand) then {0.25} else {1.1}];
                 private _vis = [_drone, "VIEW", _cand] checkVisibility [_eyeFrom, _eyeTo];
                 private _losClear = (_vis > 0.08) || {_dist < 55} || {

@@ -29,12 +29,13 @@ private _isStopped = {
     {!isNull ((UAVControl _drone) param [0, objNull])}
 };
 
+private _handedOff = false;
 while {!(call _isStopped)} do {
     if (!local _drone) exitWith {
-        _drone setVariable ["mdu_ai_running", false, true];
+        _handedOff = true;
         private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
         if !(_reArgs isEqualTo []) then {
-            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+            [_drone, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
         };
     };
     private _nearPlayer = true;
@@ -104,4 +105,4 @@ while {!(call _isStopped)} do {
     sleep (if (_isFixedWing) then {3.0} else {if (!_nearPlayer) then {2.0} else {0.15}});
 };
 
-if (!isNull _drone) then {_drone setVariable ["mdu_ai_running", false, true];};
+if (!isNull _drone && {!_handedOff}) then {_drone setVariable ["mdu_ai_running", false, true];};

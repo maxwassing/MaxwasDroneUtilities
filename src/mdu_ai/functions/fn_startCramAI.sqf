@@ -32,7 +32,8 @@ params [
     ["_playSiren", true, [true]],
     ["_detectFiber", true, [true]],
     ["_filter", "DRONES", [""]],
-    ["_unlimitedAmmo", false, [false]]
+    ["_unlimitedAmmo", false, [false]],
+    ["_isHandoff", false, [false]]
 ];
 
 if (_engageRange <= 0) then {
@@ -41,9 +42,9 @@ if (_engageRange <= 0) then {
 
 if (isNull _turret || {!alive _turret}) exitWith {};
 if (!local _turret) exitWith {
-    [_turret, _engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo] remoteExecCall ["MDU_fnc_startCramAI", _turret];
+    [_turret, _engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo, _isHandoff] remoteExecCall ["MDU_fnc_startCramAI", _turret];
 };
-if (_turret getVariable ["mdu_cram_running", false]) exitWith {};
+if (!_isHandoff && {_turret getVariable ["mdu_cram_running", false]}) exitWith {};
 
 // Ensure autonomous turret has an AI gunner crew
 if (isNull (gunner _turret)) then {
@@ -173,13 +174,14 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
         _best
     };
 
+    private _handedOff = false;
     while {!(call _isStopped)} do {
         // Seamless MP / HC locality handoff if Zeus or HC transfers turret ownership
         if (!local _turret) exitWith {
-            _turret setVariable ["mdu_cram_running", false, true];
+            _handedOff = true;
             private _re = _turret getVariable ["mdu_cram_args", []];
             if !(_re isEqualTo []) then {
-                ([_turret] + _re) remoteExecCall ["MDU_fnc_startCramAI", _turret];
+                ([_turret] + _re + [true]) remoteExecCall ["MDU_fnc_startCramAI", _turret];
             };
         };
 
@@ -308,7 +310,7 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
         };
     };
 
-    if (!isNull _turret) then {
+    if (!isNull _turret && {!_handedOff}) then {
         _turret setVariable ["mdu_cram_running", false, true];
     };
 };

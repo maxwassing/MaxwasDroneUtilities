@@ -64,12 +64,13 @@ private _isStopped = {
     {!isNull ((UAVControl _drone) param [0, objNull])}
 };
 
+private _handedOff = false;
 while {!(call _isStopped) && {!_switchedToScout}} do {
     if (!local _drone) exitWith {
-        _drone setVariable ["mdu_ai_running", false, true];
+        _handedOff = true;
         private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
         if !(_reArgs isEqualTo []) then {
-            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+            [_drone, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
         };
     };
     // LOD check: sleep lightly if no players are near (protects server FPS; mdu_ai_alwaysActive overrides for Zeus demos)
@@ -142,15 +143,15 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
                 private _horizErr = (getPosASL _drone) distance2D _aimASL;
                 private _altOk = (_curAltOverTgt >= 24) && {_curAltOverTgt <= 75};
 
-                if (_horizErr > 4.2 || {!_altOk}) then {
+                if (_horizErr > 6.0 || {!_altOk}) then {
                     _hoverStart = -1;
                     [_drone, _aimASL, 17, 0.26, true] call MDU_fnc_aiSteerTo;
                 } else {
-                    // Stabilize overhead for ~0.85s before dropping
+                    // Stabilize overhead for ~0.65s before dropping
                     [_drone, _aimASL, 4, 0.40, false] call MDU_fnc_aiSteerTo;
                     if (_hoverStart < 0) then {_hoverStart = diag_tickTime;};
 
-                    if ((diag_tickTime - _hoverStart) >= 0.85) then {
+                    if ((diag_tickTime - _hoverStart) >= 0.65) then {
                         if !(_drone getVariable ["mdu_trainingSafe", false]) then {
                             if (_usesRealWeapon) then {
                                 // Physically release 1 real pylon bomb from the drone's own weapon!
@@ -184,6 +185,7 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
                         _lastDropTime = diag_tickTime;
                         _hoverStart = -1;
                         _dropAlt = 40 + (random 14);
+                        _drone setVariable ["mdu_dropper_drops", (_drone getVariable ["mdu_dropper_drops", 0]) + 1, true];
 
                         if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
                             private _leftNow = if (_usesRealWeapon) then {[_drone, _realDropWpn] call _getRealAmmoLeft} else {_payload};
@@ -197,4 +199,4 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
     };
 };
 
-if (!isNull _drone && {!_switchedToScout}) then {_drone setVariable ["mdu_ai_running", false, true];};
+if (!isNull _drone && {!_switchedToScout} && {!_handedOff}) then {_drone setVariable ["mdu_ai_running", false, true];};

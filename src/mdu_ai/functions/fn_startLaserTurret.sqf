@@ -24,14 +24,15 @@ params [
     ["_range", 0, [0]],
     ["_minElev", 4, [0]],
     ["_burnSec", 2.6, [0]],
-    ["_filter", "DRONES", [""]]
+    ["_filter", "DRONES", [""]],
+    ["_isHandoff", false, [false]]
 ];
 
 if (isNull _turret || {!alive _turret}) exitWith {};
 if (!local _turret) exitWith {
-    [_turret, _range, _minElev, _burnSec, _filter] remoteExecCall ["MDU_fnc_startLaserTurret", _turret];
+    [_turret, _range, _minElev, _burnSec, _filter, _isHandoff] remoteExecCall ["MDU_fnc_startLaserTurret", _turret];
 };
-if (_turret getVariable ["mdu_hel_running", false]) exitWith {};
+if (!_isHandoff && {_turret getVariable ["mdu_hel_running", false]}) exitWith {};
 
 if (_range <= 0) then {
     _range = missionNamespace getVariable ["mdu_ai_laserTurretRange", 700];
@@ -39,6 +40,8 @@ if (_range <= 0) then {
 _range = _range max 150;
 _burnSec = _burnSec max 1.0;
 
+private _gen = (_turret getVariable ["mdu_hel_gen", 0]) + 1;
+_turret setVariable ["mdu_hel_gen", _gen, true];
 _turret setVariable ["mdu_hel_running", true, true];
 _turret setVariable ["mdu_hel_args", [_range, _minElev, _burnSec, _filter], true];
 
@@ -48,8 +51,8 @@ mdu_laser_turretSources = (mdu_laser_turretSources select {!isNull _x && {alive 
 mdu_laser_turretSources pushBackUnique _turret;
 publicVariable "mdu_laser_turretSources";
 
-[_turret, _range, _minElev, _burnSec, toUpper _filter] spawn {
-    params ["_t", "_maxR", "_minEl", "_baseBurn", "_flt"];
+[_turret, _range, _minElev, _burnSec, toUpper _filter, _gen] spawn {
+    params ["_t", "_maxR", "_minEl", "_baseBurn", "_flt", "_myGen"];
 
     private _side = side group _t;
     if (_side isEqualTo sideUnknown || {_side isEqualTo civilian}) then {
@@ -63,6 +66,7 @@ publicVariable "mdu_laser_turretSources";
     private _beamOn = false;
     private _lastHum = -10;
     private _lastDazzle = -10;
+    private _handedOff = false;
 
     private _clearHelBeam = {
         if (_beamOn) then {
@@ -71,12 +75,12 @@ publicVariable "mdu_laser_turretSources";
         };
     };
 
-    while {!isNull _t && {alive _t} && {_t getVariable ["mdu_hel_running", false]}} do {
+    while {!isNull _t && {alive _t} && {_t getVariable ["mdu_hel_running", false]} && {(_t getVariable ["mdu_hel_gen", _myGen]) == _myGen}} do {
         if (!local _t) exitWith {
-            _t setVariable ["mdu_hel_running", false, true];
+            _handedOff = true;
             call _clearHelBeam;
             private _a = _t getVariable ["mdu_hel_args", [_maxR, _minEl, _baseBurn, _flt]];
-            [_t, _a select 0, _a select 1, _a select 2, _a select 3] remoteExecCall ["MDU_fnc_startLaserTurret", _t];
+            [_t, _a select 0, _a select 1, _a select 2, _a select 3, true] remoteExecCall ["MDU_fnc_startLaserTurret", _t];
         };
 
         private _now = diag_tickTime;
@@ -191,8 +195,10 @@ publicVariable "mdu_laser_turretSources";
         };
     };
 
-    call _clearHelBeam;
-    if (!isNull _t) then {
-        _t setVariable ["mdu_hel_running", false, true];
+    if (!_handedOff) then {
+        call _clearHelBeam;
+        if (!isNull _t) then {
+            _t setVariable ["mdu_hel_running", false, true];
+        };
     };
 };

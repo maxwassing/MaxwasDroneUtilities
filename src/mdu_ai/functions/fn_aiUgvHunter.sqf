@@ -30,12 +30,13 @@ private _isStopped = {
     {!isNull ((UAVControl _ugv) param [0, objNull])}
 };
 
+private _handedOff = false;
 while {!(call _isStopped)} do {
     if (!local _ugv) exitWith {
-        _ugv setVariable ["mdu_ai_running", false, true];
+        _handedOff = true;
         private _reArgs = _ugv getVariable ["mdu_ai_initArgs", []];
         if !(_reArgs isEqualTo []) then {
-            [_ugv, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _ugv];
+            [_ugv, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _ugv];
         };
     };
     ([_ugv, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
@@ -84,10 +85,10 @@ while {!(call _isStopped)} do {
                 if (!surfaceIsWater _wp) then {
                     (driver _ugv) doMove _wp;
                 };
-                sleep 6.0;
+                sleep 3.5;
             };
         };
     };
 };
 
-if (!isNull _ugv) then {_ugv setVariable ["mdu_ai_running", false, true];};
+if (!isNull _ugv && {!_handedOff}) then {_ugv setVariable ["mdu_ai_running", false, true];};

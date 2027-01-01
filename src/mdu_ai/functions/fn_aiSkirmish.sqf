@@ -25,8 +25,8 @@ params [
 
 private _grp = group driver _drone;
 if (!isNull _grp) then {
-    _grp setBehaviour "COMBAT";
-    _grp setCombatMode "RED";
+    _grp setBehaviour "AWARE";
+    _grp setCombatMode "YELLOW";
 };
 
 // Give Western Sahara lxWS_fnc_DroneWeapon init ~0.8s to finish mounting the rifle on turret [0]
@@ -109,12 +109,13 @@ private _isStopped = {
     {!isNull ((UAVControl _drone) param [0, objNull])}
 };
 
+private _handedOff = false;
 while {!(call _isStopped)} do {
     if (!local _drone) exitWith {
-        _drone setVariable ["mdu_ai_running", false, true];
+        _handedOff = true;
         private _reArgs = _drone getVariable ["mdu_ai_initArgs", []];
         if !(_reArgs isEqualTo []) then {
-            [_drone, _reArgs select 0, _reArgs select 1] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+            [_drone, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
         };
     };
 
@@ -222,13 +223,12 @@ while {!(call _isStopped)} do {
                         {!(lineIntersects [_eyeFrom, _tAimASL, _drone, _target])}
                     };
 
-                    // Keep turret smoothly tracking target WITHOUT uncontrolled full-auto doFire spray!
+                    // Keep turret smoothly tracking target with doWatch ONLY (prevents autonomous full-auto spray outside burst!)
                     if (!(_drone getVariable ["mdu_trainingSafe", false]) && {_dist <= _engageRange} && {_wpn != ""}) then {
                         if (!isNull _grp) then {_grp reveal [_target, 4];};
                         if (_useTurret) then {
                             _drone selectWeaponTurret [_wpn, [0]];
                             _gunner doWatch _target;
-                            _gunner doTarget _target;
                         };
                     };
 
@@ -295,4 +295,4 @@ while {!(call _isStopped)} do {
     };
 };
 
-if (!isNull _drone) then {_drone setVariable ["mdu_ai_running", false, true];};
+if (!isNull _drone && {!_handedOff}) then {_drone setVariable ["mdu_ai_running", false, true];};

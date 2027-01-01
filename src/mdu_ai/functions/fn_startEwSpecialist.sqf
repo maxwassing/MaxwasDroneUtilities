@@ -111,7 +111,15 @@ _unit setVariable ["mdu_ew_specArgs", [_detectRange, _relayRad, _allowArty], tru
             };
         };
 
-        sleep 3.0;
+        private _nextTick = diag_tickTime + 3.0;
+        waitUntil {
+            sleep 0.4;
+            diag_tickTime >= _nextTick ||
+            {isNull _u} ||
+            {!alive _u} ||
+            {!(_u getVariable ["mdu_ew_specActive", false])} ||
+            {!local _u}
+        };
     };
 
     if (!isNull _u) then {

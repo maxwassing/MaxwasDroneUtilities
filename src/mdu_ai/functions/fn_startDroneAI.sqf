@@ -12,14 +12,15 @@
 params [
     ["_drone", objNull, [objNull]],
     ["_style", "AUTO", [""]],
-    ["_opts", [], [[]]]
+    ["_opts", [], [[]]],
+    ["_isHandoff", false, [false]]
 ];
 
 if (isNull _drone || {!alive _drone}) exitWith {};
 if (!local _drone) exitWith {
-    [_drone, _style, _opts] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
+    [_drone, _style, _opts, _isHandoff] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
 };
-if (_drone getVariable ["mdu_ai_running", false]) exitWith {};
+if (!_isHandoff && {_drone getVariable ["mdu_ai_running", false]}) exitWith {};
 
 // Ensure the drone has an active AI crew so Arma flight physics & side work
 if (count crew _drone == 0) then {

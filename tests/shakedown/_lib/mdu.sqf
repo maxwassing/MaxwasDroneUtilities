@@ -36,6 +36,9 @@ createHashMapFromArray [
                 _x setVariable ["mdu_ai_stop", true, true];
                 _x setVariable ["mdu_cram_stop", true, true];
                 _x setVariable ["mdu_alarm_active", false, true];
+                _x setVariable ["mdu_hel_running", false, true];
+                _x setVariable ["mdu_ew_specActive", false, true];
+                _x setVariable ["mdu_laser_beam", [false], true];
                 {deleteVehicle _x;} forEach (crew _x);
                 deleteVehicle _x;
             };

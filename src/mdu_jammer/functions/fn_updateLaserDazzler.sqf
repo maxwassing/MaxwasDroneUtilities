@@ -26,8 +26,9 @@ if (_role != "DAZZLER") exitWith {
     call _clearBeam;
 };
 
-private _curWpn = if (!isNull player && {alive player}) then {currentWeapon player} else {""};
-private _holdingESD = (_curWpn != "") && {[_curWpn] call MDU_fnc_isEwGun};
+private _uncon = isNull player || {!alive player} || {lifeState player == "INCAPACITATED"} || {player getVariable ["ACE_isUnconscious", false]};
+private _curWpn = if (!_uncon) then {currentWeapon player} else {""};
+private _holdingESD = (!_uncon) && {_curWpn != ""} && {[_curWpn] call MDU_fnc_isEwGun};
 
 if (!_holdingESD || {!(missionNamespace getVariable ["mdu_jam_esdFireDown", false])} || {visibleMap} || {dialog}) exitWith {
     call _clearBeam;

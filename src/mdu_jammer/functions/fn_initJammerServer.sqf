@@ -25,7 +25,7 @@ if (isNil "mdu_jammer_staticSources") then {
 
         // Collect active player Jammer Backpacks (allPlayers is 5-10x lighter than allUnits on large clan servers!)
         {
-            if (!isNull _x && {alive _x}) then {
+            if (!isNull _x && {alive _x} && {lifeState _x != "INCAPACITATED"}) then {
                 private _st = _x getVariable ["mdu_jammerState", [false, 0, 0]];
                 if (_st param [0, false]) then {
                     private _rad = _st param [1, 100];
@@ -36,8 +36,19 @@ if (isNil "mdu_jammer_staticSources") then {
             };
         } forEach allPlayers;
 
-        // Prune dead/null static or vehicle jammers and collect active ones
+        // Prune dead/null static jammers and HEL laser turrets (sync publicVariable ONLY when entries are actually removed!)
+        private _staticBefore = count mdu_jammer_staticSources;
         mdu_jammer_staticSources = mdu_jammer_staticSources select {!isNull _x && {alive _x}};
+        if ((count mdu_jammer_staticSources) != _staticBefore) then {
+            publicVariable "mdu_jammer_staticSources";
+        };
+        if (!isNil "mdu_laser_turretSources") then {
+            private _helBefore = count mdu_laser_turretSources;
+            mdu_laser_turretSources = mdu_laser_turretSources select {!isNull _x && {alive _x}};
+            if ((count mdu_laser_turretSources) != _helBefore) then {
+                publicVariable "mdu_laser_turretSources";
+            };
+        };
         {
             private _st = _x getVariable ["mdu_jammerState", [false, 0, 1]];
             if (_st param [0, false]) then {

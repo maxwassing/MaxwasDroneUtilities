@@ -52,7 +52,7 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
         private _disp = findDisplay 46;
         _disp displayAddEventHandler ["MouseButtonDown", {
             params ["", "_btn"];
-            if (_btn == 0 && {!visibleMap} && {!dialog} && {alive player}) then {
+            if (_btn == 0 && {!visibleMap} && {!dialog} && {alive player} && {lifeState player != "INCAPACITATED"} && {!(player getVariable ["ACE_isUnconscious", false])}) then {
                 private _cw = currentWeapon player;
                 if ([_cw] call MDU_fnc_isEwGun) exitWith {
                     mdu_jam_esdFireDown = true;
@@ -90,7 +90,7 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
         _disp displayAddEventHandler ["KeyDown", {
             params ["", "_dik", "_shift", "_ctrl", "_alt"];
             if (_shift || {_ctrl} || {_alt} || {visibleMap} || {dialog}) exitWith {false};
-            if (isNull player || {!alive player}) exitWith {false};
+            if (isNull player || {!alive player} || {lifeState player == "INCAPACITATED"} || {player getVariable ["ACE_isUnconscious", false]}) exitWith {false};
             if !([currentWeapon player] call MDU_fnc_isEwGun) exitWith {false};
             if (_dik in (actionKeys "reloadMagazine")) exitWith {
                 ["GUN"] call MDU_fnc_reloadJammer;

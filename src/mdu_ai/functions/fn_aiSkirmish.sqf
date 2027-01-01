@@ -169,6 +169,7 @@ while {!(call _isStopped)} do {
                 (driver _drone) doMove _wp;
                 sleep 2.0;
             } else {
+                [_drone, _side, 220] call MDU_fnc_aiAlertGround;
                 if (_holdFire || {_transitOnly} || {time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])}) then {
                     _target = objNull;
                 } else {

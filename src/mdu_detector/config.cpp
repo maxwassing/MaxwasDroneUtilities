@@ -199,12 +199,12 @@ class CfgSounds {
     };
     class MDU_Alarm_CRAM {
         name = "MDU FOB C-RAM Incoming Drone Klaxon";
-        sound[] = {"mdu_detector\sounds\mdu_alarm_cram.wav", 3.8, 1, 900};
+        sound[] = {"mdu_detector\sounds\mdu_alarm_cram.wav", 3.5, 1, 300};
         titles[] = {};
     };
     class MDU_Alarm_Radar {
         name = "MDU FOB Radar Warning Alarm";
-        sound[] = {"mdu_detector\sounds\mdu_alarm_radar.wav", 3.5, 1, 850};
+        sound[] = {"mdu_detector\sounds\mdu_alarm_radar.wav", 3.2, 1, 300};
         titles[] = {};
     };
 };

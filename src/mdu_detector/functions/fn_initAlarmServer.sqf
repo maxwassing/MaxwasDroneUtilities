@@ -102,7 +102,7 @@ if (isNil "mdu_detector_alarmSources") then {
                             "mdu_detector\sounds\mdu_alarm_cram.wav"
                         };
                         private _sndPos = _aPos vectorAdd [0, 0, 2.5];
-                        playSound3D [_wav, _alarm, false, _sndPos, 4.2, 1.0, _audDist max 150];
+                        playSound3D [_wav, _alarm, false, _sndPos, 3.5, 1.0, _audDist max 60];
                     };
                 } else {
                     // 4.5s hysteresis before clearing alarm so brief dropouts don't stutter

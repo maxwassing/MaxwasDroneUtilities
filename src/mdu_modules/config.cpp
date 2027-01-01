@@ -654,9 +654,9 @@ class CfgVehicles {
             class AlarmRadius: Edit {
                 property = "MDU_Alarm_Radius";
                 displayName = "Detection Radius (m)";
-                tooltip = "Radius in meters around the synced loudspeaker, tower, vehicle, or module where airborne drones trigger the alarm.";
+                tooltip = "Radius in meters around the synced loudspeaker, tower, vehicle, or module where airborne drones trigger the alarm (default 500m).";
                 typeName = "NUMBER";
-                defaultValue = "650";
+                defaultValue = "500";
             };
             class AlarmSide: Combo {
                 property = "MDU_Alarm_Side";
@@ -686,9 +686,9 @@ class CfgVehicles {
             class AudibleRange: Edit {
                 property = "MDU_Alarm_Audible";
                 displayName = "Siren Audible Distance (m)";
-                tooltip = "Maximum distance in meters at which the 3D siren carries before naturally fading out (default 850m for realistic FOB loudspeaker reach).";
+                tooltip = "Maximum distance in meters at which the 3D siren carries before naturally fading out (default 300m for balanced local FOB reach).";
                 typeName = "NUMBER";
-                defaultValue = "850";
+                defaultValue = "300";
             };
             class FlashingLight: Checkbox {
                 property = "MDU_Alarm_Light";

@@ -115,7 +115,7 @@ private _hcOwner = ["resolve hc1 clientOwner and place p1", {
         [_x, objNull, "EMP_GUN", "CRASH"] call MDU_fnc_jamDroneLocal;
         [_x, objNull] call MDU_fnc_hijackDroneServer;
         [_x, objNull, 5, true] call MDU_fnc_dazzleDroneLocal;
-        [_x, 650, "WEST", "CRAM", 850, true, false] call MDU_fnc_registerDroneAlarm;
+        [_x, 500, "WEST", "CRAM", 300, true, false] call MDU_fnc_registerDroneAlarm;
         [_x, 120, true, west] call MDU_fnc_registerStaticJammer;
         [_x, "STRIKE_HARD", objNull, [0, 0, 0]] call MDU_fnc_issueDroneOrder;
         [_x, 500, false] call MDU_fnc_scanDrones;
@@ -153,7 +153,7 @@ private _hcOwner = ["resolve hc1 clientOwner and place p1", {
     [_hel2, 700, 4, 2.0, "DRONES"] call MDU_fnc_startLaserTurret;
     [_cram, 500, 5, true, false, true, "DRONES", true] call MDU_fnc_startCramAI;
     [_jamV, 110, true, west] call MDU_fnc_registerStaticJammer;
-    [_alP, 700, "WEST", "CRAM", 850, true, false] call MDU_fnc_registerDroneAlarm;
+    [_alP, 500, "WEST", "CRAM", 300, true, false] call MDU_fnc_registerDroneAlarm;
 
     // 24 simultaneous AI drones (BLITZ, STALKER, DROPPER, SKIRMISH, INTERCEPTOR, SCOUT, incl. 8 Fiber-Optic!)
     private _styles = ["BLITZ", "STALKER", "DROPPER", "SCOUT", "INTERCEPTOR", "BLITZ"];

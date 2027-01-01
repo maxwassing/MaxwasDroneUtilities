@@ -15,10 +15,10 @@ if (isNil "MDU_fnc_registerDroneAlarm") exitWith {
     diag_log "[MDU] DroneAlarm module skipped: mdu_detector.pbo is not loaded.";
 };
 
-private _radius     = (_logic getVariable ["AlarmRadius", 650]) max 100;
+private _radius     = (_logic getVariable ["AlarmRadius", 500]) max 100;
 private _sideStr    = _logic getVariable ["AlarmSide", "AUTO"];
 private _soundStyle = _logic getVariable ["AlarmSound", "CRAM"];
-private _audRange   = (_logic getVariable ["AudibleRange", 850]) max 80;
+private _audRange   = (_logic getVariable ["AudibleRange", 300]) max 60;
 private _useLight   = _logic getVariable ["FlashingLight", true];
 private _detFiber   = _logic getVariable ["DetectFiberOptic", false];
 

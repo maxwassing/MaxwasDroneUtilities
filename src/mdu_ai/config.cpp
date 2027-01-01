@@ -31,6 +31,8 @@ class CfgFunctions {
             file = "\mdu_ai\functions";
             class startDroneAI {};
             class aiGetAnchor {};
+            class aiAlertGround {};
+            class revealDroneLocal {};
             class aiShareIntel {};
             class aiFindTarget {};
             class aiSteerTo {};
@@ -53,6 +55,7 @@ class CfgFunctions {
 class CfgRemoteExec {
     class Functions {
         class MDU_fnc_startDroneAI      { allowedTargets = 0; };
+        class MDU_fnc_revealDroneLocal  { allowedTargets = 0; };
         class MDU_fnc_issueDroneOrder   { allowedTargets = 0; };
         class MDU_fnc_startUAVOperator  { allowedTargets = 0; };
         class MDU_fnc_startEwSpecialist { allowedTargets = 0; };

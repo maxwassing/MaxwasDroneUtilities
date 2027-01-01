@@ -302,8 +302,33 @@ mdu_smoke_started = true;
     private _fpvFound = [_fpvDrone, east, 400, "ALL", false] call MDU_fnc_aiFindTarget;
     private _airLockOk = (_intFound isEqualTo _bluTgtUav) && {!(_fpvFound isEqualTo _bluTgtUav)};
 
-    ["T08_DroneAI_And_Interceptor", _allRunning && _detBoundsOk && _airLockOk, format ["run=%1 dets=%2 intLock=%3 fpvIgnoresUav=%4", _allRunning, _detRanges, _intFound isEqualTo _bluTgtUav, !(_fpvFound isEqualTo _bluTgtUav)]] call _assert;
-    {private _u = _x; {deleteVehicle _x;} forEach (crew _u + [_u]);} forEach (_aiDrones + [_bluTgtUav]);
+    // Verify combat drone un-captive (defeats ArmaFPV FPV_isUavCaptive=true) + realistic close-range ground AI reveal!
+    private _gndGrp = createGroup [west, true];
+    private _gndUnit = _gndGrp createUnit ["B_Soldier_F", [2950, 2950, 0], [], 0, "NONE"];
+    private _capDrn = createVehicle ["O_UAV_01_F", [2950, 3035, 35], [], 0, "FLY"];
+    createVehicleCrew _capDrn;
+    _capDrn setPosATL [2950, 3035, 35];
+    _capDrn engineOn true;
+    _capDrn setCaptive true;
+    _capDrn setVariable ["mdu_ai_alwaysActive", true, true];
+    [_capDrn, "BLITZ", [AGLToASL [2950, 3035, 35], 120, 300, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+
+    // Training drone MUST stay untouched (not revealed to ground AI)
+    private _trnDrn = createVehicle ["O_UAV_01_F", [2990, 3025, 35], [], 0, "FLY"];
+    createVehicleCrew _trnDrn;
+    _trnDrn setPosATL [2990, 3025, 35];
+    _trnDrn engineOn true;
+    _trnDrn setCaptive true;
+    _trnDrn setVariable ["mdu_trainingSafe", true, true];
+    _trnDrn setVariable ["mdu_ai_alwaysActive", true, true];
+    [_trnDrn, "SCOUT", [AGLToASL [2990, 3025, 35], 120, 300, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    sleep 0.5;
+    private _uncaptiveOk = !(captive _capDrn) && {captive _trnDrn};
+    private _revealOk = ((_gndGrp knowsAbout _capDrn) >= 2.2) && {(_gndGrp knowsAbout _trnDrn) < 0.5};
+
+    ["T08_DroneAI_And_Interceptor", _allRunning && _detBoundsOk && _airLockOk && _uncaptiveOk && _revealOk, format ["run=%1 dets=%2 intLock=%3 fpvIgnoresUav=%4 uncap=%5 rev=%6/%7", _allRunning, _detRanges, _intFound isEqualTo _bluTgtUav, !(_fpvFound isEqualTo _bluTgtUav), _uncaptiveOk, round ((_gndGrp knowsAbout _capDrn) * 10) / 10, round ((_gndGrp knowsAbout _trnDrn) * 10) / 10]] call _assert;
+    {private _u = _x; {deleteVehicle _x;} forEach (crew _u + [_u]);} forEach (_aiDrones + [_bluTgtUav, _capDrn, _trnDrn]);
+    deleteVehicle _gndUnit; deleteGroup _gndGrp;
 
     // -------------------------------------------------------------------------
     // TEST 9: Swarm (>= 1150m) & Safe Training Spawner
@@ -384,10 +409,11 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _fenDrone + [_fenDrone, _box, _obs]);
 
     // -------------------------------------------------------------------------
-    // TEST 11: Static Drone Alarm / FOB Siren (850m default carry) + Fiber-Optic Immunity
+    // TEST 11: Static Drone Alarm / FOB Siren (500m detect / 300m audible carry) + Fiber-Optic Immunity
     // -------------------------------------------------------------------------
     private _pole = createVehicle ["Land_Loudspeakers_F", [4500, 4500, 0], [], 0, "NONE"];
-    [_pole, 650, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
+    [_pole, 500, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
+    private _alarmRad = (_pole getVariable ["mdu_alarm_cfg", []]) param [0, 0];
     private _alarmAud = (_pole getVariable ["mdu_alarm_cfg", []]) param [3, 0];
     sleep 1.4;
     private _calmInit = !(_pole getVariable ["mdu_alarm_active", false]);
@@ -404,11 +430,11 @@ mdu_smoke_started = true;
     sleep 5.6;
     private _clearedFO = !(_pole getVariable ["mdu_alarm_active", false]);
 
-    ["T11_Static_Drone_Alarm", _calmInit && _triggeredOn && _clearedFO && {_alarmAud >= 800}, format ["calm=%1 triggered=%2 clearedFiber=%3 audible=%4m", _calmInit, _triggeredOn, _clearedFO, _alarmAud]] call _assert;
+    ["T11_Static_Drone_Alarm", _calmInit && _triggeredOn && _clearedFO && {_alarmRad == 500} && {_alarmAud == 300}, format ["calm=%1 triggered=%2 clearedFiber=%3 rad=%4m audible=%5m", _calmInit, _triggeredOn, _clearedFO, _alarmRad, _alarmAud]] call _assert;
     {deleteVehicle _x;} forEach (crew _alDrone + [_alDrone, _pole]);
 
     // -------------------------------------------------------------------------
-    // TEST 12: Live Praetorian 1C (B_AAA_System_01_F) C-RAM Anti-Drone Engagement
+    // TEST 12: Live Praetorian 1C + MRAP HMG (Fennek-style) C-RAM Anti-Drone Engagement
     // -------------------------------------------------------------------------
     private _cram = createVehicle ["B_AAA_System_01_F", [5500, 5500, 0], [], 0, "NONE"];
     createVehicleCrew _cram;
@@ -416,18 +442,31 @@ mdu_smoke_started = true;
     private _ammoBefore = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
     [_cram, 0, 5, true, true, true, "DRONES", false] call MDU_fnc_startCramAI;
 
+    // Also test a manned HMG MRAP (same 12.7mm turret class as LAB 12 Fennek HMG) at 320m without airburst!
+    private _hmgVeh = createVehicle ["B_MRAP_01_hmg_F", [5800, 5500, 0], [], 0, "NONE"];
+    createVehicleCrew _hmgVeh;
+    private _hmgWpn = ((_hmgVeh weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher", "SmokeLauncher"]) param [0, ""];
+    private _hmgAmmo0 = if (_hmgWpn != "") then {_hmgVeh ammo _hmgWpn} else {0};
+    [_hmgVeh, 320, 5, false, false, true, "DRONES", false] call MDU_fnc_startCramAI;
+
     // Spawn airborne OPFOR drone 260m away at 75m altitude (+16 deg elevation -> valid C-RAM air target!)
     private _cramTgt = createVehicle ["O_UAV_01_F", [5500, 5760, 75], [], 0, "FLY"];
     createVehicleCrew _cramTgt;
     _cramTgt setPosATL [5500, 5760, 75];
     _cramTgt engineOn true;
 
+    private _hmgTgt = createVehicle ["O_UAV_01_F", [5800, 5660, 42], [], 0, "FLY"];
+    createVehicleCrew _hmgTgt;
+    _hmgTgt setPosATL [5800, 5660, 42];
+    _hmgTgt engineOn true;
+
     private _tEnd = diag_tickTime + 11.0;
-    waitUntil {sleep 0.25; !alive _cramTgt || {diag_tickTime > _tEnd}};
+    waitUntil {sleep 0.25; (!alive _cramTgt && {(_hmgWpn != "" && {(_hmgVeh ammo _hmgWpn) < _hmgAmmo0})}) || {diag_tickTime > _tEnd}};
     private _ammoAfter = if (_cramWpn != "") then {_cram ammo _cramWpn} else {0};
-    private _cramOk = (!alive _cramTgt) && {_ammoAfter < _ammoBefore};
-    ["T12_CRAM_Praetorian_Live", _cramOk, format ["wpn=%1 ammo=%2->%3 tgtAlive=%4", _cramWpn, _ammoBefore, _ammoAfter, alive _cramTgt]] call _assert;
-    {deleteVehicle _x;} forEach (crew _cram + [_cram] + crew _cramTgt + [_cramTgt]);
+    private _hmgAmmo1 = if (_hmgWpn != "") then {_hmgVeh ammo _hmgWpn} else {0};
+    private _cramOk = (!alive _cramTgt) && {_ammoAfter < _ammoBefore} && {_hmgWpn != ""} && {_hmgAmmo1 < _hmgAmmo0};
+    ["T12_CRAM_Praetorian_Live", _cramOk, format ["cramWpn=%1 ammo=%2->%3 tgtAlive=%4 | hmgWpn=%5 ammo=%6->%7", _cramWpn, _ammoBefore, _ammoAfter, alive _cramTgt, _hmgWpn, _hmgAmmo0, _hmgAmmo1]] call _assert;
+    {deleteVehicle _x;} forEach (crew _cram + [_cram] + crew _cramTgt + [_cramTgt] + crew _hmgVeh + [_hmgVeh] + crew _hmgTgt + [_hmgTgt]);
 
     // -------------------------------------------------------------------------
     // TEST 13: Armed OPFOR Gun-Drone (MQ-12 Falcon + Dual Minigun Pods) Live SKIRMISH
@@ -891,7 +930,7 @@ def main() -> int:
     rpt_file: Path | None = None
     finished = False
     t0 = time.time()
-    timeout_s = 75.0
+    timeout_s = 95.0
 
     try:
         while (time.time() - t0) < timeout_s:

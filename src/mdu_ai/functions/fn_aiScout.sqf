@@ -73,6 +73,7 @@ while {!(call _isStopped)} do {
     // Periodically scan for hostiles -> relay to MDU swarm, LAMBS squads/arty, AND friendly MDU AR Visors!
     if ((diag_tickTime - _lastRelay) >= 2.2) then {
         _lastRelay = diag_tickTime;
+        [_drone, _side, 140] call MDU_fnc_aiAlertGround;
         private _relayRad = missionNamespace getVariable ["mdu_ai_scoutAlertRange", 800];
         private _scanR = _detectRange * 1.15;
         private _spotted = [_drone, _side, _scanR, _targetFilter, false] call MDU_fnc_aiFindTarget;

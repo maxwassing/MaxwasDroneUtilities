@@ -27,6 +27,21 @@ if (count crew _drone == 0) then {
     createVehicleCrew _drone;
 };
 
+// Clear ArmaFPV's delayed `setCaptive true` (FPV_isUavCaptive) on combat AI drones so
+// enemy infantry, vehicles & C-RAM can target attacking drones naturally (training drones stay untouched!)
+if !(_drone getVariable ["mdu_trainingSafe", false]) then {
+    if (captive _drone) then {_drone setCaptive false;};
+    {if (local _x && {captive _x}) then {_x setCaptive false;};} forEach (crew _drone);
+    [_drone] spawn {
+        params ["_d"];
+        sleep 0.65;
+        if (!isNull _d && {alive _d} && {local _d} && {!(_d getVariable ["mdu_trainingSafe", false])} && {!(_d getVariable ["mdu_jammed", false])}) then {
+            if (captive _d) then {_d setCaptive false;};
+            {if (local _x && {captive _x}) then {_x setCaptive false;};} forEach (crew _d);
+        };
+    };
+};
+
 private _uavSide = side group _drone;
 if (_uavSide isEqualTo sideUnknown || {_uavSide isEqualTo civilian}) then {
     _uavSide = [east, west, independent, east] param [getNumber (configOf _drone >> "side"), east];

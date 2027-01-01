@@ -1,4 +1,4 @@
-// @check MDU-04 Dedicated MP C-RAM live shootdown, 850m Static FOB Alarm & late-joining JIP client sync
+// @check MDU-04 Dedicated MP C-RAM live shootdown, 500m/300m Static FOB Alarm & late-joining JIP client sync
 // @tags mp cram alarm jip
 // @setups dedicated dedicated-ws lowtac-2p
 // @timeout 300
@@ -10,20 +10,22 @@ private _lib = call skd_lib_mdu;
     ["p2", AGLToASL [2808, 2800, 0], 0] call skd_fnc_place;
 }] call skd_fnc_step;
 
-private _fob = ["spawn Praetorian 1C C-RAM (1000m) and Static FOB Drone Alarm (850m)", {
+private _fob = ["spawn Praetorian 1C C-RAM (1000m) and Static FOB Drone Alarm (500m detect / 300m sound)", {
     private _cram = ["B_AAA_System_01_F", AGLToASL [2800, 2835, 0], 0] call skd_fnc_create;
     createVehicleCrew _cram;
 
     private _pole = ["Land_Loudspeakers_F", AGLToASL [2815, 2820, 0], 0] call skd_fnc_create;
-    [_pole, 650, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
+    [_pole, 500, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
 
     [{
         params ["_list"];
         [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
     }, [[_cram, _pole]]] call skd_fnc_cleanup;
 
+    private _rad = (_pole getVariable ["mdu_alarm_cfg", []]) param [0, 0];
     private _aud = (_pole getVariable ["mdu_alarm_cfg", []]) param [3, 0];
-    [_aud, "==", 850, "Static FOB Alarm defaults to 850m audible carry"] call skd_fnc_expect;
+    [_rad, "==", 500, "Static FOB Alarm defaults to 500m detection radius"] call skd_fnc_expect;
+    [_aud, "==", 300, "Static FOB Alarm defaults to 300m audible carry"] call skd_fnc_expect;
     [_cram, _pole]
 }] call skd_fnc_step;
 

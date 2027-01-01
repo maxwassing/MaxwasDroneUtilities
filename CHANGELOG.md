@@ -7,6 +7,12 @@ All notable additions, balance changes, and **removed features** are tracked her
 ## Unreleased / Latest
 
 ### Added
+* **Combat Drone Un-Captive (`setCaptive false`) + Realistic Close-Range Ground AI Awareness (`mdu_ai_groundReveal` = `true`):**
+  * Active attacking MDU drones (`!mdu_trainingSafe`) now automatically clear ArmaFPV's delayed `FPV_isUavCaptive` (`setCaptive false`) on start and inside AI loops so Crocus FPVs are never left untargetable/purple in SP, Eden, or MP while keeping safe training drones untouched.
+  * Added throttled (`2.4 s`) LOS-checked close-range ground awareness (`MDU_fnc_aiAlertGround` + `CfgRemoteExec`-whitelisted `MDU_fnc_revealDroneLocal`) so hostile infantry and armed vehicles within realistic visual/audible range (`140–220 m` with LOS) naturally spot buzzing drones and return fire (`knowsAbout 2.2–3.0`, never aimbot `4.0`; toggleable in CBA).
+* **Balanced Static FOB Drone Alarm & C-RAM Turret Hardening:**
+  * Tuned default `MDU_Module_DroneAlarm` / `MDU_fnc_registerDroneAlarm` ranges to **`500 m` detection radius** and **`300 m` max audible carry** (and lowered C-RAM built-in klaxon carry to `300 m`) so FOB sirens warn defenders clearly without echoing across the whole valley.
+  * Hardened `MDU_fnc_startCramAI` with automatic multi-turret gun path detection (`allTurrets` fallback) and `fireAtTarget`-first bursting so manned HMG vehicles (e.g., `NAF_Fennek_HMG_nfpw`, `B_MRAP_01_hmg_F`) engage drones cleanly with 12.7mm bursts and never accidentally fire smoke launchers.
 * **Custom MDU C-UAS Optical CLU Viewfinder (`RscOptics_MDU_CUAS` + `mdu_cuas_optics_ca.paa`):**
   * Completely replaced vanilla Arma 3's confusing Titan/Javelin `RscOptics_titan` overlay (`TOP / DIR / WFOV / MISSILE`) on `MDU_Launcher_CUAS` (`modelOptics = "\A3\Weapons_F\empty"`, `weaponInfoType = "RscOptics_MDU_CUAS"`) with a clean, purpose-built **MDU C-UAS CLU-2** optical scope (`2.5× / 5.0× / 9.4×` zoom, `DAY / NVG / TI-WHOT / TI-BHOT`).
   * Renders a true-circle **6.5° optical seeker reticle** (`mdu_cuas_optics_ca.paa`) dynamically color-coded by live seeker state (red `NO CLU POWER`, cyan-emerald `SEEKER READY`, amber `TRACKING XX%`, emerald `OPTICAL LOCK — FIRE!`) plus 4 non-overlapping tactical telemetry cards (CLU Battery `%`, HDG/EL, live lock progress bar, active canister & tube status, target range/alt/speed) engineered to stay clear of `@dui_gui` top compass/bottom radar and vanilla weapon UI, and hiding cleanly on frame 0 when exiting optics.

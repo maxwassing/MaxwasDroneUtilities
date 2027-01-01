@@ -706,6 +706,15 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_ai_groundReveal",
+    "CHECKBOX",
+    ["Nearby Ground AI Spot & Engage Drones", "Allows hostile infantry and armed vehicles within realistic close visual/audible range (~140-220m with LOS) to spot active attacking MDU drones and return fire instead of ignoring radarTarget=0 Crocus FPVs."],
+    _catAI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_ai_debugChat",
     "CHECKBOX",
     ["Drone AI Debug Notifications", "Show diagnostic chat messages for MDU Drone AI & UAV Operator state changes (useful while testing in Eden)."],

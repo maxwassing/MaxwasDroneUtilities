@@ -86,6 +86,7 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
         (driver _drone) doMove _wp;
         sleep 2.0;
     } else {
+        [_drone, _side, 200] call MDU_fnc_aiAlertGround;
         private _cooldown = missionNamespace getVariable ["mdu_ai_dropperCooldown", 7];
         private _ammoLeft = if (_usesRealWeapon) then {
             [_drone, _realDropWpn] call _getRealAmmoLeft

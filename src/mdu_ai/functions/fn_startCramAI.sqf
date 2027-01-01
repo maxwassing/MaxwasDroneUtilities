@@ -47,10 +47,37 @@ if (!local _turret) exitWith {
 if (!_isHandoff && {_turret getVariable ["mdu_cram_running", false]}) exitWith {};
 
 // Ensure autonomous turret has an AI gunner crew
-if (isNull (gunner _turret)) then {
+if (isNull (gunner _turret) && {count crew _turret == 0}) then {
     createVehicleCrew _turret;
 };
-private _gunner = gunner _turret;
+
+// Pick primary AA/HMG turret path and gun weapon across [0] and any other turrets (works on Praetorian, Cheetah, Fennek HMG, technicals!)
+private _nonGuns = ["Laserdesignator_mounted", "CMFlareLauncher", "SmokeLauncher", "Laserdesignator_pilotCamera"];
+private _candTurrets = [[0]] + ((allTurrets [_turret, false]) - [[0]]);
+private _turretPath = [0];
+private _gunWpn = "";
+{
+    private _tp = _x;
+    private _wpns = (_turret weaponsTurret _tp) - _nonGuns;
+    private _picked = "";
+    {
+        private _wl = toLower _x;
+        if (_wl find "missile" < 0 && {_wl find "titan" < 0} && {_wl find "horn" < 0} && {_wl find "smoke" < 0} && {_wl find "flare" < 0} && {_wl find "laser" < 0}) exitWith {
+            _picked = _x;
+        };
+    } forEach _wpns;
+    if (_picked == "" && {count _wpns > 0}) then {
+        private _nonHorn = _wpns findIf {private _l = toLower _x; (_l find "horn" < 0) && {_l find "smoke" < 0}};
+        if (_nonHorn >= 0) then {_picked = _wpns select _nonHorn;};
+    };
+    if (_picked != "") exitWith {
+        _turretPath = _tp;
+        _gunWpn = _picked;
+    };
+} forEach _candTurrets;
+
+private _gunner = _turret turretUnit _turretPath;
+if (isNull _gunner) then {_gunner = gunner _turret;};
 if (isNull _gunner) exitWith {};
 
 private _tSide = side group _turret;
@@ -64,23 +91,9 @@ if (!isNull _grp) then {
     _grp setCombatMode "RED";
 };
 
-// Enable vehicle active radar if present
+// Enable vehicle active radar if present (setAutonomous only for UAV turrets)
 _turret setVehicleRadar 1;
-_turret setAutonomous true;
-
-// Pick primary AA turret gun weapon (excluding flares/lasers/missiles if cannon exists)
-private _turretPath = [0];
-private _allTurretWpns = (_turret weaponsTurret _turretPath) - ["Laserdesignator_mounted", "CMFlareLauncher", "SmokeLauncher"];
-private _gunWpn = "";
-{
-    private _wl = toLower _x;
-    if (_wl find "missile" < 0 && {_wl find "titan" < 0} && {_wl find "horn" < 0}) exitWith {
-        _gunWpn = _x;
-    };
-} forEach _allTurretWpns;
-if (_gunWpn == "" && {count _allTurretWpns > 0}) then {
-    _gunWpn = _allTurretWpns select 0;
-};
+if (unitIsUAV _turret) then {_turret setAutonomous true;};
 
 // Determine realistic projectile muzzle velocity from weapon/magazine config (fallback 1050 m/s for 20mm Phalanx)
 private _muzzleVel = 1050;
@@ -96,8 +109,8 @@ _turret setVariable ["mdu_cram_running", true, true];
 _turret setVariable ["mdu_cram_stop", false, true];
 _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo], true];
 
-[_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _muzzleVel, _unlimitedAmmo] spawn {
-    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_muzzleVel", "_unlimitedAmmo"];
+[_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _turretPath, _muzzleVel, _unlimitedAmmo] spawn {
+    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_turretPath", "_muzzleVel", "_unlimitedAmmo"];
 
     private _target = objNull;
     private _lastSiren = -999;
@@ -105,9 +118,11 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
     private _burstOnTarget = 0;
 
     private _isStopped = {
+        private _gNow = _turret turretUnit _turretPath;
+        if (isNull _gNow) then {_gNow = gunner _turret;};
         isNull _turret ||
         {!alive _turret} ||
-        {!alive (gunner _turret)} ||
+        {!alive _gNow} ||
         {_turret getVariable ["mdu_cram_stop", false]} ||
         {_turret getVariable ["mdu_jammed", false]} ||
         {!isNull ((UAVControl _turret) param [0, objNull])}
@@ -217,13 +232,14 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
                 sleep 0.35;
             } else {
                 private _now = diag_tickTime;
-                private _gunner = gunner _turret;
+                private _gunner = _turret turretUnit _turretPath;
+                if (isNull _gunner) then {_gunner = gunner _turret;};
                 private _grp = group _gunner;
 
-                // Optional authentic C-RAM incoming warning klaxon!
+                // Optional authentic C-RAM incoming warning klaxon! (300m balanced carry)
                 if (_playSiren && {(_now - _lastSiren) >= 3.2} && {isClass (configFile >> "CfgPatches" >> "mdu_detector")}) then {
                     _lastSiren = _now;
-                    playSound3D ["mdu_detector\sounds\mdu_alarm_cram.wav", _turret, false, (getPosASL _turret) vectorAdd [0, 0, 2.6], 4.0, 1.0, 850];
+                    playSound3D ["mdu_detector\sounds\mdu_alarm_cram.wav", _turret, false, (getPosASL _turret) vectorAdd [0, 0, 2.6], 3.5, 1.0, 300];
                 };
 
                 // Compute 3D velocity-lead aim point
@@ -248,15 +264,20 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
                 private _angErr = acos _dot;
 
                 if (_angErr <= 11.5) then {
-                    // Fire authentic real turret burst (genuinely expends real 20mm/35mm/MG ammo!)
+                    // Fire authentic real turret burst (genuinely expends real 20mm/35mm/12.7mm ammo; never fires SmokeLauncher!)
+                    private _wpnIdx = -1;
                     if (_gunWpn != "") then {
-                        _turret selectWeaponTurret [_gunWpn, [0]];
+                        _turret selectWeaponTurret [_gunWpn, _turretPath];
+                        _wpnIdx = (_turret weaponsTurret _turretPath) find _gunWpn;
                     };
                     for "_b" from 1 to 4 do {
                         if (call _isStopped || {isNull _target} || {!alive _target}) exitWith {};
                         if (_gunWpn != "") then {
-                            _turret action ["useWeapon", _turret, _gunner, 0];
+                            private _beforeA = _turret ammo _gunWpn;
                             _turret fireAtTarget [_target, _gunWpn];
+                            if ((_turret ammo _gunWpn) >= _beforeA && {_wpnIdx >= 0}) then {
+                                _turret action ["useWeapon", _turret, _gunner, _wpnIdx];
+                            };
                         } else {
                             _gunner doFire _target;
                         };

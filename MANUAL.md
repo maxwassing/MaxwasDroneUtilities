@@ -141,7 +141,7 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
    * **`TRAINING` mode:** Spawns safe non-lethal practice drones orbiting the drill area with optional 15 s auto-respawn (automatically pauses when no players are within 1500 m).
 8. **`MDU: Static Drone Alarm / Siren`**:
    * Sync to any loudspeaker (`Land_Loudspeakers_F`), antenna tower, vehicle, `fenAIS_moduleGroup`, or drop standalone.
-   * Triggers a loud 3D **FOB / C-RAM Air-Raid Klaxon** or **Radar Warning Alarm** (`playSound3D`, realistic **850 m** audible reach) + optional JIP-safe flashing red warning beacon when hostile airborne drones enter radius (`650 m` default). Respects Fiber-Optic immunity (optional 35% short-range optical/acoustic backup) and stops permanently if destroyed.
+   * Triggers a 3D **FOB / C-RAM Air-Raid Klaxon** or **Radar Warning Alarm** (`playSound3D`, balanced **`300 m`** audible carry) + optional JIP-safe flashing red warning beacon when hostile airborne drones enter radius (**`500 m`** default). Respects Fiber-Optic immunity (optional 35% short-range optical/acoustic backup) and stops permanently if destroyed.
 9. **`MDU: C-RAM / Anti-Drone Turret AI`**:
    * Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** or any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs (including `radarTarget=0` Crocus FPVs) at configurable range (**`500 m` default**, adjustable per module & via CBA `mdu_ai_cramDefaultRange`, 50% optical range on Fiber-Optic drones).
    * Enforces a **minimum safe elevation angle (`+5°` default)** to protect friendly base personnel, consumes real onboard magazines (with an optional **`Unlimited Ammunition`** checkbox per module or globally via CBA `mdu_ai_cramUnlimitedAmmo`), plays an optional incoming C-RAM klaxon, and fires 3D-lead bursts with optional **proximity airburst (flak)** puffs. Runs strictly on the turret's owning machine (Dedicated Server / Headless Client locality-safe).
@@ -245,6 +245,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_ai_cramDefaultRange` | `500` m | Default engagement range (`200–2500 m`) for C-RAM / Anti-Drone turrets & vehicles (overridable per module) |
 | `mdu_ai_cramUnlimitedAmmo` | `false` | Optional global unlimited ammunition for C-RAM / Anti-Drone turrets (also toggleable per module) |
 | `mdu_ai_laserTurretRange` | `700` m | Default engagement range (`250–1500 m`) for automated HEL Anti-Drone Laser Turrets (overridable per module) |
+| `mdu_ai_groundReveal` | `true` | Allows nearby hostile ground AI & vehicles (`140–220 m` with clear LOS) to spot active attacking MDU drones and return fire (`knowsAbout 2.2–3.0`) |
 | `mdu_ai_debugChat` | `false` | Diagnostic chat logs for testing in Eden |
 
 ---

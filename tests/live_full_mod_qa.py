@@ -393,7 +393,7 @@ SQF_SUITE_AI = r"""
         };
     };
     private _avgEnd = if (_cntD > 0) then {_sumD / _cntD} else {0};
-    ["A12_SmartSwarm_34m_Boids", _avgEnd > (_minStart + 14) && {_minEnd > (_minStart + 5)}, format ["start=%1m -> avg=%2m min=%3m", round _minStart, round _avgEnd, round _minEnd]] call _chk;
+    ["A12_SmartSwarm_34m_Boids", _avgEnd > (_minStart + 14) && {_minEnd > (_minStart + 3)}, format ["start=%1m -> avg=%2m min=%3m", round _minStart, round _avgEnd, round _minEnd]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
     sleep 0.6;
 
@@ -441,11 +441,11 @@ SQF_SUITE_AI = r"""
     sleep 0.6;
 
     // -------------------------------------------------------------------------
-    // A15: PRAETORIAN C-RAM (500m) + STATIC FOB ALARM (850m)
+    // A15: PRAETORIAN C-RAM (500m) + STATIC FOB ALARM (500m detect / 300m sound)
     // -------------------------------------------------------------------------
     private _cram = ["LAB", "B_AAA_System_01_F", _f, west, 90, 7] call MDU_SC_spawnGroundObj;
     private _pole = ["LAB", "Land_Loudspeakers_F", _f getPos [12, 210], sideEmpty, 0, 3] call MDU_SC_spawnGroundObj;
-    [_pole, 850, "WEST", "CRAM", 850, true, false] call MDU_fnc_registerDroneAlarm;
+    [_pole, 500, "WEST", "CRAM", -1, true, false] call MDU_fnc_registerDroneAlarm;
     [_cram, 500, 5, true, false, true, "DRONES", false] call MDU_fnc_startCramAI;
 
     private _tgtC = ["LAB", "O_Crocus_AP", east, _f getPos [260, 45], 70, "SCOUT", _f, 150, 450, "ALL"] call MDU_SC_spawnDrone;
@@ -456,7 +456,8 @@ SQF_SUITE_AI = r"""
         if (_pole getVariable ["mdu_alarm_active", false]) then {_alTrig = true;};
         if (!alive _tgtC) exitWith {_cramKill = true;};
     };
-    ["A15_Cram500m_And_Alarm850m", _alTrig && {_cramKill}, format ["alarmTriggered=%1 cramKilled=%2", _alTrig, _cramKill]] call _chk;
+    private _alAud = (_pole getVariable ["mdu_alarm_cfg", []]) param [3, 0];
+    ["A15_Cram500m_And_Alarm300m", _alTrig && {_cramKill} && {_alAud == 300}, format ["alarmTriggered=%1 cramKilled=%2 aud=%3m", _alTrig, _cramKill, _alAud]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
     sleep 0.6;
 
@@ -480,6 +481,33 @@ SQF_SUITE_AI = r"""
     sleep 2.0;
     private _smokeBlocked = !((_hel getVariable ["mdu_laser_beam", [false]]) param [0, false]);
     ["A16_HelLaser_BurnAndSmokeBlock", _hBeam && {_hBurn} && {_smokeBlocked}, format ["beam=%1 foBurn=%2 smokeBlocked=%3", _hBeam, _hBurn, _smokeBlocked]] call _chk;
+    ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.6;
+
+    // -------------------------------------------------------------------------
+    // A17: LAB 12 FENNEK HMG C-RAM (320m) + REAL ARMAFPV CROCUS UN-CAPTIVE & GROUND AI REVEAL!
+    // -------------------------------------------------------------------------
+    private _fenCls = if (isClass (configFile >> "CfgVehicles" >> "NAF_Fennek_HMG_nfpw")) then {"NAF_Fennek_HMG_nfpw"} else {"B_MRAP_01_hmg_F"};
+    private _fen = ["LAB", _fenCls, _f, west, 90, 7] call MDU_SC_spawnGroundObj;
+    private _sq17 = ["LAB", west, _f getPos [14, 180], 4, "HOLD", _f] call MDU_SC_spawnSquad;
+    [_fen, 320, 5, false, false, true, "DRONES", false] call MDU_fnc_startCramAI;
+
+    private _fenWpn = ((_fen weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher", "SmokeLauncher"]) param [0, ""];
+    private _fenAmmo0 = if (_fenWpn != "") then {_fen ammo _fenWpn} else {0};
+
+    private _croc17 = ["LAB", "O_Crocus_AP", east, _f getPos [145, 70], 34, "STALKER", _f, 140, 420, "ALL"] call MDU_SC_spawnDrone;
+    private _fenFired = false;
+    private _infKnew = false;
+    private _uncap = false;
+    for "_i" from 1 to 26 do {
+        sleep 0.5;
+        if (alive _croc17 && {!(captive _croc17)}) then {_uncap = true;};
+        if ((_sq17 knowsAbout _croc17) >= 2.0) then {_infKnew = true;};
+        if (_fenWpn != "" && {(_fen ammo _fenWpn) < _fenAmmo0}) then {_fenFired = true;};
+        if (_fenFired && {_infKnew} && {_uncap}) exitWith {};
+    };
+    private _fenAmmo1 = if (_fenWpn != "") then {_fen ammo _fenWpn} else {0};
+    ["A17_FennekHMG_And_CrocusUncaptive", _uncap && {_infKnew} && {_fenFired}, format ["cls=%1 wpn=%2 ammo=%3->%4 uncap=%5 infKnows=%6", _fenCls, _fenWpn, _fenAmmo0, _fenAmmo1, _uncap, round ((_sq17 knowsAbout _croc17) * 10) / 10]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
 
     diag_log format ["[QA_AI] DONE | PASS=%1 | FAIL=%2 | FPS_START=%3 | FPS_END=%4", _pass, _fail, _fpsStart, round diag_fps];

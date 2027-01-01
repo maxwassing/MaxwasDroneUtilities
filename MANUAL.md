@@ -1,6 +1,6 @@
 # Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
 
-> **For Players & Arma3Sync:** No Python required. All 19 sounds, 37 custom `.paa` tactical retextures & inventory icons, UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS compat patches, ~2.4 MB total, **zero custom 3D `.p3d` models**). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+> **For Players & Arma3Sync:** No Python required. All 20 sounds, 39 custom `.paa` tactical retextures & inventory icons (incl. custom `RscOptics_MDU_CUAS` CLU reticle), UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS compat patches, ~2.6 MB total, **zero custom 3D `.p3d` models**). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
 
 ---
 
@@ -102,8 +102,8 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 * Unified EW HUD strips (Amber = Jammer Backpack, Cyan = MDU EW Gun, Emerald/Amber = C-UAS Optical Launcher) dock seamlessly directly below the Radar HUD in the same screen corner.
 
 ### Hard-Kill Infantry C-UAS Weapons (Optical Launcher & Rifle Shot Mags)
-* **`MDU_Launcher_CUAS` (Optical Anti-Drone Interceptor Launcher — 3 Canister Types):**
-  * Reuses Arma's compact Titan Compact 3D tube (`launch_B_Titan_short_F`) — zero custom `.p3d` models!
+* **`MDU_Launcher_CUAS` (Optical Anti-Drone Interceptor Launcher — Custom `RscOptics_MDU_CUAS` CLU Scope & 3 Canister Types):**
+  * Reuses Arma's compact Titan Compact 3D tube (`launch_B_Titan_short_F`) — zero custom `.p3d` models — paired with a bespoke **MDU C-UAS CLU-2** optical viewfinder (`RscOptics_MDU_CUAS`, `2.5× / 5.0× / 9.4×`, `DAY / NVG / TI-WHOT / TI-BHOT`) that replaces vanilla Titan's `TOP / DIR / WFOV / MISSILE` clutter with a true-circle `6.5°` color-coded seeker gate, live CLU battery `%`, canister/tube status, lock progress bar, and target range/alt/speed!
   * **Optics CLU & AR Visor Hip-Fire Pre-Lock (`30–1000 m`):** Starts unpowered (`0%`) — load 1 `MDU_Battery` / `ACE_UAVBattery` via **`Right Ctrl + T`** or **Scroll/ACE** (**5 guided launches per battery** = `20%` per guided shot; straight dumbfire costs `0%`!). Standard lock requires looking through the CLU sight (`GUNNER`, `1.35 s`); when wearing an **MDU AR Visor** with loaded CLU battery, any **Scanner-tagged drone** (yours or shared by a teammate!) acquires rapid **`0.25 s` AR datalink pre-lock** for **hip-fire**!
   * **Realistic Flight Kinematics & Mid-Lock Fire Guard:** Guided launches perform a `+8.5°` soft-launch pop-up, while **dumbfire flies 100% straight ahead** (with armed nose proximity fuze). Even with dumbfire enabled (`mdu_jammer_cuasRequireLock = false`), LMB is safely blocked while actively mid-locking (`1%–99%`) so you never accidentally fire 0.1 s before `100% LOCK` (aim off-target for instant dumbfire). Physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker gimbal**, and **`0.65 s` in-flight optical LOS loss** keep close-in dodging FPVs genuinely evasive.
   * **3 Specialized Canisters (`100×` each in `MDU_Box_EW`):**

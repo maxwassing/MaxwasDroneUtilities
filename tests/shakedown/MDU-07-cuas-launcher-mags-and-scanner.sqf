@@ -23,6 +23,12 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
     ["p1", { (currentWeapon player) == "MDU_Launcher_CUAS" }, "==", true, "p1 holds MDU_Launcher_CUAS", 8] call skd_fnc_expectOn;
     ["p1", { [player] call MDU_fnc_hasArGoggles }, "==", true, "p1 wears MDU C-UAS AR Visor", 5] call skd_fnc_expectOn;
     ["p1", { !isNull (uiNamespace getVariable ["MDU_Jammer_HUD", displayNull]) }, "==", true, "C-UAS Optical HUD card renders on p1", 6] call skd_fnc_expectOn;
+    ["p1", {
+        private _d = uiNamespace getVariable ["MDU_CuasOptics_Display", displayNull];
+        (getText (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "weaponInfoType")) == "RscOptics_MDU_CUAS" &&
+        {isClass (configFile >> "RscInGameUI" >> "RscOptics_MDU_CUAS")} &&
+        {(isNull _d) || {!(_d getVariable ["mdu_cuasOpticsShown", true])}}
+    }, "==", true, "Custom RscOptics_MDU_CUAS scope configured & cleanly hidden in hip-fire", 5] call skd_fnc_expectOn;
 
     // Verify CLU battery starts at 0% and loads cleanly to 100% from MDU_Battery!
     ["p1", { ["CLU"] call MDU_fnc_reloadJammer; mdu_cuas_cluCharge == 100 }, "==", true, "C-UAS CLU loads MDU_Battery to 100%", 5] call skd_fnc_expectOn;

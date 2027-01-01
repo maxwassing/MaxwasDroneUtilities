@@ -30,6 +30,17 @@ class RscTitles {
     };
 };
 
+class RscInGameUI {
+    class RscWeaponZeroing;
+    class RscOptics_MDU_CUAS: RscWeaponZeroing {
+        idd = 94708;
+        controlsBackground[] = {};
+        controls[] = {};
+        onLoad = "uiNamespace setVariable ['MDU_CuasOptics_Display', _this select 0]; [_this select 0] call MDU_fnc_buildCuasOptics;";
+        onUnload = "uiNamespace setVariable ['MDU_CuasOptics_Display', displayNull];";
+    };
+};
+
 class MDU_DroneCmd_Dialog {
     idd = 94707;
     movingEnable = 1;

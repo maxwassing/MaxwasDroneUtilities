@@ -256,11 +256,15 @@ def check_configs_and_sounds() -> None:
 
     ok(f"All {sound_refs} playSound3D calls, CfgSounds entries, marker textures, and XML-safe config strings verified")
 
-    # Verify all custom MDU .paa textures referenced in configs exist and carry valid DXT1/DXT5 headers + CXAM=255
+    # Verify all custom MDU .paa textures referenced in configs & SQF scripts exist and carry valid DXT1/DXT5 headers + CXAM=255
     paa_refs: set[str] = set()
     for addon in EXPECTED_ADDONS:
         cfg = (SRC / addon / "config.cpp").read_text(encoding="utf-8")
         for m in re.finditer(r'\\?(mdu_[a-z_]+\\data\\[A-Za-z0-9_]+\.paa)', cfg, re.I):
+            paa_refs.add(m.group(1).replace("\\", "/"))
+    for sqf in SRC.rglob("*.sqf"):
+        stxt = sqf.read_text(encoding="utf-8")
+        for m in re.finditer(r'\\?(mdu_[a-z_]+\\data\\[A-Za-z0-9_]+\.paa)', stxt, re.I):
             paa_refs.add(m.group(1).replace("\\", "/"))
     for rel in sorted(paa_refs):
         p = SRC / rel

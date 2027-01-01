@@ -29,13 +29,14 @@ private _hcOwner = ["resolve hc1 clientOwner", {
     [_hel, 700, 4, 2.4, "DRONES"] call MDU_fnc_startLaserTurret;
     ["server", { (_this select 0) getVariable ["mdu_hel_running", false] }, "==", true, "HEL Laser AI starts on server", 6, [_hel]] call skd_fnc_expectOn;
 
-    // Migrate active HEL turret live to Headless Client hc1
+    // Migrate active HEL turret live to Headless Client hc1 (setOwner + setGroupOwner for driverless autonomous turret)
     ["server", {
         params ["_h", "_oid"];
         private _g = group (gunner _h);
         if (!isNull _g && {(groupOwner _g) != _oid}) then {_g setGroupOwner _oid;};
-        (groupOwner _g) == _oid
-    }, "HEL group owner migrated to hc1", 8, [_hel, _hcOwner]] call skd_fnc_waitUntil;
+        if ((owner _h) != _oid) then {_h setOwner _oid;};
+        (groupOwner _g) == _oid && {(owner _h) == _oid}
+    }, "HEL group and turret owner migrated to hc1", 8, [_hel, _hcOwner]] call skd_fnc_waitUntil;
     ["hc1", { local (_this select 0) }, "==", true, "HEL turret is local on hc1", 8, [_hel]] call skd_fnc_expectOn;
     ["hc1", { (_this select 0) getVariable ["mdu_hel_running", false] }, "==", true, "HEL Laser AI migrated cleanly and is running on hc1", 8, [_hel]] call skd_fnc_expectOn;
 

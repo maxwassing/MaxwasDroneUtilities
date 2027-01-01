@@ -898,6 +898,28 @@ class CfgWeapons {
         modes[] = {"Single"};
         canLock = 0;
         weaponLockDelay = 0.1;
+        modelOptics = "\A3\Weapons_F\empty";
+        weaponInfoType = "RscOptics_MDU_CUAS";
+        class OpticsModes {
+            class StepScope {
+                opticsID = 1;
+                useModelOptics = 1;
+                opticsPPEffects[] = {"OpticsCHAbera1", "OpticsBlur1"};
+                opticsFlare = 0;
+                opticsZoomMin = 0.08;
+                opticsZoomMax = 0.30;
+                opticsZoomInit = 0.30;
+                discretefov[] = {0.30, 0.15, 0.08};
+                discreteInitIndex = 0;
+                distanceZoomMin = 300;
+                distanceZoomMax = 300;
+                memoryPointCamera = "eye";
+                cameraDir = "look";
+                visionMode[] = {"Normal", "NVG", "Ti"};
+                thermalMode[] = {0, 1};
+                opticsDisablePeripherialVision = 1;
+            };
+        };
     };
 
     // MDU Drone Command Terminals — full drop-in replacement for vanilla UAV Terminals + autonomous Swarm/Escort/Strike orders!
@@ -1246,6 +1268,8 @@ class CfgFunctions {
             class fillEwCrate {};
             class buildJammerHud {};
             class updateJammerHud {};
+            class buildCuasOptics {};
+            class updateCuasOptics {};
             class hasJammerBag {};
             class hasEwGun {};
             class hasMduTerminal {};

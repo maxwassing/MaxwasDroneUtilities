@@ -671,6 +671,92 @@ def gen_mod_logo(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=True)
 
 
+def gen_cuas_optics_reticle(path: Path) -> None:
+    """Crisp 512x512 RGBA DXT5 optical C-UAS CLU reticle (6.5-deg seeker ring + stadia + corner brackets)."""
+    c = Canvas(512, 512, (0, 0, 0, 0))
+    cx, cy = 256.0, 256.0
+
+    # Helper: draw dark shadow + crisp bright white line (tinted dynamically via ctrlSetTextColor in SQF!)
+    SHAD = (0, 0, 0, 175)
+    WHT  = (248, 252, 255, 235)
+    SOFT = (232, 245, 252, 175)
+
+    def draw_ring(r_mid: float, half_t: float, gap_deg: float, col: tuple[int, int, int, int], step_deg: float = 0.25) -> None:
+        a = 0.0
+        while a < 360.0:
+            # Leave clean small openings at cardinal axes (0, 90, 180, 270)
+            mod90 = a % 90.0
+            if mod90 >= gap_deg and mod90 <= (90.0 - gap_deg):
+                rad = math.radians(a)
+                ca, sa = math.cos(rad), math.sin(rad)
+                for dr in (-half_t, 0.0, half_t):
+                    px = int(round(cx + (r_mid + dr) * ca))
+                    py = int(round(cy + (r_mid + dr) * sa))
+                    c.blend_px(px, py, col)
+            a += step_deg
+
+    # 1) Main 6.5-deg optical seeker acquisition circle (r = 126 px on 512x512 square)
+    draw_ring(126.0, 2.2, 6.0, SHAD, 0.20)
+    draw_ring(126.0, 1.0, 6.5, WHT,  0.20)
+
+    # Subtle outer 12-deg secondary lead/cue ticks at 45-deg diagonals
+    for ang_deg in (45, 135, 225, 315):
+        rad = math.radians(ang_deg)
+        ca, sa = math.cos(rad), math.sin(rad)
+        for t in range(132, 148):
+            px, py = int(round(cx + t * ca)), int(round(cy + t * sa))
+            c.rect(px - 1, py - 1, px + 2, py + 2, SHAD)
+        for t in range(133, 147):
+            px, py = int(round(cx + t * ca)), int(round(cy + t * sa))
+            c.blend_px(px, py, SOFT)
+
+    # 2) Crisp outer cardinal stadia hairlines (leaving inner seeker circle 100% open for tiny FPV silhouettes!)
+    # Horizontal left & right stadia
+    for x0, x1 in ((36, 114), (398, 476)):
+        c.rect(x0 - 1, 254, x1 + 1, 259, SHAD)
+        c.rect(x0,     255, x1,     257, WHT)
+    # Vertical top & bottom stadia
+    for y0, y1 in ((46, 114), (398, 466)):
+        c.rect(254, y0 - 1, 259, y1 + 1, SHAD)
+        c.rect(255, y0,     257, y1,     WHT)
+
+    # Stadiametric range/lead mil-ticks along horizontal arms (every 22px)
+    for tx in (64, 88, 424, 448):
+        c.rect(tx - 1, 249, tx + 2, 264, SHAD)
+        c.rect(tx,     250, tx + 1, 262, SOFT)
+    # Fine vertical drop ticks below seeker ring (dumbfire lead cue)
+    for ty in (422, 444):
+        c.rect(249, ty - 1, 264, ty + 2, SHAD)
+        c.rect(250, ty,     262, ty + 1, SOFT)
+
+    # 3) Inner precision aiming pips around center (clear 12px hole at exact center so small drones aren't hidden!)
+    for x0, x1 in ((238, 249), (263, 274)):
+        c.rect(x0 - 1, 254, x1 + 1, 259, SHAD)
+        c.rect(x0,     255, x1,     257, WHT)
+    for y0, y1 in ((238, 249), (263, 274)):
+        c.rect(254, y0 - 1, 259, y1 + 1, SHAD)
+        c.rect(255, y0,     257, y1,     WHT)
+    # Tiny crisp 2px center dot
+    c.rect(254, 254, 258, 258, SHAD)
+    c.rect(255, 255, 257, 257, WHT)
+
+    # 4) Tactical CLU corner framing brackets (outer sensor gate)
+    b_in, b_out, b_len = 22, 25, 42
+    corners = [
+        ((b_in, b_in, b_in + b_len, b_out), (b_in, b_in, b_out, b_in + b_len)),
+        ((512 - b_in - b_len, b_in, 512 - b_in, b_out), (512 - b_out, b_in, 512 - b_in, b_in + b_len)),
+        ((b_in, 512 - b_out, b_in + b_len, 512 - b_in), (b_in, 512 - b_in - b_len, b_out, 512 - b_in)),
+        ((512 - b_in - b_len, 512 - b_out, 512 - b_in, 512 - b_in), (512 - b_out, 512 - b_in - b_len, 512 - b_in, 512 - b_in)),
+    ]
+    for r1, r2 in corners:
+        c.rect(r1[0] - 1, r1[1] - 1, r1[2] + 1, r1[3] + 1, SHAD)
+        c.rect(r2[0] - 1, r2[1] - 1, r2[2] + 1, r2[3] + 1, SHAD)
+        c.rect(r1[0], r1[1], r1[2], r1[3], SOFT)
+        c.rect(r2[0], r2[1], r2[2], r2[3], SOFT)
+
+    c.save_paa(path, dxt5=True, supersample_2x=False)
+
+
 def generate_all(src_dir: Path) -> int:
     jam_data = src_dir / "mdu_jammer" / "data"
     det_data = src_dir / "mdu_detector" / "data"
@@ -747,8 +833,9 @@ def generate_all(src_dir: Path) -> int:
     gen_ew_gun_icon(jam_data / "mdu_ew_gun_ca.paa")
     gen_terminal_icon(jam_data / "mdu_terminal_ca.paa")
     gen_dazzler_icon(jam_data / "mdu_ant_dazzler_ca.paa")
+    gen_cuas_optics_reticle(jam_data / "mdu_cuas_optics_ca.paa")
     gen_mod_logo(src_dir.parent / "logo_mdu_ca.paa")
-    count += 7
+    count += 8
 
     return count
 

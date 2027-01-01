@@ -706,7 +706,18 @@ SQF_SUITE_GEAR = r"""
     sleep 2.4;
     private _swarmKilledBoth = (!alive _cs1) && {!alive _cs2};
 
-    ["G05_CUAS_Launcher_All3Canisters", _startZero && {_cluCharged} && {_dumbVz < 4} && {_microKilled} && {_empJammed} && {_swarmKilledBoth} && {_gimbalRealistic}, format ["clu=%1->%2 dumbVz=%3 micro=%4 emp=%5 swarm2x=%6 gimbal70=%7", _startZero, _cluCharged, round _dumbVz, _microKilled, _empJammed, _swarmKilledBoth, _gimbalRealistic]] call _chk;
+    // 6) Custom MDU C-UAS Optical CLU Scope (RscOptics_MDU_CUAS) open + clean hip-fire hide!
+    player selectWeapon "MDU_Launcher_CUAS";
+    sleep 1.4;
+    player switchCamera "GUNNER";
+    sleep 0.4;
+    private _optDisp = uiNamespace getVariable ["MDU_CuasOptics_Display", displayNull];
+    private _optOpenOk = (!isNull _optDisp) && {_optDisp getVariable ["mdu_cuasOpticsShown", false]};
+    player switchCamera "INTERNAL";
+    sleep 0.3;
+    private _optHideOk = (isNull _optDisp) || {!(_optDisp getVariable ["mdu_cuasOpticsShown", true])};
+
+    ["G05_CUAS_Launcher_All3Canisters", _startZero && {_cluCharged} && {_dumbVz < 4} && {_microKilled} && {_empJammed} && {_swarmKilledBoth} && {_gimbalRealistic} && {_optOpenOk} && {_optHideOk}, format ["clu=%1->%2 dumbVz=%3 micro=%4 emp=%5 swarm2x=%6 gimbal70=%7 optics=%8/%9", _startZero, _cluCharged, round _dumbVz, _microKilled, _empJammed, _swarmKilledBoth, _gimbalRealistic, _optOpenOk, _optHideOk]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
     sleep 0.6;
 

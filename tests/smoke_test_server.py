@@ -145,7 +145,11 @@ mdu_smoke_started = true;
     private _esdCleanOk = ((getText (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "weaponInfoType")) == "RscWeaponEmpty") &&
         {(getNumber (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "optics")) == 0} &&
         {(getArray (configFile >> "CfgWeapons" >> "MDU_EW_Gun" >> "discreteDistance")) isEqualTo []};
-    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _bagLoadOk && _esdCleanOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 bagLoad=%9 esdClean=%10", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _bagLoadOk, _esdCleanOk]] call _assert;
+    private _cuasOptOk = ((getText (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "weaponInfoType")) == "RscOptics_MDU_CUAS") &&
+        {((getText (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "modelOptics")) find "empty") >= 0} &&
+        {isClass (configFile >> "RscInGameUI" >> "RscOptics_MDU_CUAS")} &&
+        {(count (getArray (configFile >> "CfgWeapons" >> "MDU_Launcher_CUAS" >> "OpticsModes" >> "StepScope" >> "discretefov"))) == 3};
+    ["T02_Config_Assets_And_RemoteExec", _wpnsOk && _magsOk && _vehsOk && _sndsOk && _reOk && _slotsOk && _glassesOk && _gridOk && _bagLoadOk && _esdCleanOk && _cuasOptOk, format ["wpns=%1 mags=%2 vehs=%3 snds=%4 remoteExec=%5 slots=%6 arGog=%7 grid=%8 bagLoad=%9 esdClean=%10 cuasOpt=%11", _wpnsOk, _magsOk, _vehsOk, _sndsOk, _reOk, _slotsOk, _glassesOk, _gridOk, _bagLoadOk, _esdCleanOk, _cuasOptOk]] call _assert;
 
     // -------------------------------------------------------------------------
     // TEST 3: Gun Power Profile (200/400/600m & 800/1600/2400m) + Swapped Antenna Roles

@@ -60,7 +60,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`) + `SMART` Reactive Mode & `@LT_TRE`:** When carrying an RD-1 Detector, `Right Ctrl + J` cycles **`OFF → SMART (Auto-Reactive, 0.10× standby drain / ~30 min, silent until RD-1 spots a hostile drone within range+20m) → ON (Manual) → OFF`**. Active Jammer Backpacks & EW Gun EMP beams also natively distort nearby **`@LT_TRE` / ACRE2 radio voices ONLY during speech** (0% constant static, 0 hard dependencies, CBA toggleable) and induce `RF NOISE!` jitter on nearby RD-1 radars when running Overdrive (`≤ 45 m`).
 
 ### 3. Hard-Kill Counter-UAS Infantry Weapons (`mdu_jammer.pbo`)
-* **MDU C-UAS Interceptor Launcher (`MDU_Launcher_CUAS` + 3 Specialized Optical Canisters):** Reuses Arma's compact Titan Compact 3D model (0 custom `.p3d` assets). Powered by an **`MDU_Battery` / `ACE_UAVBattery`** (load via **`Right Ctrl + T`** or Scroll/ACE; default **5 guided shots per battery**, dumbfire costs `0%` and flies **100% straight ahead**!).
+* **MDU C-UAS Interceptor Launcher (`MDU_Launcher_CUAS` + Custom `RscOptics_MDU_CUAS` CLU Scope + 3 Specialized Optical Canisters):** Reuses Arma's compact Titan Compact 3D model (0 custom `.p3d` assets) paired with a bespoke **MDU C-UAS CLU-2** optical viewfinder (`2.5× / 5.0× / 9.4×`, `DAY / NVG / TI-WHOT / TI-BHOT`) that replaces vanilla Titan's `TOP / DIR / WFOV / MISSILE` clutter with a true-circle `6.5°` seeker gate, live CLU battery `%`, canister status, lock progress bar, and target range/altitude/speed (zero overlap with DUI Compass/Radar). Powered by an **`MDU_Battery` / `ACE_UAVBattery`** (load via **`Right Ctrl + T`** or Scroll/ACE; default **5 guided shots per battery**, dumbfire costs `0%` and flies **100% straight ahead**!).
   * **Standard Optical CLU (`GUNNER`):** Draws the 3D tracking/lock box strictly inside the optical sight (`1.35 s` lock) against **any airborne drone** — including cold `irTarget=0` Crocus FPVs, Tura, AP-5, Darter, Falcon, and **Fiber-Optic drones**.
   * **AR Visor Hip-Fire Pre-Lock (`mdu_jammer_cuasArPreLock = true`):** Wearing an **MDU AR Visor** with loaded CLU battery lets you rapidly pre-lock (`0.25 s`, `12°` cone) and **hip-fire** onto any Scanner-tagged drone (yours or shared by a teammate!).
   * **Realistic Kinematics:** Guided launches perform a `+8.5°` soft-launch pop-up, physical **G-limited turn rates (`95–115°/s`)**, **±70° forward seeker cone**, and **`0.65 s` optical LOS loss**.
@@ -116,7 +116,7 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 
 ## Eden 3DEN, Zeus & `fenAIS` Modules
 
-All **10 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Utilities** and in **Zeus**:
+All **11 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Utilities** and in **Zeus**:
 
 | Module | Purpose | `fenAIS` Native |
 |---|---|---|
@@ -129,6 +129,7 @@ All **10 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Uti
 | `MDU: AI UAV Operator` | Turn AI soldiers into cover-hugging drone operators who launch waves until killed | `fenAIS_moduleGroup` |
 | `MDU: AI EW Specialist (Counter-EW)` | Passively direction-finds active hostile jammers/drones & relays fixes via **LAMBS Danger/WP** and Home-on-Jam drones until killed | `fenAIS_moduleGroup` |
 | `MDU: C-RAM / Anti-Drone Turret AI` | Upgrade Praetorian 1C or any AA turret/vehicle with micro-UAV tracking & airburst flak | `fenAIS_moduleGroup` |
+| `MDU: Automated HEL Anti-Drone Laser Turret` | Silent, ammo-free optical laser defense (`700 m` default, beats Fiber-Optic!) with NVG IR + visible beam, rain/smoke attenuation & capacitor heat cooldown | `fenAIS_moduleGroup` |
 | `MDU: Drone Swarm / Training Spawner` | Launch inbound combat swarms (`≥ 1150 m` outside radar) or safe auto-respawning training drones | `fenAIS_moduleCreateLocation` |
 
 ---

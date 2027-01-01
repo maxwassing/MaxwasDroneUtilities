@@ -11,7 +11,7 @@ private _isSmart = missionNamespace getVariable ["mdu_jam_smartMode", false];
 private _smartTx = _isSmart && {diag_tickTime < (missionNamespace getVariable ["mdu_jam_smartTxUntil", 0])};
 private _showBag = (alive player) && {[player] call MDU_fnc_hasJammerBag} && {mdu_jam_active || _isSmart || {missionNamespace getVariable ["mdu_det_hudOpen", false]}};
 private _showEsd = (alive player) && {[currentWeapon player] call MDU_fnc_isEwGun};
-private _showCuas = (alive player) && {(currentWeapon player) == "MDU_Launcher_CUAS"};
+private _showCuas = (alive player) && {(currentWeapon player) == "MDU_Launcher_CUAS"} && {cameraView != "GUNNER"};
 private _roleNow = missionNamespace getVariable ["mdu_esd_activeRole", "SCANNER"];
 private _lastPing = missionNamespace getVariable ["mdu_det_lastPing", []];
 private _hasLivePing = (count _lastPing >= 6) && {!isNull (_lastPing select 0)} && {alive (_lastPing select 0)} && {diag_tickTime < (_lastPing select 1)};

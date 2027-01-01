@@ -81,7 +81,7 @@ publicVariable "mdu_laser_turretSources";
 
         private _now = diag_tickTime;
         private _bb = boundingBoxReal _t;
-        private _origASL = (getPosASL _t) vectorAdd [0, 0, (((_bb select 1) select 2) * 0.85) max 1.65];
+        private _origASL = (getPosASL _t) vectorAdd [0, 0, (((_bb select 1) select 2) + 0.85) max 2.3];
 
         // Thermal cooldown period after capacitor hits 100% heat
         if (_now < _coolUntil) then {

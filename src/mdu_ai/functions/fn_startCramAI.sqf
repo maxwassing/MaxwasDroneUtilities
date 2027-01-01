@@ -289,8 +289,14 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
                                 private _missDist = _flakPos distance _tgtNow;
                                 private _isMicroUav = (unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone};
                                 if (_isMicroUav && {_missDist <= 5.2 || {_burstIdx >= 3 && {_missDist <= 7.5}}}) then {
-                                    [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
-                                    _tgt setDamage 1;
+                                    if (!isNull _tgt) then {
+                                        if (local _tgt) then {
+                                            [_tgt, 1] call MDU_fnc_damageEngineLocal;
+                                        } else {
+                                            [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
+                                        };
+                                    };
+                                    if (!isNull _tgt) then {_tgt setDamage 1;};
                                 };
                             };
                         };

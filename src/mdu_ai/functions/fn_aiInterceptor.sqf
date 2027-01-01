@@ -43,8 +43,12 @@ private _detonateAir = {
     _boom setDamage 1;
     if (!isNull _tgt && {alive _tgt} && {(_p distance (getPosASL _tgt)) < 7.5}) then {
         if (!isNull _tgt && {alive _tgt}) then {
-            [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
-            if ((unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone}) then {
+            if (local _tgt) then {
+                [_tgt, 1] call MDU_fnc_damageEngineLocal;
+            } else {
+                [_tgt, 1] remoteExecCall ["MDU_fnc_damageEngineLocal", _tgt];
+            };
+            if (!isNull _tgt && {(unitIsUAV _tgt) || {[_tgt] call MDU_fnc_isDrone}}) then {
                 _tgt setDamage 1;
             };
         };

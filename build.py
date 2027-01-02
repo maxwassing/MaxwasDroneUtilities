@@ -463,6 +463,31 @@ def generate_sounds() -> None:
         net_samples.append(max(-0.96, min(0.96, val)))
     write_wav(jam_dir / "mdu_net_launch.wav", net_samples)
 
+    # 40mm Pike SAL 2nd-stage rocket motor ignition (sharp propellant crack + roaring rocket whoosh, ~820ms)
+    pike_n = int(round(0.82 * SAMPLE_RATE))
+    pike_samples: list[float] = []
+    rng_p = 0x91CE40AA
+    lp_p = 0.0
+    bp_p = 0.0
+    roar_ph = 0.0
+    for i in range(pike_n):
+        t = i / SAMPLE_RATE
+        rng_p = (1664525 * rng_p + 1013904223) & 0xFFFFFFFF
+        wn = ((rng_p >> 16) / 32767.5) - 1.0
+        lp_p = 0.84 * lp_p + 0.16 * wn
+        bp_p = 0.62 * bp_p + 0.38 * (wn - lp_p)
+
+        roar_f = 95.0 + 185.0 * math.exp(-t * 4.5)
+        roar_ph += 2.0 * math.pi * roar_f / SAMPLE_RATE
+        ign_crack = min(1.0, t / 0.0018) * math.exp(-t * 24.0)
+        motor_env = min(1.0, t / 0.018) * math.exp(-t * 2.55)
+        val = (
+            (0.75 * wn + 0.55 * bp_p) * ign_crack * 0.82
+            + (0.72 * lp_p + 0.68 * bp_p + 0.32 * math.tanh(math.sin(roar_ph) * 2.0)) * motor_env * 0.84
+        )
+        pike_samples.append(max(-0.96, min(0.96, val)))
+    write_wav(jam_dir / "mdu_pike_ignite.wav", pike_samples)
+
     # =========================================================================
     # MDU AI GRENADE DROP SOUND (Servo click + faint falling whistle)
     # =========================================================================

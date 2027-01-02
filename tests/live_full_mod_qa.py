@@ -1083,6 +1083,49 @@ SQF_SUITE_GEAR = r"""
 
     ["G12_AR_Visor_SoftRF_And_JammerWaves", (_softRfCnt >= 2) && {_softJamCnt >= 1} && {_foSkippedOk}, format ["rfHalos=%1 jamWaves=%2 foInvisible=%3", _softRfCnt, _softJamCnt, _foSkippedOk]] call _chk;
 
+    // -------------------------------------------------------------------------
+    // G13: 40mm HIGH-TECH UGL SUITE — KIT 6, DRONE40 (RECON/HE/JAM) & PIKE SAL LASER STRIKE!
+    // -------------------------------------------------------------------------
+    ["KIT_6_GL_HITECH"] call MDU_SC_fnc_equipKit;
+    private _glWpn = primaryWeapon player;
+    private _glMuz = (getArray (configFile >> "CfgWeapons" >> _glWpn >> "muzzles")) param [1, "EGLM"];
+    private _glCompat = (compatibleMagazines [_glWpn, _glMuz]) apply {toLower _x};
+    private _glFitOk = (["mdu_1rnd_40mm_drone40_recon","mdu_1rnd_40mm_drone40_he","mdu_1rnd_40mm_drone40_jammer","mdu_1rnd_40mm_pike_sal"] findIf {!(_x in _glCompat)}) < 0;
+    private _glCrateOk = (count (nearestObjects [[224.2, 5763.8, 0], ["Box_NATO_WpsLaunch_F"], 6])) > 0;
+
+    // Unfold Drone40 Recon & Airborne 65m Jammer live in Oregon
+    private _uavPreG13 = +allUnitsUAV;
+    [player, "RECON",  (getPosASL player) vectorAdd [0, 35, 42], [0, 1, 0], []] call MDU_fnc_deployDrone40Server;
+    [player, "JAMMER", (getPosASL player) vectorAdd [30, 35, 42], [0, 1, 0], []] call MDU_fnc_deployDrone40Server;
+    sleep 0.7;
+    private _d40G13 = (allUnitsUAV - _uavPreG13) select {alive _x && {_x getVariable ["mdu_isDrone40", false]}};
+    {["LAB", [_x] + (crew _x), [group driver _x], []] call MDU_SC_track;} forEach _d40G13;
+    private _d40SpawnOk = (count _d40G13 >= 2);
+
+    // Live 40mm Pike SAL off-axis laser strike onto an OPFOR MRAP 210m away!
+    private _pkTgt = ["LAB", "O_MRAP_02_F", _p0 getPos [210, 96], sideEmpty, 270, 6] call MDU_SC_spawnGroundObj;
+    sleep 1.8; // past spawn allowDamage grace period
+    private _pkLas = createVehicle ["LaserTargetW", (getPosATL _pkTgt) vectorAdd [0, 0, 0.8], [], 0, "CAN_COLLIDE"];
+    _pkLas setPosASL ((getPosASL _pkTgt) vectorAdd [0, 0, 0.65]);
+    ["LAB", [_pkLas], [], []] call MDU_SC_track;
+
+    // Fire Pike soft-launch aimed 12 deg LEFT (dir 84) -> must curve right onto LaserTargetW at dir 96!
+    private _pkO = (eyePos player) vectorAdd [sin 84 * 2, cos 84 * 2, 0.5];
+    private _pkSh = createVehicle ["MDU_Ammo_40mm_Pike_Launch", ASLToAGL _pkO, [], 0, "CAN_COLLIDE"];
+    _pkSh setPosASL _pkO;
+    _pkSh setVelocity [sin 84 * 52, cos 84 * 52, 3.0];
+    [player, _pkSh] call MDU_fnc_launchPikeMissile;
+
+    private _pkT13 = diag_tickTime + 5.5;
+    waitUntil {sleep 0.15; ((damage _pkTgt) >= 0.08) || {diag_tickTime > _pkT13}};
+    sleep 0.25;
+    private _pkHits13 = (getAllHitPointsDamage _pkTgt) param [2, [0]];
+    private _pkMax13 = if !(_pkHits13 isEqualTo []) then {selectMax _pkHits13} else {0};
+    private _pkOk13 = ((player getVariable ["mdu_pike_lastGuided", [false]]) param [0, false]) && {(damage _pkTgt) >= 0.08} && {_pkMax13 >= 0.40};
+    ["LAB", true] call MDU_SC_cleanup;
+
+    ["G13_40mm_Drone40_Pike_And_GlCrate", _glFitOk && {_glCrateOk} && {_d40SpawnOk} && {_pkOk13}, format ["wpn=%1 fit=%2 crate=%3 d40=%4 pikeHit=%5(dmg=%6,hitPt=%7)", _glWpn, _glFitOk, _glCrateOk, count _d40G13, _pkOk13, round ((damage _pkTgt) * 100) / 100, round (_pkMax13 * 100) / 100]] call _chk;
+
     diag_log format ["[QA_GEAR] DONE | PASS=%1 | FAIL=%2 | FPS=%3", _pass, _fail, round diag_fps];
     sleep 0.5;
     endMission "END1";

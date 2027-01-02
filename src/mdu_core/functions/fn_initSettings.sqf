@@ -569,6 +569,24 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_pikeMaxRange",
+    "SLIDER",
+    ["40mm Pike SAL Laser-Guided Max Range (m)", "Maximum Semi-Active Laser guidance acquisition range in meters for the UGL-fired MDU 40mm Pike SAL mini-missile (default 2000m)."],
+    _catJam,
+    [400, 2500, 2000, 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_jammer_drone40JamDuration",
+    "SLIDER",
+    ["40mm Drone40 Airborne Jammer Endurance (s)", "How many seconds a tube-launched 40mm Drone40 Airborne Jammer radiates its 65m RF bubble before its micro-battery runs out (default 95s)."],
+    _catJam,
+    [30, 300, 95, 0],
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================

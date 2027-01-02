@@ -985,12 +985,58 @@ mdu_smoke_started = true;
     deleteGroup _bGrp;
 
     // -------------------------------------------------------------------------
-    // TEST 25: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 25: 40mm UGL Drone40 Suite (UGL MagWells + Recon / HE / 65m Airborne Jammer Unfold!)
+    // -------------------------------------------------------------------------
+    private _glMuz = (getArray (configFile >> "CfgWeapons" >> "arifle_SPAR_01_GL_blk_F" >> "muzzles")) param [1, "EGLM"];
+    private _glCompat = (compatibleMagazines ["arifle_SPAR_01_GL_blk_F", _glMuz]) apply {toLower _x};
+    private _glWellsOk = (["mdu_1rnd_40mm_drone40_recon","mdu_1rnd_40mm_drone40_he","mdu_1rnd_40mm_drone40_jammer","mdu_1rnd_40mm_pike_sal"] findIf {!(_x in _glCompat)}) < 0;
+    private _glGrp = createGroup [west, true];
+    private _glMan = _glGrp createUnit ["B_Soldier_F", [13000, 13000, 0], [], 0, "NONE"];
+
+    private _uavsPre40 = +allUnitsUAV;
+    [_glMan, "RECON",  [13000, 13060, (getTerrainHeightASL [13000, 13060]) + 45], [0, 1, 0], []] call MDU_fnc_deployDrone40Server;
+    [_glMan, "HE",     [13050, 13060, (getTerrainHeightASL [13050, 13060]) + 45], [0, 1, 0], []] call MDU_fnc_deployDrone40Server;
+    [_glMan, "JAMMER", [13100, 13060, (getTerrainHeightASL [13100, 13060]) + 45], [0, 1, 0], []] call MDU_fnc_deployDrone40Server;
+    sleep 0.7;
+    private _d40New = (allUnitsUAV - _uavsPre40) select {alive _x && {_x getVariable ["mdu_isDrone40", false]}};
+    private _d40Rec = (_d40New findIf {(_x getVariable ["mdu_drone40Variant", ""]) == "RECON" && {_x getVariable ["mdu_ai_running", false]}}) >= 0;
+    private _d40He  = (_d40New findIf {(_x getVariable ["mdu_drone40Variant", ""]) == "HE" && {_x getVariable ["mdu_ai_running", false]}}) >= 0;
+    private _d40Jam = (_d40New findIf {(_x getVariable ["mdu_drone40Variant", ""]) == "JAMMER" && {((_x getVariable ["mdu_jammerState", [false]]) param [0, false])}}) >= 0;
+    ["T25_40mm_Drone40_All3Variants", _glWellsOk && _d40Rec && _d40He && _d40Jam, format ["wells=%1 spawned=%2 rec=%3 he=%4 jam65=%5", _glWellsOk, count _d40New, _d40Rec, _d40He, _d40Jam]] call _assert;
+    {private _u = _x; {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _u + [_u]);} forEach _d40New;
+
+    // -------------------------------------------------------------------------
+    // TEST 26: 40mm Pike SAL Laser-Guided Mini-Missile (Soft-Launch -> Ignite -> Curve 35m onto Laser!)
+    // -------------------------------------------------------------------------
+    // Target MRAP is 230m north AND 35m EAST of straight aim line -> ONLY hits if Pike SAL laser guidance curves onto LaserTargetW!
+    private _pkMrap = createVehicle ["O_MRAP_02_F", [13235, 13430, 0], [], 0, "NONE"];
+    _pkMrap setPosATL [13235, 13430, 0];
+    private _pkLaser = createVehicle ["LaserTargetW", [13235, 13430, 0.8], [], 0, "CAN_COLLIDE"];
+    _pkLaser setPosASL ((getPosASL _pkMrap) vectorAdd [0, 0, 0.65]);
+
+    private _pkShell = createVehicle ["MDU_Ammo_40mm_Pike_Launch", [13200, 13204, 2.0], [], 0, "CAN_COLLIDE"];
+    _pkShell setPosASL [13200, 13204, (getTerrainHeightASL [13200, 13204]) + 2.5];
+    _pkShell setVelocity [0, 52, 2.5]; // Fired straight NORTH (35m left of target!)
+    [_glMan, _pkShell] call MDU_fnc_launchPikeMissile;
+
+    private _pkEnd = diag_tickTime + 5.5;
+    waitUntil {sleep 0.15; ((damage _pkMrap) > 0.10) || {diag_tickTime > _pkEnd}};
+    sleep 0.25;
+    private _pkGuided = (_glMan getVariable ["mdu_pike_lastGuided", [false]]) param [0, false];
+    private _pkDmg = damage _pkMrap;
+    private _pkHits = (getAllHitPointsDamage _pkMrap) param [2, [0]];
+    private _pkMaxHit = if !(_pkHits isEqualTo []) then {selectMax _pkHits} else {0};
+    ["T26_40mm_Pike_SAL_LaserGuided", _pkGuided && {_pkDmg > 0.10} && {_pkMaxHit >= 0.40}, format ["salLocked=%1 mrapDmg=%2 maxHitPt=%3 (35m off-axis curve!)", _pkGuided, round (_pkDmg * 100) / 100, round (_pkMaxHit * 100) / 100]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach [_pkMrap, _pkLaser, _glMan];
+    deleteGroup _glGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 27: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T25_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T27_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -1126,7 +1172,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 25 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 27 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

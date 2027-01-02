@@ -389,6 +389,46 @@ class CfgAmmo {
         ace_advanced_throwing_enablePickUp = 0;
         ace_frag_enabled = 0;
     };
+
+    // 4) 40mm UGL Tube-Launched Drones (DefendTex Drone40 style) & Raytheon Pike SAL Laser-Guided Mini-Missile!
+    class G_40mm_Smoke;
+    class MDU_Ammo_40mm_Drone40_Recon: G_40mm_Smoke {
+        hit = 0;
+        indirectHit = 0;
+        indirectHitRange = 0;
+        timeToLive = 6.0;
+        smokeColor[] = {0, 0, 0, 0};
+        effectsSmoke = "";
+        explosionEffects = "";
+        craterEffects = "";
+        soundHit[] = {"", 0, 1};
+        SoundSetExplosion[] = {};
+        ace_frag_enabled = 0;
+    };
+    class MDU_Ammo_40mm_Drone40_HE: MDU_Ammo_40mm_Drone40_Recon {};
+    class MDU_Ammo_40mm_Drone40_Jammer: MDU_Ammo_40mm_Drone40_Recon {};
+
+    // Soft-launch 40mm Pike carrier shell (ignites rocket motor ~14m ahead of barrel for 0 backblast!)
+    class MDU_Ammo_40mm_Pike_Launch: MDU_Ammo_40mm_Drone40_Recon {
+        timeToLive = 1.5;
+    };
+
+    // 2nd-stage Raytheon Pike 40mm Semi-Active Laser (SAL) Mini-Missile (up to 2000m range, precision HEDP bunker/MRAP!)
+    class MDU_Ammo_40mm_Pike_Motor: M_Titan_AA {
+        hit = 210;
+        indirectHit = 55;
+        indirectHitRange = 6.0;
+        caliber = 4.5;
+        explosive = 0.55;
+        fuseDistance = 12;
+        thrust = 140;
+        thrustTime = 14;
+        maxSpeed = 165;
+        maneuvrability = 26;
+        timeToLive = 16;
+        weaponLockSystem = 0;
+        cmImmunity = 1.0;
+    };
 };
 
 class CfgMagazines {
@@ -772,10 +812,75 @@ class CfgMagazines {
         tracersEvery = 1;
         lastRoundsTracer = 20;
     };
+    // --- 40mm UGL Tube-Launched Drones (Drone40) & Pike SAL Laser Mini-Missile ---
+    class 1Rnd_HE_Grenade_shell;
+    class MDU_1Rnd_40mm_Drone40_Recon: 1Rnd_HE_Grenade_shell {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 40mm Drone40 Recon/Laser (UGL)";
+        displayNameShort = "Drone40 ISR";
+        descriptionShort = "Tube-launched 40mm folding quadcopter (DefendTex Drone40). Unfolds at flight apex into an EO/TI Recon and Laser Designator UAV that streams targets to your AR Visor and auto-links your UAV Terminal.";
+        picture = "\mdu_jammer\data\mdu_40mm_drone_recon_ca.paa";
+        ammo = "MDU_Ammo_40mm_Drone40_Recon";
+        count = 1;
+        mass = 6;
+        initSpeed = 76;
+    };
+
+    class MDU_1Rnd_40mm_Drone40_HE: MDU_1Rnd_40mm_Drone40_Recon {
+        displayName = "MDU 40mm Drone40 HE Loitering Strike (UGL)";
+        displayNameShort = "Drone40 HE";
+        descriptionShort = "Tube-launched 40mm folding loitering munition (Drone40 HE). Unfolds at apex into a compact strike drone that hunts enemies ahead or dives onto an active friendly laser spot.";
+        picture = "\mdu_jammer\data\mdu_40mm_drone_he_ca.paa";
+        ammo = "MDU_Ammo_40mm_Drone40_HE";
+        mass = 7;
+        initSpeed = 74;
+    };
+
+    class MDU_1Rnd_40mm_Drone40_Jammer: MDU_1Rnd_40mm_Drone40_Recon {
+        displayName = "MDU 40mm Drone40 Airborne RF Jammer 65m (UGL)";
+        displayNameShort = "Drone40 EW";
+        descriptionShort = "Tube-launched 40mm folding EW drone (Drone40 Jammer). Unfolds over the target area and radiates a 65m airborne RF jamming bubble for ~95 seconds to suppress enemy drones overhead.";
+        picture = "\mdu_jammer\data\mdu_40mm_drone_jam_ca.paa";
+        ammo = "MDU_Ammo_40mm_Drone40_Jammer";
+        mass = 7;
+        initSpeed = 74;
+    };
+
+    class MDU_1Rnd_40mm_Pike_SAL: 1Rnd_HE_Grenade_shell {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU 40mm Pike SAL Laser Mini-Missile (2000m, UGL)";
+        displayNameShort = "40mm Pike";
+        descriptionShort = "40mm Semi-Active Laser (SAL) guided mini-missile fired from any standard UGL (Raytheon Pike). Soft-launches ~14m ahead, ignites its rocket motor, and homes onto any active laser target up to 2000m (or flies flat unguided).";
+        picture = "\mdu_jammer\data\mdu_40mm_pike_sal_ca.paa";
+        ammo = "MDU_Ammo_40mm_Pike_Launch";
+        count = 1;
+        mass = 8;
+        initSpeed = 52;
+    };
 };
 
 // Zero weapon overrides — automatically compatible with Vanilla, GM, WS, CUP, NiArms, JCA and NAF rifles & shotguns via MagazineWells!
 class CfgMagazineWells {
+    class UGL_40x36 {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
+    class 3UGL_40x36 {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
+    class CBA_40mm_M203 {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
+    class CBA_40mm_M203_6rnds {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
+    class CBA_40mm_EGLM {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
+    class CBA_40mm_3GL {
+        MDU_Magazines[] = {"MDU_1Rnd_40mm_Drone40_Recon", "MDU_1Rnd_40mm_Drone40_HE", "MDU_1Rnd_40mm_Drone40_Jammer", "MDU_1Rnd_40mm_Pike_SAL"};
+    };
     class AK_762x39 {
         MDU_Magazines[] = {"MDU_30Rnd_762x39_CUAS_Shot", "MDU_30Rnd_762x39_CUAS_Shot_Yel", "MDU_30Rnd_762x39_CUAS_Shot_Grn", "MDU_30Rnd_762x39_CUAS_Shot_Wht", "MDU_30Rnd_762x39_CUAS_Mix"};
     };
@@ -1077,6 +1182,18 @@ class CfgVehicles {
                 weapon = "arifle_MX_Black_F";
                 count = 50;
             };
+            class _xx_arifle_SPAR_01_GL_blk_F {
+                weapon = "arifle_SPAR_01_GL_blk_F";
+                count = 30;
+            };
+            class _xx_arifle_MX_GL_Black_F {
+                weapon = "arifle_MX_GL_Black_F";
+                count = 30;
+            };
+            class _xx_Laserdesignator {
+                weapon = "Laserdesignator";
+                count = 30;
+            };
         };
         class TransportMagazines {
             class _xx_MDU_Mag_CUAS_Micro {
@@ -1093,6 +1210,26 @@ class CfgVehicles {
             };
             class _xx_MDU_NetLauncher_Tube {
                 magazine = "MDU_NetLauncher_Tube";
+                count = 100;
+            };
+            class _xx_MDU_1Rnd_40mm_Drone40_Recon {
+                magazine = "MDU_1Rnd_40mm_Drone40_Recon";
+                count = 100;
+            };
+            class _xx_MDU_1Rnd_40mm_Drone40_HE {
+                magazine = "MDU_1Rnd_40mm_Drone40_HE";
+                count = 100;
+            };
+            class _xx_MDU_1Rnd_40mm_Drone40_Jammer {
+                magazine = "MDU_1Rnd_40mm_Drone40_Jammer";
+                count = 100;
+            };
+            class _xx_MDU_1Rnd_40mm_Pike_SAL {
+                magazine = "MDU_1Rnd_40mm_Pike_SAL";
+                count = 100;
+            };
+            class _xx_Laserbatteries {
+                magazine = "Laserbatteries";
                 count = 100;
             };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {
@@ -1308,6 +1445,11 @@ class CfgSounds {
         sound[] = {"mdu_jammer\sounds\mdu_net_launch.wav", 3.6, 1, 95};
         titles[] = {};
     };
+    class MDU_Pike_Ignite {
+        name = "MDU 40mm Pike SAL Rocket Motor Ignition";
+        sound[] = {"mdu_jammer\sounds\mdu_pike_ignite.wav", 3.4, 1, 180};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {
@@ -1346,6 +1488,13 @@ class CfgFunctions {
             class fireNetLauncher {};
             class netVisualSync {};
             class drawNets3D {};
+            class launchDrone40 {};
+            class deployDrone40Server {};
+            class drone40Fx {};
+            class onDrone40Deployed {};
+            class drone40LaunchCam {};
+            class toggleDrone40CamLink {};
+            class launchPikeMissile {};
             class updateCuasLauncher {};
             class guideCuasMissile {};
             class syncTreJammer {};
@@ -1364,9 +1513,13 @@ class CfgRemoteExec {
         class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
         class MDU_fnc_dazzleDroneLocal     { allowedTargets = 0; };
         class MDU_fnc_netVisualSync        { allowedTargets = 0; };
+        class MDU_fnc_drone40Fx            { allowedTargets = 0; };
+        class MDU_fnc_onDrone40Deployed    { allowedTargets = 1; };
+        class MDU_fnc_drone40LaunchCam     { allowedTargets = 1; };
         class MDU_fnc_notifyJammedLink     { allowedTargets = 1; };
         class MDU_fnc_onJamInterference    { allowedTargets = 1; };
         class MDU_fnc_registerStaticJammer { allowedTargets = 2; };
+        class MDU_fnc_deployDrone40Server  { allowedTargets = 2; };
     };
 };
 

@@ -85,6 +85,12 @@ MDU_fnc_addVanillaJammerActions = {
         nil, 0.40, false, true, "",
         "[player] call MDU_fnc_hasMduTerminal"
     ];
+    _unit addAction [
+        "<t color='#66EEFF'>MDU Drone40 | Arm/Disarm Launch-Tube Cam</t>",
+        {[] call MDU_fnc_toggleDrone40CamLink;},
+        nil, 0.39, false, true, "",
+        "[player] call MDU_fnc_hasMduTerminal || {(assignedItems player) findIf {(toLower _x) find 'uavterminal' >= 0} >= 0}"
+    ];
 };
 
 [
@@ -167,6 +173,7 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
         ["MDU_Cmd_SwarmCam",    "ALL SWARM: Strike Scout Cam Crosshair",{["STRIKE_CAM", true] call MDU_fnc_orderFriendlyDrones;},     {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmTag",    "ALL SWARM: Intercept LPDA Tag",        {["INTERCEPT_TAG", true] call MDU_fnc_orderFriendlyDrones;},  {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_SwarmHold",   "ALL SWARM: Toggle Hold Fire",          {["HOLD_FIRE", true] call MDU_fnc_orderFriendlyDrones;},      {[player] call MDU_fnc_hasMduTerminal}],
+        ["MDU_Cmd_Drone40Cam",  "Drone40: Arm/Disarm Launch-Tube Cam",  {[] call MDU_fnc_toggleDrone40CamLink;},                      {[player] call MDU_fnc_hasMduTerminal}],
         ["MDU_Cmd_Status",      "Quick Swarm Status Hint",              {[] call MDU_fnc_checkSwarmStatus;},                          {[player] call MDU_fnc_hasMduTerminal}]
     ];
 

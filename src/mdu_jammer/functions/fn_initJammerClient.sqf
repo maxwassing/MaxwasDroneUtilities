@@ -126,6 +126,17 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
         if (_weapon == "Throw" && {_ammo == "MDU_Ammo_NetLauncher" || {_magazine == "MDU_NetLauncher_Tube"}}) exitWith {
             [_unit, [], [], _projectile] call MDU_fnc_fireNetLauncher;
         };
+        if (_ammo in ["MDU_Ammo_40mm_Drone40_Recon", "MDU_Ammo_40mm_Drone40_HE", "MDU_Ammo_40mm_Drone40_Jammer"]) exitWith {
+            private _d40Var = switch (_ammo) do {
+                case "MDU_Ammo_40mm_Drone40_HE":     {"HE"};
+                case "MDU_Ammo_40mm_Drone40_Jammer": {"JAMMER"};
+                default                              {"RECON"};
+            };
+            [_unit, _projectile, _d40Var] call MDU_fnc_launchDrone40;
+        };
+        if (_ammo == "MDU_Ammo_40mm_Pike_Launch") exitWith {
+            [_unit, _projectile] call MDU_fnc_launchPikeMissile;
+        };
         if (_weapon == "MDU_Launcher_CUAS" && {!isNull _projectile}) then {
             private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
             private _unlimClu = missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false];

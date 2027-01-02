@@ -229,6 +229,8 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_dazzlerRange` | `300` m | Standard (`STD`) Optical Laser Dazzler range (`ECO/STD/BOOST` = `150/300/450 m`) |
 | `mdu_jammer_dazzlerCanKill` | `true` | Allow sustained close-range (`≤ 180 m`, `3.5 s`) Dazzler sensor burnout (`false` = strictly non-lethal 2025 camera blinding) |
 | `mdu_jammer_netRange` | `35` m | Maximum effective reach (`15–50 m`) for the disposable twist-to-fire `MDU_NetLauncher_Tube` anti-drone Kevlar net (catches RF & Fiber-Optic FPVs) |
+| `mdu_jammer_pikeMaxRange` | `2000` m | Maximum Semi-Active Laser (SAL) acquisition range (`400–2500 m`) for the 40mm UGL-fired `MDU_1Rnd_40mm_Pike_SAL` mini-missile |
+| `mdu_jammer_drone40JamDuration` | `95` s | Micro-battery endurance (`30–300 s`) for a tube-launched `MDU_1Rnd_40mm_Drone40_Jammer` airborne 65 m RF jamming drone |
 | `mdu_hijack_enabled` | `true` | Master toggle for drone hijacking |
 | `mdu_hijack_range` | `400` m | Standard (`STD`) Hijack range (`ECO/STD/BOOST` = `200/400/600 m`) |
 | `mdu_hijack_duration` | `3.2` s | Seconds of lock required to capture a drone (`1.0–15.0 s`) |

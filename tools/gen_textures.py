@@ -702,6 +702,78 @@ def gen_net_tube_icon(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=True)
 
 
+def gen_40mm_icon(path: Path, accent_rgb: tuple[int, int, int], style: str) -> None:
+    """256x256 tactical 40mm UGL icon for Drone40 (RECON/HE/JAM) and Raytheon Pike SAL mini-missile."""
+    c = Canvas(512, 512, (0, 0, 0, 0))
+    ac = (*accent_rgb, 255)
+    dark = (34, 38, 42, 255)
+    brass = (162, 138, 72, 255)
+    brass_hi = (206, 178, 98, 255)
+    body_c = (62, 68, 60, 255)
+    body_hi = (88, 96, 84, 255)
+
+    if style == "PIKE":
+        # Sleek elongated 40mm mini-missile angled diagonally with gold seeker nose & folding tail fins
+        c.poly([(82, 412), (108, 438), (382, 164), (356, 138)], body_c)
+        c.poly([(94, 400), (104, 410), (368, 146), (358, 136)], body_hi)
+        # Brass launch base & 4 folding stabilizer tail fins
+        c.poly([(64, 430), (88, 454), (118, 424), (94, 400)], brass)
+        c.poly([(98, 396), (138, 336), (154, 352), (116, 414)], dark)
+        c.poly([(116, 414), (176, 374), (192, 390), (130, 430)], dark)
+        # Emerald SAL guidance band + optical seeker cone tip
+        c.poly([(292, 202), (318, 228), (346, 200), (320, 174)], ac)
+        c.poly([(356, 138), (382, 164), (428, 92)], (218, 184, 62, 255))
+        c.circle(410, 110, 12, (240, 255, 245, 255))
+        # Laser-target corner emblem top-left
+        cx, cy = 112, 112
+        c.circle(cx, cy, 56, (18, 24, 22, 230))
+        c.circle(cx, cy, 34, ac)
+        c.circle(cx, cy, 24, (18, 24, 22, 230))
+        c.rect(cx - 46, cy - 3, cx + 46, cy + 3, ac)
+        c.rect(cx - 3, cy - 46, cx + 3, cy + 46, ac)
+    else:
+        # 40x46mm high-tech folding Drone40 cylinder angled diagonally
+        # Brass base rim & cartridge cup
+        c.poly([(86, 384), (128, 426), (186, 368), (144, 326)], brass)
+        c.poly([(98, 372), (116, 390), (172, 334), (154, 316)], brass_hi)
+        c.poly([(78, 392), (120, 434), (132, 422), (90, 380)], (118, 98, 48, 255))
+        # Dark composite folding-arm payload body
+        c.poly([(144, 326), (186, 368), (374, 180), (332, 138)], dark)
+        c.poly([(154, 316), (170, 332), (358, 144), (342, 128)], body_hi)
+        # Colored role identification band + nose dome
+        c.poly([(274, 196), (316, 238), (352, 202), (310, 160)], ac)
+        c.circle(362, 150, 32, ac)
+        c.circle(366, 146, 16, (238, 246, 252, 230))
+        # Crisp top-left role badge (mini quadcopter / blast / RF wave)
+        cx, cy = 118, 118
+        c.circle(cx, cy, 62, (18, 22, 26, 232))
+        if style == "RECON":
+            # Folding X-quadcopter icon
+            for dx, dy in ((-28, -28), (28, -28), (-28, 28), (28, 28)):
+                px, py = (-4 if dy > 0 else 4), (4 if dx > 0 else -4)
+                c.poly([(cx - px, cy - py), (cx + px, cy + py), (cx + dx + px, cy + dy + py), (cx + dx - px, cy + dy - py)], (220, 235, 245, 255))
+                c.circle(cx + dx, cy + dy, 13, ac)
+                c.circle(cx + dx, cy + dy, 6, (18, 22, 26, 255))
+            c.circle(cx, cy, 12, (240, 250, 255, 255))
+        elif style == "HE":
+            # Loitering strike chevron + warhead burst
+            for dx, dy in ((-30, -30), (30, -30), (-30, 30), (30, 30)):
+                px, py = (-5 if dy > 0 else 5), (5 if dx > 0 else -5)
+                c.poly([(cx - px, cy - py), (cx + px, cy + py), (cx + dx + px, cy + dy + py), (cx + dx - px, cy + dy - py)], ac)
+            c.circle(cx, cy, 24, ac)
+            c.circle(cx, cy, 11, (255, 238, 185, 255))
+        else:
+            # Airborne EW jammer RF arcs
+            c.circle(cx, cy, 40, ac)
+            c.circle(cx, cy, 33, (18, 22, 26, 255))
+            c.circle(cx, cy, 24, ac)
+            c.circle(cx, cy, 17, (18, 22, 26, 255))
+            c.circle(cx, cy, 9, (255, 248, 210, 255))
+
+    c.outline_mask((12, 14, 16, 230), radius=3)
+    c.save_paa(path, dxt5=True, supersample_2x=True)
+
+
 def gen_cuas_optics_reticle(path: Path) -> None:
     """Crisp 512x512 RGBA DXT5 optical C-UAS CLU reticle (6.5-deg seeker ring + stadia + corner brackets)."""
     c = Canvas(512, 512, (0, 0, 0, 0))
@@ -865,9 +937,13 @@ def generate_all(src_dir: Path) -> int:
     gen_terminal_icon(jam_data / "mdu_terminal_ca.paa")
     gen_dazzler_icon(jam_data / "mdu_ant_dazzler_ca.paa")
     gen_net_tube_icon(jam_data / "mdu_net_tube_ca.paa")
+    gen_40mm_icon(jam_data / "mdu_40mm_drone_recon_ca.paa", (54, 214, 246), "RECON")
+    gen_40mm_icon(jam_data / "mdu_40mm_drone_he_ca.paa",    (244, 92, 42),  "HE")
+    gen_40mm_icon(jam_data / "mdu_40mm_drone_jam_ca.paa",   (242, 198, 36), "JAM")
+    gen_40mm_icon(jam_data / "mdu_40mm_pike_sal_ca.paa",    (62, 232, 126), "PIKE")
     gen_cuas_optics_reticle(jam_data / "mdu_cuas_optics_ca.paa")
     gen_mod_logo(src_dir.parent / "logo_mdu_ca.paa")
-    count += 9
+    count += 13
 
     return count
 

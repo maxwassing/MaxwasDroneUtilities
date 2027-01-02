@@ -395,6 +395,8 @@ def check_mp_locality_and_remote_exec() -> None:
         "mdu_ai/functions/fn_aiFpvStyle.sqf",
         "mdu_ai/functions/fn_aiInterceptor.sqf",
         "mdu_ai/functions/fn_aiScout.sqf",
+        "mdu_ai/functions/fn_aiRelay.sqf",
+        "mdu_ai/functions/fn_aiAmbush.sqf",
         "mdu_ai/functions/fn_aiSkirmish.sqf",
         "mdu_ai/functions/fn_aiUgvHunter.sqf",
         "mdu_ai/functions/fn_startCramAI.sqf",

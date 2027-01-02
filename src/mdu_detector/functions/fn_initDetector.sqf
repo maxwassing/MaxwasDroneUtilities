@@ -38,6 +38,7 @@ mdu_det_rfNoiseLevel    = 0;             // Local RF interference from nearby ac
 mdu_det_camOccluded     = false;         // Cached terrain LOS check for PiP CAM signal strength (0 raycasts in UI PFH!)
 mdu_det_lastRd1Net      = false;         // Cached network flag to avoid periodic broadcast spam
 mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 5 Hz, 0 raycasts in Draw3D!)
+mdu_det_arSoftRf        = [];            // Cached soft RF probability / jammer wave contacts for Sensor Bag / LPDA + AR Visor!
 mdu_det_arIconDiamond   = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
 if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\objective_ca.paa";};
 mdu_det_arIconBox       = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
@@ -298,6 +299,56 @@ mdu_det_rctrlDown       = false;
             };
         };
 
+        // Soft RF Probability & Jammer Wave cache for MDU AR Visor (Sensor Backpack OR handheld EW Gun LPDA Scanner!)
+        // Runs at 5 Hz so Draw3D stays 0-raycast & ultra-fast; Fiber-Optic drones stay 100% invisible!
+        private _wantSoftRf = (missionNamespace getVariable ["mdu_detector_arRfOverlay", true]) &&
+            {!_isUnconscious} &&
+            {[player] call MDU_fnc_hasArGoggles};
+        private _lpdaActive = (missionNamespace getVariable ["mdu_esd_activeRole", ""]) == "SCANNER";
+        private _sensorArOn = _sensorBoost && {_rd1ActiveNow};
+        if (_wantSoftRf && {_sensorArOn || _lpdaActive}) then {
+            private _softList = [];
+            private _handheldOnly = !_sensorArOn;
+            private _rfRange = if (_sensorArOn) then {mdu_det_effMaxRange max 600} else {1200};
+            private _drnPool = if (_rd1ActiveNow && {!(mdu_det_lastContacts isEqualTo [])}) then {
+                mdu_det_lastContacts
+            } else {
+                [player, _rfRange, false] call MDU_fnc_scanDrones
+            };
+            private _jamPool = if (_rd1ActiveNow && {!(mdu_det_lastJammers isEqualTo [])}) then {
+                mdu_det_lastJammers
+            } else {
+                [player, _rfRange, true] call MDU_fnc_scanJammers
+            };
+
+            private _dCnt = 0;
+            {
+                if (_dCnt >= 6) exitWith {};
+                _x params ["_dObj", "_dDist", "", "", ["_dFreq", 433]];
+                if (!isNull _dObj && {alive _dObj} && {_dDist <= _rfRange}) then {
+                    private _seed = (abs ((getNumber (configOf _dObj >> "cost")) + (count (str _dObj) * 37) + (_forEachIndex * 53))) mod 360;
+                    _softList pushBack [_dObj, _dDist, _dFreq, false, _handheldOnly, _seed];
+                    _dCnt = _dCnt + 1;
+                };
+            } forEach _drnPool;
+
+            if (missionNamespace getVariable ["mdu_detector_jammerEsm", true]) then {
+                private _jCnt = 0;
+                {
+                    if (_jCnt >= 4) exitWith {};
+                    _x params ["_jObj", "_jDist"];
+                    if (!isNull _jObj && {alive _jObj} && {_jObj != player}) then {
+                        private _seed = (130 + (_forEachIndex * 71)) mod 360;
+                        _softList pushBack [_jObj, _jDist, 2400, true, _handheldOnly, _seed];
+                        _jCnt = _jCnt + 1;
+                    };
+                } forEach _jamPool;
+            };
+            mdu_det_arSoftRf = _softList;
+        } else {
+            mdu_det_arSoftRf = [];
+        };
+
         // Rebuild HUD live if the user dragged grid_MDU_HUD in Arma's Layout Editor (Esc -> Options -> Layout)
         if ((missionNamespace getVariable ["mdu_detector_hudCorner", "BOTTOM_RIGHT"]) == "LAYOUT_EDITOR" && {mdu_det_hudOpen}) then {
             private _lx = profileNamespace getVariable ["igui_grid_mdu_hud_x", -99];
@@ -420,7 +471,97 @@ addMissionEventHandler ["Draw3D", {
                 private _dist = round (player distance _x);
                 private _pos = _x modelToWorldVisual [0, 0, 0.18];
                 drawIcon3D [mdu_det_arIconBox, [0.95, 0.72, 0.24, 0.58], _pos, 0.72, 0.72, 0, format ["RF %1m", _dist], 2, 0.025, "PuristaMedium", "center", false];
+                _drawn pushBack _x;
             };
         } forEach mdu_det_arRd1Visible;
+    };
+
+    // (D) Realistic Soft RF Probability Halos & Jammer Emission Waves (Sensor Backpack OR EW Gun LPDA + AR Visor!)
+    //     Shows neutral frequency/bearing probability lobe with realistic DF angular uncertainty (NO free IFF wallhack!).
+    //     Holding LMB with LPDA Scanner decodes & snaps it into an exact alliance-colored hard lock in Section (A)!
+    if !(mdu_det_arSoftRf isEqualTo []) then {
+        private _camEye = AGLToASL (positionCameraToWorld [0, 0, 0]);
+        private _camFwd = vectorNormalized (getCameraViewDirection player);
+        private _ringN = 8;
+        {
+            _x params ["_obj", "_dApprox", "_freqMHz", "_isJam", "_handheld", "_seed"];
+            if (!isNull _obj && {alive _obj} && {!(_obj in _drawn)}) then {
+                private _trueASL = (getPosASL _obj) vectorAdd [0, 0, if (_isJam) then {1.4} else {0.2}];
+                private _toVec = _trueASL vectorDiff _camEye;
+                private _trueDist = vectorMagnitude _toVec;
+                if (_trueDist > 3) then {
+                    private _toDir = _toVec vectorMultiply (1 / _trueDist);
+                    private _dotCam = _camFwd vectorDotProduct _toDir;
+                    // Handheld LPDA shows forward ~52 deg scan cone; Sensor DF-Array shows full on-screen hemisphere
+                    private _minDot = if (_handheld) then {0.61} else {0.28};
+                    if (_dotCam > _minDot) then {
+                        private _rBasis = _toDir vectorCrossProduct [0, 0, 1];
+                        if (vectorMagnitude _rBasis < 0.05) then {_rBasis = [1, 0, 0];} else {_rBasis = vectorNormalized _rBasis;};
+                        private _uBasis = vectorNormalized (_rBasis vectorCrossProduct _toDir);
+
+                        // Realistic DF angular uncertainty jitter (tighter +/-2.6 deg with Sensor Bag, looser +/-5.5 deg handheld)
+                        private _uncDeg = if (_isJam) then {3.8} else {if (_handheld) then {5.5} else {2.6}};
+                        private _jitRad = ((_trueDist * (tan _uncDeg)) max 0.9) min 22;
+                        private _phase = (_now * 38) + _seed;
+                        private _estASL = _trueASL
+                            vectorAdd (_rBasis vectorMultiply (_jitRad * 0.52 * sin _phase))
+                            vectorAdd (_uBasis vectorMultiply (_jitRad * 0.42 * cos (_phase * 0.77)));
+
+                        // Pulsing 3D RF probability / interference wave ring scaled softly with distance
+                        private _wavePhase = ((_now * (if (_isJam) then {1.35} else {0.75})) + (_seed / 360)) mod 1;
+                        private _ringR = ((_trueDist * (if (_isJam) then {0.022} else {0.015})) max 0.65 min 9.5) * (0.65 + (0.65 * _wavePhase));
+                        private _ringA = (if (_isJam) then {0.72} else {0.48}) * (1 - (0.65 * _wavePhase));
+                        private _rCol = if (_isJam) then {[0.96, 0.30, 0.98, _ringA]} else {[0.32, 0.88, 0.96, _ringA]};
+
+                        private _prevPt = [];
+                        private _firstPt = [];
+                        for "_k" from 0 to (_ringN - 1) do {
+                            private _ang = _k * (360 / _ringN);
+                            private _pt = ASLToAGL (
+                                _estASL
+                                vectorAdd (_rBasis vectorMultiply ((cos _ang) * _ringR))
+                                vectorAdd (_uBasis vectorMultiply ((sin _ang) * _ringR))
+                            );
+                            if (_k == 0) then {
+                                _firstPt = _pt;
+                            } else {
+                                drawLine3D [_prevPt, _pt, _rCol, if (_isJam) then {2.6} else {1.8}];
+                            };
+                            _prevPt = _pt;
+                        };
+                        drawLine3D [_prevPt, _firstPt, _rCol, if (_isJam) then {2.6} else {1.8}];
+
+                        // Secondary expanding pulse arc for active RF jammers (unmistakable broadband interference wave!)
+                        if (_isJam) then {
+                            private _wp2 = (_wavePhase + 0.5) mod 1;
+                            private _r2 = ((_trueDist * 0.022) max 0.65 min 9.5) * (0.65 + (0.65 * _wp2));
+                            private _c2 = [0.96, 0.30, 0.98, 0.52 * (1 - (0.65 * _wp2))];
+                            private _p2Prev = [];
+                            private _p2First = [];
+                            for "_k" from 0 to (_ringN - 1) do {
+                                private _ang = (_k * (360 / _ringN)) + 22.5;
+                                private _pt = ASLToAGL (_estASL vectorAdd (_rBasis vectorMultiply ((cos _ang) * _r2)) vectorAdd (_uBasis vectorMultiply ((sin _ang) * _r2)));
+                                if (_k == 0) then {_p2First = _pt;} else {drawLine3D [_p2Prev, _pt, _c2, 1.8];};
+                                _p2Prev = _pt;
+                            };
+                            drawLine3D [_p2Prev, _p2First, _c2, 1.8];
+                        };
+
+                        // Rounded range band (nearest 25m) + realistic confidence % — ZERO alliance/model wallhack!
+                        private _rngStep = if (_handheld) then {50} else {25};
+                        private _estDist = ((round (_trueDist / _rngStep)) * _rngStep) max _rngStep;
+                        private _estAGL = ASLToAGL _estASL;
+                        if (_isJam) then {
+                            drawIcon3D ["", [0.98, 0.44, 1.00, 0.86], _estAGL, 0, 0, 0, format ["EW JAM ~2.4GHz | ~%1m", _estDist], 2, 0.026, "PuristaBold", "center", false];
+                        } else {
+                            private _baseProb = if (_handheld) then {78} else {91};
+                            private _prob = round (((_baseProb - ((_trueDist / 38) min 28)) + (3 * sin (_now * 90 + _seed))) max 48 min 96);
+                            private _freqLbl = if (_freqMHz >= 1000) then {format ["%1GHz", (round (_freqMHz / 100)) / 10]} else {format ["%1MHz", round _freqMHz]};
+                            drawIcon3D ["", [0.44, 0.92, 0.98, 0.76], _estAGL, 0, 0, 0, format ["RF ~%1 | ~%2m (%3%%)", _freqLbl, _estDist, _prob], 2, 0.024, "PuristaMedium", "center", false];
+                        };
+                    };
+                };
+            };
+        } forEach mdu_det_arSoftRf;
     };
 }];

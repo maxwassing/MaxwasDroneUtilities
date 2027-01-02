@@ -252,9 +252,18 @@ MDU_fnc_parseClassList = {
 [
     "mdu_detector_arRd1Link",
     "CHECKBOX",
-    ["MDU AR Visor: Link Close-Range RD-1 Blips (Arcade)", "Disabled by default for realistic role separation (AR Visor displays LPDA Scanner-tagged drones only). Enable for arcade close-range (<=300m) LOS brackets from a solo RD-1."],
+    ["MDU AR Visor: Link Close-Range RD-1 Blips (Arcade)", "Disabled by default for realistic role separation (AR Visor displays LPDA Scanner-tagged drones and optional soft RF probability waves). Enable for arcade close-range (<=300m) exact LOS brackets from a solo RD-1."],
     _catAud,
     false,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_detector_arRfOverlay",
+    "CHECKBOX",
+    ["MDU AR Visor: Soft RF & Jammer Wave Indicators", "When wearing MDU AR Visor with an MDU Sensor Backpack OR aiming the EW Gun LPDA Scanner, projects realistic uncertain RF bearing/frequency probability halos (NO free IFF) and magenta enemy jammer waves."],
+    _catAud,
+    true,
     1
 ] call CBA_fnc_addSetting;
 

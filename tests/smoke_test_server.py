@@ -87,8 +87,9 @@ mdu_smoke_started = true;
         {!(missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", true])} &&
         {(missionNamespace getVariable ["mdu_jammer_cuasEmpRadius", 0]) == 100} &&
         {(missionNamespace getVariable ["mdu_jammer_defaultEffect", ""]) == "IMPACT"} &&
-        {!(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true])} &&
+        {(missionNamespace getVariable ["mdu_detector_scannerMapMarkers", true]) == false} &&
         {!(missionNamespace getVariable ["mdu_detector_arRd1Link", true])} &&
+        {(missionNamespace getVariable ["mdu_detector_arRfOverlay", false])} &&
         {(missionNamespace getVariable ["mdu_detector_arShareMode", ""]) == "SIDE"} &&
         {(missionNamespace getVariable ["mdu_detector_arShareRange", 0]) == 500} &&
         {(missionNamespace getVariable ["mdu_detector_soloRange", 0]) == 300} &&
@@ -897,12 +898,99 @@ mdu_smoke_started = true;
     deleteGroup _netGrp;
 
     // -------------------------------------------------------------------------
-    // TEST 22: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 22: Roadside AMBUSH Sleeper Drone (0 RF Silence -> Enemy Enters -> Vertical Pop-Up!)
+    // -------------------------------------------------------------------------
+    private _ambObsGrp = createGroup [west, true];
+    private _ambObs = _ambObsGrp createUnit ["B_Soldier_F", [12000, 11780, 0], [], 0, "NONE"];
+    private _ambDrn = createVehicle ["O_UAV_01_F", [12000, 12000, 0.08], [], 0, "NONE"];
+    createVehicleCrew _ambDrn;
+    _ambDrn setPosATL [12000, 12000, 0.08];
+    _ambDrn engineOn false;
+    _ambDrn setVariable ["mdu_ai_alwaysActive", true, true];
+    [_ambDrn, "AMBUSH", [AGLToASL [12000, 12000, 0], 115, 320, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    sleep 0.8;
+    mdu_core_cacheTime = -10;
+    private _ambScanWhileSleep = [_ambObs, 500, false] call MDU_fnc_scanDrones;
+    private _ambSilentOk = (_ambDrn getVariable ["mdu_ai_sleeping", false]) && {!(isEngineOn _ambDrn)} && {(_ambScanWhileSleep findIf {(_x select 0) isEqualTo _ambDrn}) < 0};
+
+    // Move BLUFOR scout into the 115m ambush zone (75m away, clear VR LOS) -> sleeper MUST wake up & pop up!
+    _ambObs setPosATL [12000, 11925, 0];
+    private _ambWakeEnd = diag_tickTime + 5.0;
+    waitUntil {sleep 0.15; (!(_ambDrn getVariable ["mdu_ai_sleeping", true]) && {((getPosATL _ambDrn) select 2) > 4.0}) || {diag_tickTime > _ambWakeEnd}};
+    private _ambWokeOk = !(_ambDrn getVariable ["mdu_ai_sleeping", true]) && {isEngineOn _ambDrn} && {((getPosATL _ambDrn) select 2) > 4.0};
+    ["T22_Ambush_Sleeper_Stealth_And_Wakeup", _ambSilentOk && _ambWokeOk, format ["silent=%1 woke=%2 alt=%3m", _ambSilentOk, _ambWokeOk, round ((getPosATL _ambDrn) select 2)]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _ambDrn + [_ambDrn, _ambObs]);
+    deleteGroup _ambObsGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 23: High-Altitude RELAY Swarm Coordinator (1.45x Spot Boost + Degrades on Kill!)
+    // -------------------------------------------------------------------------
+    private _relTgtGrp = createGroup [west, true];
+    private _relTgt = _relTgtGrp createUnit ["B_Soldier_F", [12400, 12800, 0], [], 0, "NONE"];
+    private _relNode = createVehicle ["O_UAV_01_F", [12400, 12450, 160], [], 0, "FLY"];
+    createVehicleCrew _relNode;
+    _relNode setPosATL [12400, 12450, 160];
+    _relNode engineOn true;
+    _relNode setVariable ["mdu_ai_alwaysActive", true, true];
+    [_relNode, "RELAY", [AGLToASL [12400, 12600, 160], 220, 600, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+
+    private _relSlave = createVehicle ["O_UAV_01_F", [12400, 12550, 50], [], 0, "FLY"];
+    createVehicleCrew _relSlave;
+    _relSlave setPosATL [12400, 12550, 50];
+    _relSlave engineOn true;
+    _relSlave setVariable ["mdu_ai_alwaysActive", true, true];
+    [_relSlave, "STALKER", [AGLToASL [12400, 12600, 50], 140, 200, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+
+    private _relEnd = diag_tickTime + 4.5;
+    waitUntil {sleep 0.2; (time < (_relSlave getVariable ["mdu_ai_relayBoostUntil", -999])) || {diag_tickTime > _relEnd}};
+    private _relFlagOk = _relNode getVariable ["mdu_ai_isRelay", false];
+    private _relBoosted = time < (_relSlave getVariable ["mdu_ai_relayBoostUntil", -999]);
+    // 250m target is beyond base 200m range, ONLY spottable because Relay grants 1.45x (290m) boost!
+    private _relSpot250 = ([_relSlave, east, 200, "ALL", false] call MDU_fnc_aiFindTarget) isEqualTo _relTgt;
+    _relNode setDamage 1;
+    sleep 0.45;
+    private _relCleared = !(_relNode getVariable ["mdu_ai_isRelay", true]);
+    ["T23_Relay_Coordinator_Boost_And_Degrade", _relFlagOk && _relBoosted && _relSpot250 && _relCleared, format ["flag=%1 boost=%2 spot250=%3 cleared=%4", _relFlagOk, _relBoosted, _relSpot250, _relCleared]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _relNode + [_relNode] + crew _relSlave + [_relSlave, _relTgt]);
+    deleteGroup _relTgtGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 24: Heavy 14 kg "Baba Yaga" Bunker-Buster + Building-Hunter Roof Demolition!
+    // -------------------------------------------------------------------------
+    private _bHouse = createVehicle ["Land_Cargo_House_V1_F", [12800, 12800, 0], [], 0, "NONE"];
+    _bHouse setPosATL [12800, 12800, 0];
+    private _bPosAll = _bHouse buildingPos -1;
+    private _inHousePos = if !(_bPosAll isEqualTo []) then {_bPosAll select 0} else {[12800, 12800, 0.4]};
+    private _bGrp = createGroup [west, true];
+    private _bMan = _bGrp createUnit ["B_Soldier_F", _inHousePos, [], 0, "CAN_COLLIDE"];
+    _bMan setPosATL _inHousePos;
+    doStop _bMan;
+
+    private _baba = createVehicle ["O_UAV_01_F", [12800, 12804, 56], [], 0, "FLY"];
+    createVehicleCrew _baba;
+    _baba setPosATL [12800, 12804, 56];
+    _baba engineOn true;
+    _baba setVariable ["mdu_ai_alwaysActive", true, true];
+    [_baba, "DROPPER", [AGLToASL [12800, 12800, 56], 120, 380, 1, "MDU_BUNKER_14KG", "ALL"]] call MDU_fnc_startDroneAI;
+
+    private _bEnd = diag_tickTime + 14.0;
+    waitUntil {sleep 0.25; ((_baba getVariable ["mdu_dropper_bunkerHits", 0]) >= 1) || {diag_tickTime > _bEnd}};
+    sleep 0.45;
+    private _bFlag = _baba getVariable ["mdu_ai_bunkerBuster", false];
+    private _bDrops = _baba getVariable ["mdu_dropper_drops", 0];
+    private _bHits  = _baba getVariable ["mdu_dropper_bunkerHits", 0];
+    private _bHouseDmg = damage _bHouse;
+    ["T24_BabaYaga_14kg_BuildingHunter", _bFlag && {_bDrops >= 1} && {_bHits >= 1} && {_bHouseDmg > 0.25}, format ["flag=%1 drops=%2 hits=%3 houseDmg=%4", _bFlag, _bDrops, _bHits, round (_bHouseDmg * 100) / 100]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _baba + [_baba, _bMan, _bHouse]);
+    deleteGroup _bGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 25: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T22_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T25_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -956,7 +1044,9 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    mod_arg = f"{CBA_DIR};{ROOT};{smoke_mod}"
+    built_mod = ROOT / "build" / "@MaxwasDroneUtilities"
+    mdu_mod_dir = built_mod if (built_mod / "addons").exists() else ROOT
+    mod_arg = f"{CBA_DIR};{mdu_mod_dir};{smoke_mod}"
     cmd = [
         str(SERVER_EXE),
         "-port=2399",
@@ -974,7 +1064,7 @@ def main() -> int:
     rpt_file: Path | None = None
     finished = False
     t0 = time.time()
-    timeout_s = 95.0
+    timeout_s = 125.0
 
     try:
         while (time.time() - t0) < timeout_s:
@@ -1036,7 +1126,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 19 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 25 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

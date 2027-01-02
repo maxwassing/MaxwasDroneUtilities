@@ -404,16 +404,20 @@ if (_role == "SCANNER" || {_role == "BARE"} || {!_fireDown}) then {
             _allyCol = [0.98, 0.32, 1.00, 1];
         };
 
-        // Detect armed gun-drones (AP-5 Bustard / Roshanak / MQ-12) for clearer role tag
+        // Detect Relay Coordinator & armed gun-drones (AP-5 Bustard / Roshanak / MQ-12) for clearer role tag
         private _hasGun = (count (((_bDrone weaponsTurret [0]) + (weapons _bDrone)) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera", "Bomb_40mm_HE_lxWS"])) > 0;
-        private _roleTag = if (_hasGun && {_bCat in ["AIR_UAV", "DROPPER"]}) then {
-            "GUN"
+        private _roleTag = if (_bDrone getVariable ["mdu_ai_isRelay", false]) then {
+            "RELAY"
         } else {
-            switch (_bCat) do {
-                case "DROPPER":    {"DRP"};
-                case "FIXED_WING": {"FW"};
-                case "AIR_UAV":    {"UAV"};
-                default            {_bCat};
+            if (_hasGun && {_bCat in ["AIR_UAV", "DROPPER"]}) then {
+                "GUN"
+            } else {
+                switch (_bCat) do {
+                    case "DROPPER":    {"DRP"};
+                    case "FIXED_WING": {"FW"};
+                    case "AIR_UAV":    {"UAV"};
+                    default            {_bCat};
+                }
             }
         };
 

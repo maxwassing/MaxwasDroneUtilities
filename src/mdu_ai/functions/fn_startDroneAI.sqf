@@ -81,6 +81,7 @@ private _varFrac = ((missionNamespace getVariable ["mdu_ai_detectVariancePct", 2
 private _randFactor = (1 - _varFrac) + (random (2 * _varFrac));
 private _roleMult = switch (_styleU) do {
     case "INTERCEPTOR": {1.60};
+    case "RELAY":       {1.50};
     case "SCOUT":       {1.35};
     case "SKIRMISH":    {1.12};
     default             {1.00};
@@ -110,6 +111,12 @@ switch (_styleU) do {
     };
     case "SCOUT": {
         [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout;
+    };
+    case "RELAY": {
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiRelay;
+    };
+    case "AMBUSH": {
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiAmbush;
     };
     case "SKIRMISH": {
         [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiSkirmish;

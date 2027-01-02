@@ -139,6 +139,10 @@ private _vt = -(9.81 / _kz);
                     drawLine3D [_ring2 select _k, _ring2 select _nxt, _meshCol, 2.0];
                     drawLine3D [_ring1 select _k, _ring2 select _nxt, _meshCol, 1.6];
                 };
+
+                // Trailing bright-orange drogue stabilization tail as the entangled drone tumbles down
+                private _tailTop = _cAGL vectorAdd [0.16 * sin _spin, 0.16 * cos _spin, 0.78 + (0.16 * sin (_dt * 140))];
+                drawLine3D [_cAGL, _tailTop, [1.00, 0.45, 0.08, _alpha * 0.92], 4.2];
             };
         };
 

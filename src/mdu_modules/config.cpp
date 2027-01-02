@@ -318,9 +318,11 @@ class CfgVehicles {
                     class Dropper     { name = "Grenade Dropper (Tura / Pelican / Darter)";    value = "DROPPER"; };
                     class Blitz       { name = "Blitz FPV (Fast & Direct Attack)";             value = "BLITZ"; };
                     class Stalker     { name = "Stalker FPV (Low Harassing & Feints)";         value = "STALKER"; };
+                    class Ambush      { name = "Ambush / Sleeper FPV (Roadside Mine)";         value = "AMBUSH"; };
                     class Skirmish    { name = "Skirmish Gun-Drone (Bustard / Falcon)";        value = "SKIRMISH"; };
                     class Interceptor { name = "Interceptor (High-Alt Anti-Drone / Anti-Air)"; value = "INTERCEPTOR"; };
                     class Scout       { name = "Scout / Spotter (High Orbit + Relay)";         value = "SCOUT"; };
+                    class Relay       { name = "Relay Coordinator (High-Alt Swarm Boost)";     value = "RELAY"; };
                     class UGV         { name = "UGV Hunter (Ground Patrol & Flank)";           value = "UGV_HUNTER"; };
                 };
             };
@@ -352,9 +354,10 @@ class CfgVehicles {
                 typeName = "STRING";
                 defaultValue = """G_40mm_HE""";
                 class Values {
-                    class VOG40  { name = "40mm HE / VOG-25 (G_40mm_HE)"; value = "G_40mm_HE"; };
-                    class Mini   { name = "Mini Frag Grenade (MiniGrenade)"; value = "MiniGrenade"; };
-                    class Hand   { name = "Frag Grenade (HandGrenade)"; value = "HandGrenade"; };
+                    class VOG40      { name = "40mm HE / VOG-25 (G_40mm_HE)";                            value = "G_40mm_HE"; };
+                    class Mini       { name = "Mini Frag Grenade (MiniGrenade)";                         value = "MiniGrenade"; };
+                    class Hand       { name = "Frag Grenade (HandGrenade)";                              value = "HandGrenade"; };
+                    class Bunker14kg { name = "Heavy 14 kg Bunker-Buster (Baba Yaga / Collapses Roofs)"; value = "MDU_BUNKER_14KG"; };
                 };
             };
             class TargetFilter: Combo {

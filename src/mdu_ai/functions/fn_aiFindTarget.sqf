@@ -22,13 +22,20 @@ params [
     ["_droneSide", east, [east]],
     ["_range", 350, [0]],
     ["_filter", "ALL", [""]],
-    ["_preferStatic", false, [false]]
+    ["_preferStatic", false, [false]],
+    ["_huntBuildings", false, [false]]
 ];
 
 if (isNull _drone || {!alive _drone}) exitWith {objNull};
 
 // Optically blinded by an MDU Optical Laser Dazzler -> cannot acquire or track any target until glare clears!
 if (time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])) exitWith {objNull};
+
+// Active high-altitude RELAY drone boosts linked RF drones' spotting reach (1.45x) & anti-stealth tracking!
+private _relayBoost = time < (_drone getVariable ["mdu_ai_relayBoostUntil", -999]);
+if (_relayBoost) then {
+    _range = round (_range * 1.45);
+};
 
 private _filterU = toUpper _filter;
 private _mask = _drone getVariable ["mdu_ai_targetMask", []];
@@ -125,23 +132,57 @@ private _bestScore = 1e9;
             private _cPos = getPosASL _cand;
             private _dist = _dPos distance _cPos;
 
-            // Ground stealth: stationary crouched/prone infantry are harder to spot at max range
+            // Ground stealth: stationary crouched/prone infantry are harder to spot at max range (less effective under active RELAY!)
             private _effMax = _range;
             if (_cand isKindOf "CAManBase" && {abs (speed _cand) < 2.2} && {(stance _cand) in ["CROUCH", "PRONE"]}) then {
-                _effMax = _range * 0.84;
+                _effMax = _range * (if (_relayBoost) then {0.93} else {0.84});
             };
 
             if (_dist <= _effMax) then {
                 private _isUavCand = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
-                private _eyeFrom = if (_drone isKindOf "Air") then {_dPos vectorAdd [0, 0, -0.45]} else {_dPos vectorAdd [0, 0, 2.0]};
+                private _isSleepGnd = _drone getVariable ["mdu_ai_sleeping", false];
+                private _eyeFrom = if (_drone isKindOf "Air" && {!_isSleepGnd}) then {
+                    _dPos vectorAdd [0, 0, -0.45]
+                } else {
+                    _dPos vectorAdd [0, 0, if (_isSleepGnd) then {0.65} else {2.0}]
+                };
                 private _eyeTo = _cPos vectorAdd [0, 0, if (_isUavCand) then {0.25} else {1.1}];
                 private _vis = [_drone, "VIEW", _cand] checkVisibility [_eyeFrom, _eyeTo];
                 private _losClear = (_vis > 0.08) || {_dist < 55} || {
                     !terrainIntersectASL [_eyeFrom, _eyeTo] &&
                     {!(lineIntersects [_eyeFrom, _eyeTo, _drone, _cand])}
                 };
+
+                // Building-Hunter tracking (Droppers & 14 kg Baba Yaga Bunker-Buster):
+                // Track infantry taking shelter inside a House/Building so the Dropper can bomb the roof directly!
+                private _inBldgBonus = false;
+                if (!_losClear && {_huntBuildings} && {_cand isKindOf "CAManBase"} && {_dist <= (_effMax * 0.88)}) then {
+                    private _isBunker = _drone getVariable ["mdu_ai_bunkerBuster", false];
+                    private _knownIn = _isBunker || {_dist <= 185} || {(_droneSide knowsAbout _cand) > 0.35};
+                    if (_knownIn) then {
+                        private _roofHits = lineIntersectsSurfaces [
+                            _cPos vectorAdd [0, 0, 0.8],
+                            _cPos vectorAdd [0, 0, 32],
+                            _cand, _drone, true, 1, "GEOM", "VIEW"
+                        ];
+                        if !(_roofHits isEqualTo []) then {
+                            (_roofHits select 0) params ["_rPosASL", "", "_rObj"];
+                            if (!isNull _rObj && {_rObj isKindOf "House" || {_rObj isKindOf "Building"}}) then {
+                                if (!terrainIntersectASL [_eyeFrom, _rPosASL vectorAdd [0, 0, 0.8]]) then {
+                                    _losClear = true;
+                                    _inBldgBonus = true;
+                                };
+                            };
+                        };
+                    };
+                };
+
                 if (_losClear) then {
                     private _score = _dist;
+                    // Heavy 14 kg Baba Yaga actively prioritizes fortified squads inside buildings/bunkers!
+                    if (_inBldgBonus && {_drone getVariable ["mdu_ai_bunkerBuster", false]}) then {
+                        _score = _score * 0.55;
+                    };
                     // Droppers prefer slow/stationary targets in cover
                     if (_preferStatic && {abs (speed _cand) < 4}) then {
                         _score = _score * 0.65;

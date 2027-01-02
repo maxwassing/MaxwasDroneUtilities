@@ -421,36 +421,46 @@ def generate_sounds() -> None:
         laser_samples.append(v)
     write_wav(jam_dir / "mdu_laser_hum.wav", laser_samples)
 
-    # Disposable Anti-Drone Net Launcher Tube: twist-snap + sharp pyro/CO2 pop + net deployment whoosh (~340ms)
-    net_n = int(round(0.34 * SAMPLE_RATE))
+    # Disposable Anti-Drone Net Launcher Tube: heavy 12GA blank/pyro-mortar BOOF-CRACK + net whip (~520ms)
+    net_n = int(round(0.52 * SAMPLE_RATE))
     net_samples: list[float] = []
     rng_state = 0x5E7C0AE7
     lp_noise = 0.0
+    bp_noise = 0.0
     thump_phase = 0.0
+    sub_phase = 0.0
     for i in range(net_n):
         t = i / SAMPLE_RATE
         # Deterministic fast LCG white noise [-1, 1]
         rng_state = (1664525 * rng_state + 1013904223) & 0xFFFFFFFF
         wn = ((rng_state >> 16) / 32767.5) - 1.0
-        lp_noise = 0.72 * lp_noise + 0.28 * wn
+        lp_noise = 0.80 * lp_noise + 0.20 * wn
+        bp_noise = 0.55 * bp_noise + 0.45 * (wn - lp_noise)
 
         val = 0.0
-        # 0..16ms: crisp mechanical twist-cap igniter snap
-        if t < 0.016:
-            click_env = math.exp(-t * 220.0)
-            val += (0.55 * math.sin(2.0 * math.pi * 1980.0 * t) + 0.45 * math.sin(2.0 * math.pi * 3650.0 * t)) * click_env * 0.55
-        # 20..240ms: punchy pyro / CO2 cartridge POP-THUMP + crisp muzzle blast crack
-        if t >= 0.020:
-            tp = t - 0.020
-            thump_f = 58.0 + 175.0 * math.exp(-tp * 26.0)
+        # 0..12ms: sharp igniter twist-snap
+        if t < 0.012:
+            click_env = math.exp(-t * 250.0)
+            val += (0.55 * math.sin(2.0 * math.pi * 2100.0 * t) + 0.45 * math.sin(2.0 * math.pi * 3800.0 * t)) * click_env * 0.48
+        # 14..520ms: deep punchy pyro-mortar BOOF-CRACK (like real handheld net-gun!) + wide pressure tail
+        if t >= 0.014:
+            tp = t - 0.014
+            thump_f = 42.0 + 145.0 * math.exp(-tp * 22.0)
+            sub_f = 34.0 + 55.0 * math.exp(-tp * 14.0)
             thump_phase += 2.0 * math.pi * thump_f / SAMPLE_RATE
-            thump_env = min(1.0, tp / 0.0025) * math.exp(-tp * 15.5)
-            crack_env = min(1.0, tp / 0.0012) * math.exp(-tp * 38.0)
-            whoosh_env = (min(1.0, max(0.0, (tp - 0.035) / 0.05)) * math.exp(-max(0.0, tp - 0.035) * 9.5))
-            val += math.tanh((0.88 * math.sin(thump_phase) + 0.45 * math.sin(2.0 * thump_phase)) * 1.9) * thump_env * 0.85
-            val += wn * crack_env * 0.78
-            val += lp_noise * whoosh_env * 0.42
-        net_samples.append(max(-0.95, min(0.95, val)))
+            sub_phase += 2.0 * math.pi * sub_f / SAMPLE_RATE
+
+            thump_env = min(1.0, tp / 0.0020) * math.exp(-tp * 9.5)
+            crack_env = min(1.0, tp / 0.0008) * math.exp(-tp * 28.0)
+            blast_env = min(1.0, tp / 0.0040) * math.exp(-tp * 7.2)
+            whoosh_env = min(1.0, max(0.0, (tp - 0.045) / 0.055)) * math.exp(-max(0.0, tp - 0.045) * 6.5)
+
+            punch = math.tanh((0.95 * math.sin(thump_phase) + 0.65 * math.sin(sub_phase) + 0.35 * math.sin(2.0 * thump_phase)) * 2.3)
+            val += punch * thump_env * 0.92
+            val += (0.65 * wn + 0.55 * bp_noise) * crack_env * 0.88
+            val += lp_noise * blast_env * 0.52
+            val += bp_noise * whoosh_env * 0.34
+        net_samples.append(max(-0.96, min(0.96, val)))
     write_wav(jam_dir / "mdu_net_launch.wav", net_samples)
 
     # =========================================================================

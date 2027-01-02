@@ -119,8 +119,10 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 
 ## 5. Drone AI, Swarm/Training Spawner & `fenAIS` Integration
 
-### 7 AI Playstyles (`mdu_ai.pbo`)
-* **`DROPPER`** — Grenade/IED dropper AI (Western Sahara **Tura** `*_UAV_02_IED_lxWS`, Pelican, Darter): climbs to ~45 m and calculates ballistic lead. On drones equipped with real onboard pylon ordnance (such as the Western Sahara Tura's 4× `Bomb_40mm_HE_lxWS`), physically activates and drops real onboard pylon bombs, genuinely expending its magazines (`4 → 3 → 2 → 1 → 0`) before switching to `SCOUT` orbit (falls back to scripted grenades only on unarmed quadcopters like the vanilla Darter).
+### 9 AI Playstyles (`mdu_ai.pbo`)
+* **`DROPPER`** — Grenade/IED & Heavy 14 kg *Baba Yaga* Bunker-Buster dropper AI (Western Sahara **Tura**, Pelican, Darter, Falcon): expends real onboard 40mm pylon bombs (`4 → 0` → `SCOUT`), tracks squads sheltering inside buildings (**Building-Hunter roof bombing**), and supports the **`MDU_BUNKER_14KG`** heavy slung 14 kg demolition charge (`SatchelCharge_Remote_Ammo`) that whistles down from `54–66 m` AGL and collapses buildings/bunkers on impact!
+* **`AMBUSH`** — Roadside *Zhduchki* sleeper/mine drone: parks silently on the ground (`engineOn false`, **0 noise & 0 RF signature** on RD-1/AR) until hostile troops/vehicles enter its ambush zone (`65–260 m` LOS), then leaps `+12 m` vertically into an immediate `BLITZ` dive!
+* **`RELAY`** — High-altitude (`145–190 m` AGL, tagged `RELAY` on LPDA) swarm command coordinator: boosts linked RF drones & AI UAV Operators within `1200 m` with **`1.45×` spot range**, round-robin multi-target distribution, and tighter strike/drop accuracy — shooting down or jamming the Relay degrades the swarm back to organic eyesight!
 * **`BLITZ`** — High-speed direct kamikaze intercept (Crocus FPV).
 * **`STALKER`** — Low-altitude harassing FPV that orbits cover, performs fake feint lunges, and commits when targets sprint in the open.
 * **`SKIRMISH`** — Armed gun-drone combat AI (Western Sahara armed **AP-5 Bustard** `O_UAV_02_lxWS`, **MQ-12 Falcon** `O_T_UAV_03_F`): orbits at 65–135 m standoff / 26–40 m altitude, firing controlled 4-round bursts.
@@ -192,6 +194,7 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_detector_scannerMapMarkers` | `false` | Optional local map/minimap dot on Scanner ping (disabled by default for pure milsim) |
 | `mdu_detector_scannerPingDuration` | `60` s | Active RF Ping / AR Visor 3D tag duration (`10–180 s`) on EW strip, MDU AR Visor, and RD-1 Radar IFF |
 | `mdu_detector_arRd1Link` | `false` | Optional arcade mode: also show muted unidentified `RF` brackets on close-range (`≤ 300 m`) LOS drones from a solo RD-1 (`false` = AR Visor displays LPDA-tagged drones + off-screen `<`/`>` edge chevrons only) |
+| `mdu_detector_arRfOverlay` | `true` | Render realistic uncertain cyan RF probability halos (`±2.6°` Sensor Bag / `±5.5°` LPDA, zero free IFF) & pulsing magenta enemy Jammer ESM waves on `MDU_Goggles_AR` when paired with a Sensor Backpack or EW Gun LPDA Scanner |
 | `mdu_detector_arShareMode` | `SIDE` | Share Scanner Antenna 3D AR tags with: `SIDE` (Friendly Team, default), `GROUP` (Squad Only), or `SELF` |
 | `mdu_detector_arShareRange` | `500` m | Maximum datalink range (`100–1500 m`) from a solo Spotter for shared 3D AR tags |
 | `mdu_detector_sensorTagDuration` | `300` s | Extended Scanner AR tag duration (`60–600 s`, 5 min default) when wearing / within 100 m of an MDU Sensor Backpack |

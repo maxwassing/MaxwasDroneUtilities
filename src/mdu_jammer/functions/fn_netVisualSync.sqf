@@ -31,24 +31,38 @@ switch (toUpper _action) do {
         private _launchDir = vectorNormalized _v0Vec;
         if (_launchDir isEqualTo [0, 0, 0]) then {_launchDir = [0, 1, 0];};
 
-        // Short, crisp CO2 / pyrotechnic launch gas puff right out of the tube (dissipates cleanly in 0.65s!)
-        private _origAGL = ASLToAGL _origASL;
-        for "_i" from 1 to 6 do {
-            private _spd = 1.8 + (random 3.2);
-            private _vel = (_launchDir vectorMultiply _spd) vectorAdd [
-                (random 1.1) - 0.55,
-                (random 1.1) - 0.55,
-                (random 0.9) - 0.35
+        // Dramatic billowing 3-4m blue-white pyrotechnic discharge cloud (matching real handheld net-gun!)
+        // Starts 0.65m forward of muzzle so it looks awesome without blinding the shooter's camera.
+        private _origAGL = ASLToAGL (_origASL vectorAdd (_launchDir vectorMultiply 0.65));
+        for "_i" from 1 to 14 do {
+            private _fwdSpd = 2.6 + (random 5.4);
+            private _spread = if (_i <= 6) then {1.8} else {3.0};
+            private _vel = (_launchDir vectorMultiply _fwdSpd) vectorAdd [
+                (random (2 * _spread)) - _spread,
+                (random (2 * _spread)) - _spread,
+                (random 1.8) - 0.55
             ];
             drop [
                 ["\A3\data_f\cl_basic", 1, 0, 1],
-                "", "Billboard", 1, 0.52 + (random 0.22),
-                _origAGL vectorAdd (_launchDir vectorMultiply (0.15 * _i)),
+                "", "Billboard", 1, 1.55 + (random 0.95),
+                _origAGL vectorAdd (_launchDir vectorMultiply (0.14 * _i)),
                 _vel,
-                0, 1.24, 1.0, 0.14,
-                [0.14, 0.42 + (random 0.25)],
-                [[0.92, 0.94, 0.96, 0.48], [0.85, 0.87, 0.90, 0.18], [0.85, 0.87, 0.90, 0]],
-                [0.08], 0.15, 0.15, "", "", ""
+                (random 2.0) - 1.0, 1.24, 1.0, 0.35,
+                [0.24, 1.15 + (random 0.75), 1.85 + (random 0.85)],
+                [[0.80, 0.88, 0.98, 0.68], [0.85, 0.91, 0.98, 0.36], [0.90, 0.94, 0.99, 0.12], [0.92, 0.95, 0.99, 0]],
+                [0.08], 0.25, 0.25, "", "", ""
+            ];
+        };
+        // Crisp 2-spark pyro muzzle flash burst right at tube lip
+        for "_s" from 1 to 3 do {
+            drop [
+                ["\A3\data_f\ParticleEffects\Universal\Universal", 16, 13, 2, 0],
+                "", "Billboard", 1, 0.14,
+                _origAGL,
+                (_launchDir vectorMultiply (5.5 + (random 3.5))) vectorAdd [(random 1.6) - 0.8, (random 1.6) - 0.8, (random 1.0) - 0.3],
+                0, 1.28, 1.0, 0.05, [0.18, 0.04],
+                [[1.0, 0.85, 0.42, 0.95], [1.0, 0.45, 0.10, 0]],
+                [1], 0.1, 0.1, "", "", ""
             ];
         };
 

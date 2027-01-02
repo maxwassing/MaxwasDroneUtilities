@@ -14,6 +14,8 @@
 params [["_veh", objNull, [objNull]]];
 
 if (isNull _veh || {!alive _veh}) exitWith {false};
+// Dormant roadside AMBUSH sleeper drones power down rotors & radios -> 0 RF signature until triggered!
+if (_veh getVariable ["mdu_ai_sleeping", false]) exitWith {false};
 if (missionNamespace getVariable ["mdu_core_detectGroundDrones", false]) exitWith {true};
 if (_veh getVariable ["mdu_forceActive", false]) exitWith {true};
 

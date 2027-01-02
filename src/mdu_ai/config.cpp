@@ -39,6 +39,8 @@ class CfgFunctions {
             class aiDropper {};
             class aiFpvStyle {};
             class aiScout {};
+            class aiRelay {};
+            class aiAmbush {};
             class aiSkirmish {};
             class aiInterceptor {};
             class aiUgvHunter {};

@@ -67,11 +67,11 @@ private _v0Vec = _launchDir vectorMultiply _v0;
 
 // Tactile close-range pyro pop recoil (0 HP damage, brief snappy micro-flinch)
 if (hasInterface && {_shooter == player}) then {
-    addCamShake [2.6, 0.24, 18];
+    addCamShake [3.4, 0.28, 22];
 };
 
-// 3D pyrotechnic / CO2 launch pop audible to shooter & nearby teammates (65m)
-playSound3D ["mdu_jammer\sounds\mdu_net_launch.wav", _shooter, false, _origASL, 3.0, 1.0, 65];
+// Heavy 3D pyrotechnic mortar/net-gun launch blast audible to shooter & nearby troops (95m)
+playSound3D ["mdu_jammer\sounds\mdu_net_launch.wav", _shooter, false, _origASL, 3.6, 1.0, 95];
 
 private _netId = format ["%1_%2_%3", if (isMultiplayer) then {netId _shooter} else {"sp"}, round (diag_tickTime * 1000), floor (random 9999)];
 ["LAUNCH", _netId, _origASL, _v0Vec, _maxRange] remoteExecCall ["MDU_fnc_netVisualSync", 0];

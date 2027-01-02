@@ -408,7 +408,13 @@ while {!(call _isStopped)} do {
                                         }
                                     };
 
-                                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 18)) min 0.52));
+                                    private _relayBoost = time < (_drone getVariable ["mdu_ai_relayBoostUntil", -999]);
+                                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 18)) min (if (_relayBoost) then {0.58} else {0.48})));
+                                    // Unassisted FPVs without a Relay Drone have mild organic terminal wobble; Relay-linked FPVs fly razor-sharp!
+                                    if (!_relayBoost && {_dist > 5} && {_dist < 40}) then {
+                                        private _wob = 0.55;
+                                        _tLead = _tLead vectorAdd [_wob * sin (_now * 190), _wob * cos (_now * 165), 0];
+                                    };
                                     // Smooth glide-slope descending directly onto target by 24m out so nose aligns cleanly!
                                     private _glideOffset = if (_dist > 24) then {((_dist - 24) * 0.22) min 22} else {0};
                                     private _minZ = ((getTerrainHeightASL _tLead) + 0.85) max ((_tLead select 2) + _glideOffset);

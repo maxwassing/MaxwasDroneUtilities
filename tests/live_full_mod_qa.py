@@ -509,6 +509,57 @@ SQF_SUITE_AI = r"""
     private _fenAmmo1 = if (_fenWpn != "") then {_fen ammo _fenWpn} else {0};
     ["A17_FennekHMG_And_CrocusUncaptive", _uncap && {_infKnew} && {_fenFired}, format ["cls=%1 wpn=%2 ammo=%3->%4 uncap=%5 infKnows=%6", _fenCls, _fenWpn, _fenAmmo0, _fenAmmo1, _uncap, round ((_sq17 knowsAbout _croc17) * 10) / 10]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.6;
+
+    // -------------------------------------------------------------------------
+    // A18: ROADSIDE AMBUSH SLEEPER + HIGH-ALT RELAY + HEAVY 14 KG BABA YAGA BUILDING-HUNTER!
+    // -------------------------------------------------------------------------
+    // 1) AMBUSH Crocus AP silent on roadside (0 RF) -> wakes & leaps vertically when BLUFOR approaches!
+    private _amb18 = ["LAB", "O_Crocus_AP", east, _f getPos [65, 90], 0, "AMBUSH", _f getPos [65, 90], 110, 320, "ALL"] call MDU_SC_spawnDrone;
+    sleep 0.8;
+    mdu_core_cacheTime = -10;
+    private _amb18Silent = (_amb18 getVariable ["mdu_ai_sleeping", false]) && {!(isEngineOn _amb18)} && {(([player, 400, false] call MDU_fnc_scanDrones) findIf {(_x select 0) isEqualTo _amb18}) < 0};
+    private _gAmb18 = ["LAB", west, _f getPos [12, 90], 3, "HOLD", _f] call MDU_SC_spawnSquad;
+    _gAmb18 setCombatMode "BLUE";
+    private _amb18Woke = false;
+    for "_i" from 1 to 14 do {
+        sleep 0.35;
+        if (!(_amb18 getVariable ["mdu_ai_sleeping", true]) && {((getPosATL _amb18) select 2) > 4}) exitWith {_amb18Woke = true;};
+    };
+
+    // 2) RELAY high-alt coordinator boosts linked Crocus Stalker!
+    private _rel18 = ["LAB", "O_UAV_01_F", east, _f getPos [85, 0], 165, "RELAY", _f, 180, 580, "ALL"] call MDU_SC_spawnDrone;
+    private _slv18 = ["LAB", "O_Crocus_AP", east, _f getPos [95, 180], 45, "STALKER", _f, 150, 260, "ALL"] call MDU_SC_spawnDrone;
+    private _rel18Boost = false;
+    for "_i" from 1 to 12 do {
+        sleep 0.35;
+        if ((_rel18 getVariable ["mdu_ai_isRelay", false]) && {time < (_slv18 getVariable ["mdu_ai_relayBoostUntil", -999])}) exitWith {_rel18Boost = true;};
+    };
+    ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.5;
+
+    // 3) Heavy 14 kg Baba Yaga (Tura) hunts squad sheltered INSIDE Cargo House & demolishes roof!
+    private _bh18 = ["LAB", "Land_Cargo_House_V1_F", _f, sideEmpty, 90, 7] call MDU_SC_spawnGroundObj;
+    sleep 1.8; // Wait past MDU_SC_spawnGroundObj 1.6s allowDamage grace period!
+    private _bp18 = (_bh18 buildingPos -1);
+    private _inP18 = if !(_bp18 isEqualTo []) then {_bp18 select 0} else {(getPosATL _bh18) vectorAdd [0, 0, 0.4]};
+    private _gBh18 = createGroup [west, true];
+    private _uBh18 = _gBh18 createUnit ["B_Soldier_F", _inP18, [], 0, "CAN_COLLIDE"];
+    _uBh18 setPosATL _inP18;
+    doStop _uBh18;
+    _gBh18 setCombatMode "BLUE";
+    ["LAB", [_uBh18], [_gBh18], []] call MDU_SC_track;
+
+    private _baba18 = ["LAB", "O_Tura_UAV_02_IED_lxWS", east, _f getPos [10, 45], 58, "DROPPER", _f, 120, 380, "ALL", false, false, false, "MDU_BUNKER_14KG"] call MDU_SC_spawnDrone;
+    private _babaHit18 = false;
+    for "_i" from 1 to 32 do {
+        sleep 0.5;
+        if ((_baba18 getVariable ["mdu_dropper_bunkerHits", 0]) >= 1) exitWith {_babaHit18 = true;};
+    };
+    sleep 0.45;
+    private _babaDmg18 = damage _bh18;
+    ["A18_Ambush_Relay_And_BabaYaga14kg", _amb18Silent && {_amb18Woke} && {_rel18Boost} && {_babaHit18} && {_babaDmg18 > 0.25}, format ["ambSil=%1 ambWoke=%2 relBoost=%3 babaHit=%4 houseDmg=%5", _amb18Silent, _amb18Woke, _rel18Boost, _babaHit18, round (_babaDmg18 * 100) / 100]] call _chk;
+    ["LAB", true] call MDU_SC_cleanup;
 
     diag_log format ["[QA_AI] DONE | PASS=%1 | FAIL=%2 | FPS_START=%3 | FPS_END=%4", _pass, _fail, _fpsStart, round diag_fps];
     sleep 0.5;
@@ -995,7 +1046,7 @@ SQF_SUITE_GEAR = r"""
     private _projDeleted = isNull _fakeProj;
     sleep 0.28;
     [player, _oNet, _dNet, objNull] call MDU_fnc_fireNetLauncher;
-    sleep 0.35;
+    sleep 0.28;
     diag_log "[QA_SNAP] qa_08_net_launcher_3d.png";
     sleep 1.4;
     private _netCaught = (_netTgt getVariable ["mdu_jammed", false]) || {!alive _netTgt};
@@ -1004,6 +1055,33 @@ SQF_SUITE_GEAR = r"""
     ["LAB", true] call MDU_SC_cleanup;
 
     ["G11_NetLauncher_3D_ACE_FiberCatch", _hasNetMag && {_throwMuzOk} && {_netModelOk} && {_projDeleted} && {_netCaught}, format ["mag=%1 muz=%2 mdl=%3 projDel=%4 foCaught=%5", _hasNetMag, _throwMuzOk, _netModelOk, _projDeleted, _netCaught]] call _chk;
+
+    // -------------------------------------------------------------------------
+    // G12: MDU AR VISOR SOFT RF PROBABILITY HALOS & MAGENTA JAMMER WAVES!
+    // -------------------------------------------------------------------------
+    ["KIT_2_SPOTTER"] call MDU_SC_fnc_equipKit;
+    player setPosATL _p0;
+    player setDir 85;
+    player switchCamera "INTERNAL";
+    mdu_det_scnPings = createHashMap;
+    private _rfDrn1 = ["LAB", "O_Crocus_AP", east, _p0 getPos [62, 68], 18] call MDU_SC_spawnHoverTarget;
+    private _rfDrn2 = ["LAB", "O_Tura_UAV_02_IED_lxWS", east, _p0 getPos [66, 102], 22] call MDU_SC_spawnHoverTarget;
+    private _foSkip = ["LAB", "O_Crocus_AP", east, _p0 getPos [55, 85], 20] call MDU_SC_spawnHoverTarget;
+    _foSkip setVariable ["mdu_isFiberOptic", true, true];
+    private _arJamSrc = ["LAB", "O_MRAP_02_F", _p0 getPos [132, 86], sideEmpty, 270, 6] call MDU_SC_spawnGroundObj;
+    [_arJamSrc, 60, true, east] call MDU_fnc_registerStaticJammer;
+
+    sleep 1.4;
+    private _softArr = missionNamespace getVariable ["mdu_det_arSoftRf", []];
+    private _softRfCnt = {!(_x select 3)} count _softArr;
+    private _softJamCnt = {(_x select 3)} count _softArr;
+    private _foSkippedOk = (_softArr findIf {(_x select 0) isEqualTo _foSkip}) < 0;
+    hintSilent "";
+    diag_log "[QA_SNAP] qa_10_ar_soft_rf_waves.png";
+    sleep 1.6;
+    ["LAB", true] call MDU_SC_cleanup;
+
+    ["G12_AR_Visor_SoftRF_And_JammerWaves", (_softRfCnt >= 2) && {_softJamCnt >= 1} && {_foSkippedOk}, format ["rfHalos=%1 jamWaves=%2 foInvisible=%3", _softRfCnt, _softJamCnt, _foSkippedOk]] call _chk;
 
     diag_log format ["[QA_GEAR] DONE | PASS=%1 | FAIL=%2 | FPS=%3", _pass, _fail, round diag_fps];
     sleep 0.5;

@@ -1305,7 +1305,7 @@ class CfgSounds {
     };
     class MDU_Net_Launch {
         name = "MDU Anti-Drone Net Tube Launch Pop";
-        sound[] = {"mdu_jammer\sounds\mdu_net_launch.wav", 2.8, 1, 65};
+        sound[] = {"mdu_jammer\sounds\mdu_net_launch.wav", 3.6, 1, 95};
         titles[] = {};
     };
 };

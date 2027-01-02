@@ -77,7 +77,8 @@ _op setBehaviour "AWARE";
         if (!isNull (_relayed select 0) && {alive (_relayed select 0)} && {(time - (_relayed select 1)) < 40}) then {
             _targetPos = getPosASL (_relayed select 0);
         } else {
-            private _nearHostiles = (getPosATL _op) nearEntities [["CAManBase", "LandVehicle"], _actRange];
+            private _effActRange = if (time < (_op getVariable ["mdu_op_relayBoostUntil", -999])) then {_actRange * 1.45} else {_actRange};
+            private _nearHostiles = (getPosATL _op) nearEntities [["CAManBase", "LandVehicle"], _effActRange];
             private _idx = _nearHostiles findIf {
                 alive _x && {!(_x isKindOf "HeadlessClient_F")} && {[_opSide, side group _x] call BIS_fnc_sideIsEnemy}
             };

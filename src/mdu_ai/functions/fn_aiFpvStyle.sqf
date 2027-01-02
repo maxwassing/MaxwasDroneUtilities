@@ -69,24 +69,27 @@ private _detonate = {
 // Realistic FPV contact warhead: only detonate on impact if crashing near target (<= 14m) or hitting ground (<= 6m AGL)!
 // Clean mid-air shootdowns at 40-100m AGL do NOT spawn a fake mid-air satchel explosion.
 _drone setVariable ["mdu_fpv_warhead", _warhead];
-_drone addEventHandler ["Killed", {
-    params ["_uav"];
-    if (!local _uav) exitWith {};
-    if (_uav getVariable ["mdu_jammed", false] || {_uav getVariable ["mdu_trainingSafe", false]} || {_uav getVariable ["mdu_fpv_detonated", false]}) exitWith {};
-    if (_uav getVariable ["mdu_fpv_committing", false]) then {
-        private _t = _uav getVariable ["mdu_fpv_target", objNull];
-        private _nearTgt = (!isNull _t && {(_uav distance _t) <= 14});
-        private _nearGnd = (((getPosATL _uav) select 2) <= 6.5);
-        if (_nearTgt || {_nearGnd}) then {
-            _uav setVariable ["mdu_fpv_detonated", true, true];
-            private _p = getPosASL _uav;
-            private _w = _uav getVariable ["mdu_fpv_warhead", "DemoCharge_Remote_Ammo"];
-            private _boom = createVehicle [_w, ASLToAGL _p, [], 0, "CAN_COLLIDE"];
-            _boom setPosASL _p;
-            _boom setDamage 1;
+if !(_drone getVariable ["mdu_fpv_killedEh", false]) then {
+    _drone setVariable ["mdu_fpv_killedEh", true, false];
+    _drone addEventHandler ["Killed", {
+        params ["_uav"];
+        if (!local _uav) exitWith {};
+        if (_uav getVariable ["mdu_jammed", false] || {_uav getVariable ["mdu_trainingSafe", false]} || {_uav getVariable ["mdu_fpv_detonated", false]}) exitWith {};
+        if (_uav getVariable ["mdu_fpv_committing", false]) then {
+            private _t = _uav getVariable ["mdu_fpv_target", objNull];
+            private _nearTgt = (!isNull _t && {(_uav distance _t) <= 14});
+            private _nearGnd = (((getPosATL _uav) select 2) <= 6.5);
+            if (_nearTgt || {_nearGnd}) then {
+                _uav setVariable ["mdu_fpv_detonated", true, true];
+                private _p = getPosASL _uav;
+                private _w = _uav getVariable ["mdu_fpv_warhead", "DemoCharge_Remote_Ammo"];
+                private _boom = createVehicle [_w, ASLToAGL _p, [], 0, "CAN_COLLIDE"];
+                _boom setPosASL _p;
+                _boom setDamage 1;
+            };
         };
-    };
-}];
+    }];
+};
 
 private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
 private _seenOrdGen = _drone getVariable ["mdu_ai_orderGen", 0];

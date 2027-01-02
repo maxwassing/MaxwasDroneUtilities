@@ -33,8 +33,8 @@ if (_newUntil > _curUntil) then {
 _drone setVariable ["mdu_fpv_committing", false, false];
 _drone setVariable ["mdu_fpv_target", objNull, false];
 
-// Mild upward evasive jolt when an AI flying drone gets optically blinded mid-dive (does NOT teleport)
-if (!_burnOut && {_drone isKindOf "Air"} && {isNull ((UAVControl _drone) param [0, objNull])}) then {
+// Mild upward evasive jolt ONLY for small AI multirotors/quads blinded mid-dive (never slow/stall Fixed-Wing planes or Heavy Helis with light!)
+if (!_burnOut && {_drone isKindOf "Air"} && {!(_drone isKindOf "Plane")} && {(sizeOf (typeOf _drone)) < 8} && {isNull ((UAVControl _drone) param [0, objNull])}) then {
     private _v = velocity _drone;
     if ((_v select 2) < 1.5) then {
         _drone setVelocity [(_v select 0) * 0.65, (_v select 1) * 0.65, ((_v select 2) max 0) + 4.5];
@@ -81,11 +81,12 @@ if (_drone isKindOf "LandVehicle" || {_drone isKindOf "Ship"} || {_drone isKindO
     _drone setHitPointDamage ["HitTurret", 1];
 };
 
-// Airborne UAV / FPV (incl. Fiber-Optic): scorched battery/rotor cook-off & powerless fall!
+// Airborne UAV / FPV / Fixed-Wing (incl. Fiber-Optic): scorched battery/rotor/avionics cook-off & powerless fall!
 private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
 private _detonateOnImpact = (_eff == "IMPACT");
 if (!_detonateOnImpact) then {
     _drone setVariable ["DB_fpv_isDetonating", true, true];
 };
 playSound3D ["mdu_jammer\sounds\mdu_jammer_off.wav", _drone, false, getPosASL _drone, 1.5, 0.85, 65];
-[_drone, 7.5, 0, 0, 0, _detonateOnImpact] call MDU_fnc_jamDroneTumble;
+private _fallDur = if (_drone isKindOf "Plane") then {24.0} else {7.5};
+[_drone, _fallDur, 0, 0, 0, _detonateOnImpact] call MDU_fnc_jamDroneTumble;

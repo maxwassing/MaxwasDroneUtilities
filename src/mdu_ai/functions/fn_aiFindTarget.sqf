@@ -99,7 +99,7 @@ private _types = if (_hasMask) then {
         case "VEHICLES": {["LandVehicle", "Ship"]};
         case "AIR":      {["Air"]};
         case "DRONES":   {["Air"]};
-        default          {["CAManBase", "LandVehicle", "Air"]};
+        default          {["CAManBase", "LandVehicle", "Ship", "Air"]};
     }
 };
 

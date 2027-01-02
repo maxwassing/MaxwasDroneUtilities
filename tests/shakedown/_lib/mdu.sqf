@@ -12,12 +12,17 @@ createHashMapFromArray [
             default           {"O_UAV_AI"};
         };
         private _grp = createGroup [_side, true];
-        private _drv = _grp createUnit [_aiCls, [0, 0, 0], [], 0, "NONE"];
-        _drv moveInDriver _d;
-        if (isNull driver _d) then {
-            deleteVehicle _drv;
-            createVehicleCrew _d;
-            if (count crew _d > 0) then {(crew _d) joinSilent _grp;};
+        createVehicleCrew _d;
+        private _tmpGrp = group driver _d;
+        if (count (crew _d) > 0) then {
+            (crew _d) joinSilent _grp;
+        };
+        if (!isNull _tmpGrp && {_tmpGrp != _grp} && {count (units _tmpGrp) == 0}) then {
+            deleteGroup _tmpGrp;
+        };
+        if (isNull (driver _d)) then {
+            private _drv = _grp createUnit [_aiCls, [0, 0, 0], [], 0, "NONE"];
+            _drv moveInDriver _d;
         };
         if ((count (allTurrets _d)) > 0 && {isNull (gunner _d)}) then {
             private _gun = _grp createUnit [_aiCls, [0, 0, 0], [], 0, "NONE"];

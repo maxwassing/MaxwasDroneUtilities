@@ -35,6 +35,7 @@ class CfgFunctions {
             class revealDroneLocal {};
             class aiShareIntel {};
             class aiFindTarget {};
+            class aiClassifyWeapons {};
             class aiSteerTo {};
             class aiCheckDroneNet {};
             class aiDropper {};
@@ -44,6 +45,8 @@ class CfgFunctions {
             class aiAmbush {};
             class aiSkirmish {};
             class aiInterceptor {};
+            class aiFixedWing {};
+            class aiHeavyHeli {};
             class aiUgvHunter {};
             class issueDroneOrder {};
             class startUAVOperator {};

@@ -87,7 +87,7 @@ SQF_SHOWCASE_ALL = r"""
         [_x] call MDU_SC_fnc_equipKit;
         sleep 0.25;
         if (primaryWeapon player == "" && {handgunWeapon player == ""} && {secondaryWeapon player == ""}) then {_kitsOk = false;};
-    } forEach ["KIT_1_FRONTLINE", "KIT_2_SPOTTER", "KIT_3_JAMMER", "KIT_4_LAUNCHER", "KIT_5_COMMANDER"];
+    } forEach ["KIT_1_FRONTLINE", "KIT_2_SPOTTER", "KIT_3_JAMMER", "KIT_4_LAUNCHER", "KIT_5_COMMANDER", "KIT_6_GL_HITECH"];
     {
         ["GEAR", _x] call MDU_SC_fnc_handleRequest;
         sleep 0.3;
@@ -124,12 +124,14 @@ SQF_SHOWCASE_ALL = r"""
     // 3) Station 2: ALL 18 Labs (instant hover/range + countdown live labs) + Atomic Reset!
     // Temporarily speed up the 10s countdown inside this isolated test copy so all 18 Labs + 9 Battles
     // can actually spawn, fight live, and clean up within ~5 minutes!
-    private _instantLabs = ["LAB_00_HOVER_ONE", "LAB_00_HOVER_TRIO", "LAB_16_FRAG12_RANGE"];
+    private _instantLabs = ["LAB_00_HOVER_ONE", "LAB_00_HOVER_TRIO", "LAB_16_FRAG12_RANGE", "LAB_20_GL_DRONE40_PIKE"];
     private _cdLabs = [
         "LAB_01_BLITZ", "LAB_02_STALKER", "LAB_03_DROPPER", "LAB_04_SKIRMISH",
         "LAB_05_INTERCEPTOR", "LAB_06_SCOUT_OP", "LAB_07_UGV", "LAB_08_FIBER",
         "LAB_09_CRAM_ALARM", "LAB_10_JAMMER_VEH", "LAB_11_TRAINING", "LAB_12_SWARM",
-        "LAB_13_HEL_LASER", "LAB_14_SWARM_CMD", "LAB_15_ESM_EWSPEC"
+        "LAB_13_HEL_LASER", "LAB_14_SWARM_CMD", "LAB_15_ESM_EWSPEC",
+        "LAB_17_AMBUSH_SLEEPERS", "LAB_18_RELAY_SWARM", "LAB_19_BABA_YAGA_BUNKER",
+        "LAB_21_DRONE_NETS", "LAB_22_HEAVY_PLATFORMS"
     ];
 
     // Override MDU_SC_launchWithCountdown sleep to 1.0s ONLY in this isolated endurance runner so we test real combat of ALL 15 labs + 9 battles!
@@ -169,7 +171,7 @@ SQF_SHOWCASE_ALL = r"""
             _labFails pushBack format ["%1(n=%2,clean=%3)", _x, _n, _clean];
         };
     } forEach (_instantLabs + _cdLabs);
-    ["SC03_Station2_All18LabsLive", _labPass == (count (_instantLabs + _cdLabs)), format ["passed=%1/%2 fails=%3 fps=%4", _labPass, count (_instantLabs + _cdLabs), _labFails, round diag_fps]] call _chk;
+    ["SC03_Station2_All24LabsLive", _labPass == (count (_instantLabs + _cdLabs)), format ["passed=%1/%2 fails=%3 fps=%4", _labPass, count (_instantLabs + _cdLabs), _labFails, round diag_fps]] call _chk;
 
     // 4) Station 3: ALL 9 Oregon Combined-Arms Battles (each fights LIVE for 8-15s!) + Atomic Reset!
     private _chaosIds = [
@@ -203,7 +205,8 @@ SQF_SHOWCASE_ALL = r"""
     private _noLeaks =
         ((missionNamespace getVariable ["mdu_jammer_staticSources", []]) findIf {isNull _x || {!alive _x}}) < 0 &&
         {((missionNamespace getVariable ["mdu_laser_turretSources", []]) findIf {isNull _x || {!alive _x}}) < 0} &&
-        {((missionNamespace getVariable ["mdu_detector_alarmSources", []]) findIf {isNull _x || {!alive _x}}) < 0};
+        {((missionNamespace getVariable ["mdu_detector_alarmSources", []]) findIf {isNull _x || {!alive _x}}) < 0} &&
+        {count (entities "LaserTarget") == 0};
     ["SC05_ZeroGlobalLeaks_PostAll42Scenarios", _noLeaks, format ["fpsStart=%1 minBattleFps=%2 fpsEnd=%3", _fps0, _minBattleFps, round diag_fps]] call _chk;
 
     diag_log format ["[ENDUR_SC] DONE | PASS=%1 | FAIL=%2 | FPS_START=%3 | MIN_BATTLE_FPS=%4 | FPS_END=%5", _pass, _fail, _fps0, _minBattleFps, round diag_fps];

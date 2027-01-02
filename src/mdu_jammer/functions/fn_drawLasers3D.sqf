@@ -35,6 +35,7 @@ private _emitters = missionNamespace getVariable ["mdu_laser_activeEmitters", []
 if (_emitters isEqualTo []) exitWith {};
 
 private _visMode = missionNamespace getVariable ["mdu_jammer_laserVisMode", 1];
+private _dazGreen = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
 private _spawnFx = (_now - (missionNamespace getVariable ["mdu_laser_lastFx", -10])) >= 0.12;
 if (_spawnFx) then {mdu_laser_lastFx = _now;};
 
@@ -101,69 +102,92 @@ if (_spawnFx) then {mdu_laser_lastFx = _now;};
             };
 
             // 1) ALWAYS render authentic Infrared / NVG volumetric laser beam (isIR = true -> blazing bright in NVGs!)
-            private _irCol   = if (_isHel) then {[5200, 2400, 800]} else {[1100, 4800, 1600]};
-            private _irThick = if (_isHel) then {7.5} else {4.5};
-            private _irDot   = if (_isHel) then {1.8 + (0.9 * _heat)} else {1.1 + (0.5 * _heat)};
+            private _irCol   = if (_isHel) then {[1400, 900, 4800]} else {if (_dazGreen) then {[650, 3400, 900]} else {[1100, 750, 4200]}};
+            private _irThick = if (_isHel) then {3.4} else {2.0};
+            private _irDot   = if (_isHel) then {0.65 + (0.45 * _heat)} else {0.42 + (0.25 * _heat)};
             drawLaser [_beamOrigASL, _dir, _irCol, _irCol, _irDot, _irThick, _len, true];
 
             // 2) Visible beam according to CBA mdu_jammer_laserVisMode (0 = IR-only, 1 = Visible + IR, 2 = Bright 2035)
+            //    HEL Turret: razor-sharp 450nm direct-diode / 1064nm CMOS-optic electric blue-violet beam!
+            //    Optical Dazzler: sleek 450nm blue-violet InGaN default (or optional 532nm tactical green via CBA).
+            //    (Keep green channel low in HDR drawLaser so Arma tonemapping preserves rich electric blue-violet without white washout!)
             if (_visMode >= 1) then {
                 private _visCol = if (_isHel) then {
-                    if (_visMode >= 2) then {[22000, 3400, 650]} else {[12000, 1800, 320]}
+                    if (_visMode >= 2) then {[2800, 280, 15500]} else {[1650, 160, 9800]}
                 } else {
-                    if (_visMode >= 2) then {[900, 18000, 3600]} else {[520, 10500, 2100]}
+                    if (_dazGreen) then {
+                        if (_visMode >= 2) then {[240, 8200, 950]} else {[140, 5200, 580]}
+                    } else {
+                        if (_visMode >= 2) then {[2200, 240, 13000]} else {[1250, 140, 8200]}
+                    }
                 };
-                private _visDotCol = if (_isHel) then {[14000, 4800, 1050]} else {[950, 11000, 2400]};
+                private _visDotCol = if (_isHel) then {
+                    [4600, 1800, 18000]
+                } else {
+                    if (_dazGreen) then {[520, 6800, 1100]} else {[3400, 1400, 14000]}
+                };
                 private _visThick = if (_isHel) then {
-                    if (_visMode >= 2) then {8.5} else {5.5}
+                    if (_visMode >= 2) then {3.6} else {2.5}
                 } else {
-                    if (_visMode >= 2) then {5.5} else {3.8}
+                    if (_visMode >= 2) then {2.0} else {1.35}
                 };
-                private _visDot = if (_isHel) then {1.6 + (1.2 * _heat)} else {1.0 + (0.6 * _heat)};
+                private _visDot = if (_isHel) then {0.55 + (0.50 * _heat)} else {0.35 + (0.28 * _heat)};
                 drawLaser [_beamOrigASL, _dir, _visCol, _visDotCol, _visDot, _visThick, _len, false];
 
-                // Layered multi-width daylight/dusk/night beam (outer crimson/emerald glow + hot core — unmistakable at 500m!)
+                // Layered multi-width daylight/dusk/night beam (saturated electric blue-violet outer glow + razor white-violet core!)
                 private _aAGL = ASLToAGL _anchorASL;
                 private _eAGL = ASLToAGL _endASL;
-                private _glowW = if (_isHel) then {if (_visMode >= 2) then {12} else {8.5}} else {if (_visMode >= 2) then {8} else {5.5}};
-                private _coreW = if (_isHel) then {if (_visMode >= 2) then {4.0} else {2.8}} else {if (_visMode >= 2) then {3.0} else {2.0}};
+                private _glowW = if (_isHel) then {if (_visMode >= 2) then {7.5} else {5.5}} else {if (_visMode >= 2) then {4.8} else {3.4}};
+                private _coreW = if (_isHel) then {if (_visMode >= 2) then {2.6} else {1.9}} else {if (_visMode >= 2) then {1.8} else {1.3}};
                 private _glowCol = if (_isHel) then {
-                    [1.0, 0.18 + (0.20 * _heat), 0.04, if (_visMode >= 2) then {0.65} else {0.48}]
+                    [0.32, 0.14 + (0.10 * _heat), 1.0, if (_visMode >= 2) then {0.70} else {0.52}]
                 } else {
-                    [0.10, 1.0, 0.30, if (_visMode >= 2) then {0.62} else {0.45}]
+                    if (_dazGreen) then {
+                        [0.10, 1.0, 0.30, if (_visMode >= 2) then {0.60} else {0.44}]
+                    } else {
+                        [0.30, 0.18, 1.0, if (_visMode >= 2) then {0.62} else {0.46}]
+                    }
                 };
                 private _coreCol = if (_isHel) then {
-                    [1.0, 0.84, 0.56, if (_visMode >= 2) then {0.98} else {0.88}]
+                    [0.82, 0.78, 1.0, if (_visMode >= 2) then {0.98} else {0.90}]
                 } else {
-                    [0.72, 1.0, 0.82, if (_visMode >= 2) then {0.96} else {0.85}]
+                    if (_dazGreen) then {
+                        [0.72, 1.0, 0.82, if (_visMode >= 2) then {0.95} else {0.84}]
+                    } else {
+                        [0.78, 0.82, 1.0, if (_visMode >= 2) then {0.96} else {0.86}]
+                    }
                 };
                 drawLine3D [_aAGL, _eAGL, _glowCol, _glowW];
                 drawLine3D [_aAGL, _eAGL, _coreCol, _coreW];
 
-                // Realistic Glare MOUT expanding emerald optical light-field cone (4 faint radial rays + bright lens halo!)
+                // Realistic expanding optical light-field cone (450nm blue-violet default or 532nm emerald green!)
                 if (!_isHel) then {
                     private _fDist = (_len min 95);
                     private _rV = _dir vectorCrossProduct [0, 0, 1];
                     if (vectorMagnitude _rV < 0.05) then {_rV = [1, 0, 0];} else {_rV = vectorNormalized _rV;};
                     private _uV = vectorNormalized (_rV vectorCrossProduct _dir);
-                    private _spread = _fDist * 0.068; // ~4 deg visible optical glare field
-                    private _fieldCol = [0.16, 1.0, 0.38, if (_visMode >= 2) then {0.26} else {0.17}];
+                    private _spread = _fDist * 0.064; // ~3.7 deg visible optical glare field
+                    private _fieldCol = if (_dazGreen) then {
+                        [0.16, 1.0, 0.38, if (_visMode >= 2) then {0.24} else {0.16}]
+                    } else {
+                        [0.36, 0.24, 1.0, if (_visMode >= 2) then {0.26} else {0.17}]
+                    };
                     private _fEndBase = _anchorASL vectorAdd (_dir vectorMultiply _fDist);
                     {
                         _x params ["_sx", "_sy"];
                         private _fe = ASLToAGL (_fEndBase vectorAdd (_rV vectorMultiply (_sx * _spread)) vectorAdd (_uV vectorMultiply (_sy * _spread)));
-                        drawLine3D [_aAGL, _fe, _fieldCol, 4.5];
+                        drawLine3D [_aAGL, _fe, _fieldCol, 3.2];
                     } forEach [[1, 0], [-1, 0], [0, 1], [0, -1]];
                 };
             } else {
-                // Mode 0 (IR-Only + Target Sparks): naked eye sees NO beam in air, only the scorching hot-spot dot on target!
+                // Mode 0 (IR-Only + Target Sparks): naked eye sees NO beam in air, only the scorching plasma hot-spot on target!
                 if (_heat >= 0.15 && {!(_hitASL isEqualTo [])}) then {
-                    private _spotCol = if (_isHel) then {[3800, 1200, 260]} else {[240, 2400, 520]};
-                    drawLaser [_beamOrigASL, _dir, _spotCol, _spotCol, 2.6 + (1.6 * _heat), 0, _len, false];
+                    private _spotCol = if (_isHel) then {[2200, 900, 6200]} else {if (_dazGreen) then {[180, 2200, 420]} else {[1600, 750, 4800]}};
+                    drawLaser [_beamOrigASL, _dir, _spotCol, _spotCol, 0.9 + (0.7 * _heat), 0, _len, false];
                 };
             };
 
-            // 3) Live sizzling thermal sparks & dark scorch smoke directly on heated drone hull (client-local, 0 server load!)
+            // 3) Live sizzling ionization-to-orange thermal sparks & scorch smoke directly on heated drone hull (client-local!)
             if (_spawnFx && {_heat >= 0.15} && {!(_hitASL isEqualTo [])}) then {
                 private _hitAGL = ASLToAGL _hitASL;
                 drop [
@@ -171,7 +195,7 @@ if (_spawnFx) then {mdu_laser_lastFx = _now;};
                     "", "Billboard", 1, 0.30, _hitAGL,
                     [(random 3.4) - 1.7, (random 3.4) - 1.7, (random 2.2) - 0.5],
                     0, 1.35, 1.0, 0.05, [0.22, 0.05],
-                    [[1.0, 0.88, 0.40, 1], [1.0, 0.38, 0.06, 0.90], [0.45, 0.12, 0.02, 0]],
+                    [[0.78, 0.84, 1.0, 1], [1.0, 0.55, 0.14, 0.92], [0.45, 0.14, 0.04, 0]],
                     [1], 0.2, 0.2, "", "", ""
                 ];
                 if (_heat >= 0.32) then {

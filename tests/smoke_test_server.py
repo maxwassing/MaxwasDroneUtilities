@@ -1154,12 +1154,39 @@ mdu_smoke_started = true;
     deleteGroup _dzGrp;
 
     // -------------------------------------------------------------------------
-    // TEST 31: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 31: Platform-Specific AI (Fixed-Wing / Heavy Heli / ED-1E Safe) & 450nm Violet Dazzler CBA!
+    // -------------------------------------------------------------------------
+    private _vColOk = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", ""]) == "VIOLET";
+    private _pFw = createVehicle ["B_UAV_02_dynamicLoadout_F", [14500, 14500, 300], [], 0, "FLY"];
+    createVehicleCrew _pFw; _pFw setPosASL [14500, 14500, 300]; _pFw setVelocity [0, 70, 0]; _pFw engineOn true;
+    private _pFal = createVehicle ["B_T_UAV_03_dynamicLoadout_F", [14600, 14600, 110], [], 0, "FLY"];
+    createVehicleCrew _pFal; _pFal setPosASL [14600, 14600, 110]; _pFal engineOn true;
+    private _pEd = createVehicle ["B_UGV_02_Science_F", [14400, 14400, 0], [], 0, "NONE"];
+    createVehicleCrew _pEd;
+    sleep 0.25;
+    [_pFw, "AUTO", [AGLToASL [14500, 14800, 300], 600, 1600, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    [_pFal, "AUTO", [AGLToASL [14600, 14800, 110], 280, 950, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    [_pEd, "AUTO", [AGLToASL [14400, 14400, 0], 100, 260, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
+    sleep 0.6;
+    private _fwSt = _pFw getVariable ["mdu_ai_style", ""];
+    private _falSt = _pFal getVariable ["mdu_ai_style", ""];
+    private _edSt = _pEd getVariable ["mdu_ai_style", ""];
+    private _edCombatCnt = count (([_pEd] call MDU_fnc_aiClassifyWeapons) select 0);
+    ["T31_PlatformAI_And_VioletLaser", _vColOk && {_fwSt == "FIXED_WING"} && {_falSt == "HEAVY_HELI"} && {_edSt == "UGV_HUNTER"} && {_edCombatCnt == 0},
+        format ["dazCol=%1 fw=%2 fal=%3 ed=%4 edWpn=%5", missionNamespace getVariable ["mdu_jammer_dazzlerColor", ""], _fwSt, _falSt, _edSt, _edCombatCnt]] call _assert;
+    {
+        _x setVariable ["mdu_ai_stop", true, true];
+        {deleteVehicle _x;} forEach (crew _x);
+        deleteVehicle _x;
+    } forEach [_pFw, _pFal, _pEd];
+
+    // -------------------------------------------------------------------------
+    // TEST 32: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T31_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T32_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -1295,7 +1322,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 31 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 32 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

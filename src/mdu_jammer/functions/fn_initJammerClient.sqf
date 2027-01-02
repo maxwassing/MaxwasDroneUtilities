@@ -116,7 +116,19 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
     params ["_newUnit", "_oldUnit"];
     ["BAG", false] call MDU_fnc_syncTreJammer;
     ["GUN", false] call MDU_fnc_syncTreJammer;
+    // Clear any active laser beam, jammer bubble, or EMP TX beacon cleanly on death / respawn / unit switch!
+    mdu_jam_esdFireDown = false;
+    mdu_laser_localOn = false;
+    mdu_ew_txSyncedEmp = [false, 0];
+    if (!isNull _oldUnit) then {
+        _oldUnit setVariable ["mdu_laser_beam", [false], true];
+        _oldUnit setVariable ["mdu_jammerState", [false, 0, 0], true];
+        _oldUnit setVariable ["mdu_ew_txActive", [false, 0, 0], true];
+    };
     if (!isNull _oldUnit && {!alive _oldUnit}) then {
+        mdu_jam_active = false;
+        mdu_jam_smartMode = false;
+        mdu_jam_smartTxUntil = 0;
         mdu_cuas_cluCharge = 0;
     };
     if (isNull _newUnit || {_newUnit getVariable ["mdu_cuas_firedEhAdded", false]}) exitWith {};
@@ -142,7 +154,7 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
             private _unlimClu = missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false];
             private _hasCluPwr = _unlimClu || {(missionNamespace getVariable ["mdu_cuas_cluCharge", 0]) > 0.1};
             private _locked = _hasCluPwr && {(missionNamespace getVariable ["mdu_cuas_locked", false])} && {!isNull _tgt} && {alive _tgt};
-            [_projectile, if (_locked) then {_tgt} else {objNull}, player] call MDU_fnc_guideCuasMissile;
+            [_projectile, if (_locked) then {_tgt} else {objNull}, _unit] call MDU_fnc_guideCuasMissile;
             if (_locked) then {
                 if (!_unlimClu) then {
                     private _shots = (missionNamespace getVariable ["mdu_jammer_cuasShotsPerBattery", 5]) max 1;

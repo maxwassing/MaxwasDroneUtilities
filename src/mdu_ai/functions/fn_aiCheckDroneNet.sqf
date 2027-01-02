@@ -195,7 +195,7 @@ switch (toUpper _mode) do {
             };
             if (!isNil "MDU_fnc_netVisualSync") then {
                 private _nId = format ["cnet_%1_%2", round (diag_tickTime * 100), round (random 9999)];
-                ["CAUGHT", _nId, _hitASL, [0, 0, -1], 0, _drone] remoteExecCall ["MDU_fnc_netVisualSync", 0];
+                ["CATCH", _nId, _drone] remoteExecCall ["MDU_fnc_netVisualSync", 0];
             };
             if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
                 [format ["[MDU Net] %1 ENTANGLED & CAUGHT by %2!", typeOf _drone, typeOf _hitNet]] remoteExecCall ["MDU_fnc_debugChat", 0];

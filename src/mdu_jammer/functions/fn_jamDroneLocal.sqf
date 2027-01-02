@@ -67,11 +67,16 @@ if (_drone isKindOf "LandVehicle" || {_drone isKindOf "Ship"} || {_drone isKindO
     };
 };
 
-// Flying UAV / FPV / Dropper: realistic powerless fall!
+// Flying UAV / FPV / Dropper / Fixed-Wing Plane: realistic powerless fall (or banked engine-out spiral for Planes!)
 // - "IMPACT" (Natural Impact): armed FPVs retain authentic impact detonation (normal UAVs land dead without exploding).
 // - "CRASH"  (Safe Disarm): disarms Crocus/FPV warheads so all jammed drones drop cleanly without exploding.
 private _detonateOnImpact = (_effect == "IMPACT");
 if (!_detonateOnImpact) then {
     _drone setVariable ["DB_fpv_isDetonating", true, true];
 };
-[_drone, 7.5, 0, 0, 0, _detonateOnImpact] call MDU_fnc_jamDroneTumble;
+private _fallDur = if (_drone isKindOf "Plane") then {24.0} else {7.5};
+if (_drone isKindOf "Plane") then {
+    _drone setHitPointDamage ["HitAvionics", 1];
+    _drone setHitPointDamage ["HitEngine", 1];
+};
+[_drone, _fallDur, 0, 0, 0, _detonateOnImpact] call MDU_fnc_jamDroneTumble;

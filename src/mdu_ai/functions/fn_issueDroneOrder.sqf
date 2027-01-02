@@ -68,6 +68,17 @@ private _ordU = toUpper _order;
                         private _wantAnchor = getPosASL _drone;
                         private _wantRad = 160;
                         private _needRestart = false;
+                        private _isPlaneD = _drone isKindOf "Plane";
+                        private _isHeavyHeliD = (_drone isKindOf "Helicopter") && {(sizeOf (typeOf _drone)) >= 8};
+                        private _isSurfaceD = (_drone isKindOf "LandVehicle") || {_drone isKindOf "Ship"};
+                        private _isLargePlatform = _isPlaneD || _isHeavyHeliD || _isSurfaceD;
+
+                        // Reset platform CAP mode on non-CAP orders so UCAVs/UGVs return to normal target engagement!
+                        if !(_ordU in ["INTERCEPT_AIR", "INTERCEPT_TAG"]) then {
+                            if (_isPlaneD) then {_drone setVariable ["mdu_ai_fwMode", "STRIKE", true];};
+                            if (_isHeavyHeliD) then {_drone setVariable ["mdu_ai_hhMode", "CAS", true];};
+                            if (_isSurfaceD) then {_drone setVariable ["mdu_ai_ugvMode", "AUTO", true];};
+                        };
 
                         switch (_ordU) do {
                             case "ESCORT": {
@@ -75,19 +86,37 @@ private _ordU = toUpper _order;
                                 _drone setVariable ["mdu_ai_followObj", _commander, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
                                 _wantAnchor = getPosASL _commander;
-                                _wantRad = 80;
+                                _wantRad = if (_isPlaneD) then {620} else {if (_isHeavyHeliD) then {220} else {80}};
                             };
                             case "INTERCEPT_AIR": {
                                 _drone setVariable ["mdu_ai_order", "ESCORT", true];
                                 _drone setVariable ["mdu_ai_followObj", _commander, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
-                                _wantStyle = "INTERCEPTOR";
                                 _wantFilter = "AIR";
                                 _wantAnchor = getPosASL _commander;
-                                _wantRad = 85;
-                                // If already running a different style, cleanly restart into INTERCEPTOR via token!
-                                if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
-                                    _needRestart = true;
+                                if (_isPlaneD) then {
+                                    _drone setVariable ["mdu_ai_fwMode", "CAP", true];
+                                    _wantStyle = "FIXED_WING";
+                                    _wantRad = 650;
+                                } else {
+                                    if (_isHeavyHeliD) then {
+                                        _drone setVariable ["mdu_ai_hhMode", "CAP", true];
+                                        _wantStyle = "HEAVY_HELI";
+                                        _wantRad = 240;
+                                    } else {
+                                        if (_isSurfaceD) then {
+                                            _drone setVariable ["mdu_ai_ugvMode", "CAP", true];
+                                            _wantStyle = "UGV_HUNTER";
+                                            _wantRad = 80;
+                                        } else {
+                                            _wantStyle = "INTERCEPTOR";
+                                            _wantRad = 85;
+                                            // If already running a different style, cleanly restart into INTERCEPTOR via token!
+                                            if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
+                                                _needRestart = true;
+                                            };
+                                        };
+                                    };
                                 };
                             };
                             case "STRIKE": {
@@ -102,7 +131,7 @@ private _ordU = toUpper _order;
                                 _drone setVariable ["mdu_ai_followObj", objNull, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
                                 _wantAnchor = _sPos;
-                                _wantRad = 140;
+                                _wantRad = if (_isPlaneD) then {600} else {if (_isHeavyHeliD) then {240} else {140}};
                             };
                             case "STRIKE_HARD": {
                                 private _sPos = if (_param isEqualType [] && {count _param >= 2}) then {
@@ -116,7 +145,7 @@ private _ordU = toUpper _order;
                                 _drone setVariable ["mdu_ai_followObj", objNull, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
                                 _wantAnchor = _sPos;
-                                _wantRad = 24;
+                                _wantRad = if (_isPlaneD) then {580} else {if (_isHeavyHeliD) then {200} else {24}};
                             };
                             case "INTERCEPT_TAG": {
                                 if (_param isEqualType objNull && {!isNull _param} && {alive _param}) then {
@@ -124,13 +153,16 @@ private _ordU = toUpper _order;
                                     _drone setVariable ["mdu_ai_order", "STRIKE", true];
                                     _drone setVariable ["mdu_ai_strikePos", getPosASL _param, true];
                                     _wantAnchor = getPosASL _param;
-                                    if (_param isKindOf "Air") then {
+                                    if (_param isKindOf "Air" && {!_isLargePlatform}) then {
                                         _wantStyle = "INTERCEPTOR";
                                         _wantFilter = "AIR";
                                         if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
                                             _needRestart = true;
                                         };
                                     };
+                                    if (_param isKindOf "Air" && {_isPlaneD}) then {_drone setVariable ["mdu_ai_fwMode", "CAP", true];};
+                                    if (_param isKindOf "Air" && {_isHeavyHeliD}) then {_drone setVariable ["mdu_ai_hhMode", "CAP", true];};
+                                    if (_param isKindOf "Air" && {_isSurfaceD}) then {_drone setVariable ["mdu_ai_ugvMode", "CAP", true];};
                                 };
                             };
                             case "GUARD": {
@@ -139,7 +171,7 @@ private _ordU = toUpper _order;
                                 _drone setVariable ["mdu_ai_followObj", objNull, true];
                                 _drone setVariable ["mdu_ai_forceTarget", objNull, true];
                                 _wantAnchor = getPosASL _drone;
-                                _wantRad = 150;
+                                _wantRad = if (_isPlaneD) then {620} else {if (_isHeavyHeliD) then {240} else {150}};
                             };
                         };
 

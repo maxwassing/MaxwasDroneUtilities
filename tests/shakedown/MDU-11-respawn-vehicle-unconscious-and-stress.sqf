@@ -61,10 +61,12 @@ private _hcOwner = ["resolve hc1 clientOwner and place p1", {
 
     ["p1", {
         mdu_jam_active = false;
+        player setVariable ["mdu_jammerState", [false, 0, mdu_jam_powerIdx], true];
         mdu_det_camOpen = false;
         if (mdu_det_hudOpen) then {[] call MDU_fnc_toggleHUD;};
         true
     }] call skd_fnc_on;
+    ["server", { !(((_this select 0) getVariable ["mdu_jammerState", [false]]) param [0, false]) }, "p1 Jammer Bag synced OFF before helicopter test", 5, [["p1", { player }] call skd_fnc_on]] call skd_fnc_waitUntil;
 }] call skd_fnc_step;
 
 ["Helicopter crew wearing RD-1 & Jammer Bag scans airborne threats cleanly and jams incoming OPFOR drone from inside cockpit", {
@@ -77,17 +79,25 @@ private _hcOwner = ["resolve hc1 clientOwner and place p1", {
         [[_t]] call ((call skd_lib_mdu) get "cleanupVehicles");
     }, [_heli, _threat]] call skd_fnc_cleanup;
 
+    ["p1", { !isNull (_this select 0) && {!isNull (_this select 1)} }, "Helicopter and OPFOR drone replicated to p1", 6, [_heli, _threat]] call skd_fnc_waitUntil;
+
     ["p1", {
         params ["_h"];
         player moveInDriver _h;
-        mdu_jam_powerIdx = 1; // 100m MED bubble (threat is ~75m away!)
-        mdu_jam_active = true;
+        mdu_jam_active = false; // Scan FIRST before turning on jammer so RD-1 sees the live threat!
         mdu_det_powerOn = true;
         if (!mdu_det_hudOpen) then {[] call MDU_fnc_toggleHUD;};
         true
     }, [_heli]] call skd_fnc_on;
 
     ["p1", { (vehicle player) isEqualTo (_this select 0) && {(count (missionNamespace getVariable ["mdu_det_lastContacts", []])) > 0} }, "==", true, "p1 inside helicopter cockpit detects airborne drone on RD-1", 8, [_heli]] call skd_fnc_expectOn;
+
+    ["p1", {
+        mdu_jam_powerIdx = 1; // 100m MED bubble (threat is ~75m away!)
+        mdu_jam_active = true;
+        true
+    }] call skd_fnc_on;
+
     ["all", { (_this select 0) getVariable ["mdu_jammed", false] }, "==", true, "Jammer Bag inside helicopter protects cockpit by jamming incoming drone across MP", 10, [_threat]] call skd_fnc_expectEach;
 
     ["p1", {

@@ -25,11 +25,12 @@ if (isNil "MDU_fnc_issueDroneOrder") exitWith {
 
 private _pSide = side group player;
 private _friendlyDrones = allUnitsUAV select {
+    private _maxCmdR = if (_x isKindOf "Plane" || {(_x isKindOf "Helicopter") && {(sizeOf (typeOf _x)) >= 8}}) then {6000} else {1500};
     !isNull _x &&
     {alive _x} &&
     {!(_x getVariable ["mdu_jammed", false])} &&
     {[_x] call MDU_fnc_isDrone} &&
-    {(player distance _x) <= 1500} &&
+    {(player distance _x) <= _maxCmdR} &&
     {
         private _s = side group _x;
         if (_s isEqualTo sideUnknown || {_s isEqualTo civilian}) then {
@@ -41,7 +42,7 @@ private _friendlyDrones = allUnitsUAV select {
 
 if (_friendlyDrones isEqualTo []) exitWith {
     playSound "MDU_UI_Click";
-    hintSilent parseText "<t color='#FFAA44' size='1.05'>MDU DRONE COMMAND</t><br/><t size='0.9' color='#CCCCCC'>No friendly drones within 1500m.</t>";
+    hintSilent parseText "<t color='#FFAA44' size='1.05'>MDU DRONE COMMAND</t><br/><t size='0.9' color='#CCCCCC'>No friendly drones in datalink range (1500m tactical / 6km SATCOM).</t>";
 };
 
 private _conn = getConnectedUAV player;

@@ -147,7 +147,8 @@ if (_handedOff || {call _isStopped}) exitWith {
 
 // Seamlessly transition into the drone's lethal combat AI style (update mdu_ai_style & home so Boids & orders stay 100% synced!)
 private _cat = [_drone] call MDU_fnc_getDroneCategory;
-private _hasGun = (count (((_drone weaponsTurret [0]) + (weapons _drone)) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera", "Bomb_40mm_HE_lxWS"])) > 0;
+([_drone] call MDU_fnc_aiClassifyWeapons) params ["_ambWpns", "_ambAmmo"];
+private _hasGun = (_ambAmmo > 0) && {(_ambWpns findIf {(_x select 2) in ["GUN", "GMG", "ROCKET"]}) >= 0};
 private _strikeCenter = getPosASL _wokenTarget;
 _drone setVariable ["mdu_ai_home", _strikeCenter, true];
 

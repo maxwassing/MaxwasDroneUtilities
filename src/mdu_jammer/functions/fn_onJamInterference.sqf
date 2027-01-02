@@ -89,12 +89,15 @@ if (isNull _bg) then {
 };
 
 private _isDazzle = (_modeU == "DAZZLED");
+private _dazGreen = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
 private _lvl = (_strength max 0.25) min 1.0;
 private _bgAlpha = if (_isTerminal) then {0.82} else {if (_isDazzle) then {0.58 + (0.28 * _lvl)} else {0.10 + (0.48 * _lvl)}};
-_bg ctrlSetBackgroundColor (if (_isDazzle) then {[0.18, 0.92, 0.36, _bgAlpha]} else {[0.05, 0.06, 0.07, _bgAlpha]});
+_bg ctrlSetBackgroundColor (if (_isDazzle) then {
+    if (_dazGreen) then {[0.18, 0.92, 0.36, _bgAlpha]} else {[0.36, 0.28, 1.0, _bgAlpha]}
+} else {[0.05, 0.06, 0.07, _bgAlpha]});
 _bg ctrlCommit 0;
 
-// Animate flickering analog RF horizontal static/tearing scanlines (or intense emerald-white laser lens glare streaks!)
+// Animate flickering analog RF horizontal static/tearing scanlines (or intense 450nm blue-violet / 532nm emerald laser lens glare streaks!)
 private _activeBars = if (_isTerminal || _isDazzle) then {10} else {3 + floor (_lvl * 7)};
 for "_i" from 0 to 9 do {
     private _bar = _disp displayCtrl (94761 + _i);
@@ -104,7 +107,11 @@ for "_i" from 0 to 9 do {
         if (_isDazzle) then {
             private _ba = 0.28 + (random 0.45);
             _bar ctrlSetPosition [safeZoneX, _by, safeZoneW, _bh];
-            _bar ctrlSetBackgroundColor [0.72 + (random 0.28), 1.0, 0.78 + (random 0.22), _ba];
+            _bar ctrlSetBackgroundColor (if (_dazGreen) then {
+                [0.72 + (random 0.28), 1.0, 0.78 + (random 0.22), _ba]
+            } else {
+                [0.76 + (random 0.24), 0.74 + (random 0.24), 1.0, _ba]
+            });
         } else {
             private _shade = 0.28 + (random 0.52);
             private _ba = if (_isTerminal) then {0.35 + (random 0.45)} else {(0.14 + (random 0.38)) * _lvl};
@@ -140,10 +147,10 @@ if (_modeU == "SEVERED") then {
     hintSilent parseText "<t color='#EE4433' size='1.1'>UAV SIGNAL LOST — RF JAMMED!</t>";
 } else {
     if (_modeU == "DAZZLED") then {
-        _box ctrlSetBackgroundColor [0.03, 0.16, 0.06, 0.86];
-        _title ctrlSetTextColor [0.74, 1.00, 0.78, 1];
+        _box ctrlSetBackgroundColor (if (_dazGreen) then {[0.03, 0.16, 0.06, 0.86]} else {[0.08, 0.05, 0.22, 0.88]});
+        _title ctrlSetTextColor (if (_dazGreen) then {[0.74, 1.00, 0.78, 1]} else {[0.82, 0.78, 1.00, 1]});
         _title ctrlSetText "OPTICAL SENSOR DAZZLED!";
-        _sub ctrlSetTextColor [0.92, 1.00, 0.94, 1];
+        _sub ctrlSetTextColor (if (_dazGreen) then {[0.92, 1.00, 0.94, 1]} else {[0.92, 0.94, 1.00, 1]});
         _sub ctrlSetText "HOSTILE C-UAS LASER COUNTERMEASURE — CAMERA BLINDED";
     } else {
     if (_modeU == "HIJACKED") then {

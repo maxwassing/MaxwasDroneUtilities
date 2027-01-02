@@ -37,6 +37,13 @@ _drone setVariable ["mdu_ai_stop", true, true];
 _drone setVariable ["mdu_hijacked", true, true];
 _drone setVariable ["mdu_jammed", false, true];
 _drone setVariable ["mdu_jamMeter", 0];
+private _oldLtObj = _drone getVariable ["mdu_ai_laserTargetObj", objNull];
+if (!isNull _oldLtObj && {_oldLtObj isKindOf "LaserTarget"}) then {
+    detach _oldLtObj;
+    deleteVehicle _oldLtObj;
+};
+_drone setVariable ["mdu_ai_laserTargetObj", objNull, true];
+_drone setVariable ["mdu_ai_laserTarget", objNull, true];
 
 // Preserve altitude/velocity/fuel so airborne drones don't drop during crew swap
 private _vel = velocity _drone;
@@ -79,7 +86,9 @@ private _finishHijack = {
         };
     } forEach +(crew _drone);
 
-    // Create matching side UAV AI crew so Arma recognizes full ownership & allows waypoints
+    // Create native UAV crew via createVehicleCrew + joinSilent (preserves C++ flight controller on Heavy Heli UAVs
+    // like MQ-12 Falcon & AH-6X while cleanly switching side & terminal linkability!)
+    private _newGroup = createGroup [_newSide, true];
     private _aiClass = switch (_newSide) do {
         case west:        {"B_UAV_AI"};
         case east:        {"O_UAV_AI"};
@@ -87,14 +96,26 @@ private _finishHijack = {
         default           {"B_UAV_AI"};
     };
 
-    private _newGroup = createGroup [_newSide, true];
-    private _drv = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
-    _drv moveInDriver _drone;
-    if (isNull driver _drone) then {
-        _drv moveInAny _drone;
+    if (unitIsUAV _drone) then {
+        createVehicleCrew _drone;
+        private _tmpGrp = group driver _drone;
+        if (count (crew _drone) > 0) then {
+            (crew _drone) joinSilent _newGroup;
+        };
+        if (!isNull _tmpGrp && {_tmpGrp != _newGroup} && {count (units _tmpGrp) == 0}) then {
+            deleteGroup _tmpGrp;
+        };
     };
 
-    if (_hadGunner) then {
+    if (isNull (driver _drone)) then {
+        private _drv = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
+        _drv moveInDriver _drone;
+        if (isNull driver _drone) then {
+            _drv moveInAny _drone;
+        };
+    };
+
+    if (_hadGunner && {isNull (gunner _drone)}) then {
         private _gun = _newGroup createUnit [_aiClass, [0, 0, 0], [], 0, "NONE"];
         _gun moveInGunner _drone;
         if (vehicle _gun != _drone) then {
@@ -111,8 +132,30 @@ private _finishHijack = {
         if (_drone isKindOf "Air" && {((getPosATL _drone) select 2) > 2}) then {
             _drone setPosASL _posASL;
             _drone setDir _dir;
-            _drone setVelocity [(_vel select 0) * 0.35, (_vel select 1) * 0.35, (_vel select 2) max 0];
-            _drone flyInHeight (((getPosATL _drone) select 2) max 25);
+            if (_drone isKindOf "Plane") then {
+                // Fixed-Wing Plane UAV: NEVER brake to 35% speed or it stalls! Preserve full cruise airspeed (>= 62 m/s)!
+                private _pSpd = (vectorMagnitude _vel) max 65;
+                _drone setVelocity [(sin _dir) * _pSpd, (cos _dir) * _pSpd, (_vel select 2) max 0];
+                _drone flyInHeight (((getPosATL _drone) select 2) max 220);
+            } else {
+                _drone setVelocity [(_vel select 0) * 0.35, (_vel select 1) * 0.35, (_vel select 2) max 0];
+                private _isHeavyH = (_drone isKindOf "Helicopter") && {(sizeOf (typeOf _drone)) >= 8};
+                _drone flyInHeight (((getPosATL _drone) select 2) max (if (_isHeavyH) then {85} else {25}));
+                if (_isHeavyH) then {
+                    [_drone] spawn {
+                        params ["_h"];
+                        private _tEnd = diag_tickTime + 5.5;
+                        while {!isNull _h && {alive _h} && {local _h} && {diag_tickTime < _tEnd} && {!(_h getVariable ["mdu_jammed", false])}} do {
+                            private _v = velocity _h;
+                            if (((getPosATL _h) select 2) > 3 && {(_v select 2) < -2.0}) then {
+                                _h engineOn true;
+                                _h setVelocity [_v select 0, _v select 1, 1.8];
+                            };
+                            sleep 0.12;
+                        };
+                    };
+                };
+            };
         };
     } else {
         // Fallback if ownership stayed on a client despite setOwner
@@ -162,13 +205,15 @@ private _finishHijack = {
         if (!local _drone) then {
             _drone setOwner 2;
         };
+        // Wait at least 0.15s after deleteVehicleCrew before createVehicleCrew to prevent Arma 3 engine C++ crew-slot races!
+        private _readyAt = diag_tickTime + 0.15;
         [
             {
-                params ["_d"];
-                isNull _d || {!alive _d} || {local _d}
+                params ["_d", "", "", "", "", "", "", "_rAt"];
+                isNull _d || {!alive _d} || {local _d && {diag_tickTime >= _rAt}}
             },
             _fnFinish,
-            [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner],
+            [_drone, _hijacker, _newSide, _vel, _posASL, _dir, _hadGunner, _readyAt],
             1.5,
             _fnFinish
         ] call CBA_fnc_waitUntilAndExecute;

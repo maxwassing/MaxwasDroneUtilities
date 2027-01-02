@@ -1,6 +1,6 @@
 # Maxwa's Drone Utilities (`MDU`) — Complete Manual, Controls & CBA Reference
 
-> **For Players & Arma3Sync:** No Python required. All 20 sounds, 39 custom `.paa` tactical retextures & inventory icons (incl. custom `RscOptics_MDU_CUAS` CLU reticle), UI layouts, items, and scripts are packed inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS compat patches, ~2.6 MB total, **zero custom 3D `.p3d` models**). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
+> **For Players & Arma3Sync:** No Python required. All 22 sounds, 44 custom `.paa` tactical retextures & inventory icons (incl. custom `RscOptics_MDU_CUAS` CLU reticle), UI layouts, items, and scripts are packed & signed (`mdu_v1.bikey`) inside the 8 `.pbo` files in `addons\` (6 core/modular + 2 auto-skipping GM/WS compat patches, ~2.6 MB total, **zero custom 3D `.p3d` models**). Simply load `@MaxwasDroneUtilities` alongside `@CBA_A3`.
 
 ---
 
@@ -69,7 +69,7 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 | **MDU LPDA Scanner Antenna (1600m)** (`MDU_Antenna_Scanner`, flat triangle `muzzle_antenna_01_f`) | **LR SCANNER** | **800 / 1600 / 2400 m** | Passively sweeps raw RF frequencies & rotates the pistol's 3D LCD compass arrow (`Muzzle_8`, `0%` battery). **Hold LMB (`2.2 s` solo / `1.0 s` with Sensor Bag)** to decode & tag (`~4%` battery on `STD` ≈ **~25 tags/battery**): reveals alliance + exact model, altitude & speed, upgrades **RD-1 Radar**, and **shares the 3D AR target diamond with teammates wearing MDU AR Visors within `500 m` (`1500 m` & `5 min` with Sensor Bag, plus enemy helis/aircraft/vehicles!)**. Hold longer for live PiP `CAM`. |
 | **MDU EMP Jammer Antenna (400m)** (`MDU_Antenna_Jammer`, cylindrical rod `muzzle_antenna_03_f`) | **EMP GUN** | **200 / 400 / 600 m** | Fires directional EMP pulses (`~2.2 s` lock, `~20%` battery per jammed drone on `STD` ≈ **~5 jams/battery**, ~3–4 on `BOOST 1.5×`) dropping RF drones, halting UGVs, and briefly distorting nearby `@LT_TRE` radio voices while transmitting. |
 | **MDU Hijack Antenna (400m)** (`MDU_Antenna_Hijack`, multi-element `muzzle_antenna_02_f`) | **HIJACKER** | **200 / 400 / 600 m** | High-power command-link takeover (`~3.2 s` lock, `~33%` battery per captured drone on `STD` ≈ **~3 hijacks/battery**, ~2 on `BOOST 1.5×`), stops enemy AI, swaps drone to your side, and auto-connects your UAV Terminal. |
-| **MDU Optical Laser Dazzler (300m)** (`MDU_Antenna_Dazzler`, optical barrel) | **DAZZLER** *(Anti-Fiber!)* | **150 / 300 / 450 m** | Tight `4.5°` emerald/IR laser (`drawLaser`, blazing in NVGs!) that works on **RF AND Fiber-Optic drones**: immediately blinds AI targeting for `6.5 s` (breaking dives!) and floods PvP UAV pilot optics with green laser glare; sustained close-range hold (`≤ 180 m`, `3.5 s`) optionally burns out sensors (`mdu_jammer_dazzlerCanKill`). |
+| **MDU Optical Laser Dazzler (300m)** (`MDU_Antenna_Dazzler`, optical barrel) | **DAZZLER** *(Anti-Fiber!)* | **150 / 300 / 450 m** | Zero RF scan cheat (LCD `450.0` default / `532.0` green toggle). Tight `3.0°` **450 nm electric blue-violet** (optional 532 nm *Glare MOUT* green via `mdu_jammer_dazzlerColor`) + IR laser (`drawLaser`, blazing in NVGs!) that works on **RF AND Fiber-Optic drones**: immediately blinds AI targeting for `6.5 s` (breaking dives!), blinds/suppresses infantry within `100 m`, and floods PvP UAV pilot optics with optical glare; sustained close-range hold (`≤ 180 m`, `3.5 s`) optionally burns out sensors (`mdu_jammer_dazzlerCanKill`). |
 
 ---
 
@@ -119,19 +119,21 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
 
 ## 5. Drone AI, Swarm/Training Spawner & `fenAIS` Integration
 
-### 9 AI Playstyles (`mdu_ai.pbo`)
-* **`DROPPER`** — Grenade/IED & Heavy 14 kg *Baba Yaga* Bunker-Buster dropper AI (Western Sahara **Tura**, Pelican, Darter, Falcon): expends real onboard 40mm pylon bombs (`4 → 0` → `SCOUT`), tracks squads sheltering inside buildings (**Building-Hunter roof bombing**), and supports the **`MDU_BUNKER_14KG`** heavy slung 14 kg demolition charge (`SatchelCharge_Remote_Ammo`) that whistles down from `54–66 m` AGL and collapses buildings/bunkers on impact!
+### 11 Platform-Aware AI Playstyles (`mdu_ai.pbo`)
+* **`FIXED_WING`** — Dedicated Fixed-Wing UCAV AI (**MQ-9 Reaper, QAV-80 Harpy, XQ-47B UCAV Sentinel, YABHON-R3 / MQ-4A Greyhawk, KH-3A Fenghuang, Pchela-1T**): 100% native plane aerodynamics (never stalls on Swarm Terminal orders!), smart `AA` / `ATGM` / `BOMB` / `GUN` ordnance selection vs air, armor & naval ships, live moving-target **JTAC `LaserTarget`** painting (feeds friendly 40 mm Pike SAL!), `3500 m` AR Visor uplink, **`6 km` SATCOM** Swarm Command reach, and clean Winchester → high-alt Recon/JTAC orbit.
+* **`HEAVY_HELI`** — Dedicated Heavy Helicopter UAV AI (**MQ-12 Falcon, CUP AH-6X Unmanned Little Bird**, `sizeOf >= 8`): 100% native helicopter flight physics with **70 mm DAR rocket attack runs** vs infantry/soft targets, **Scalpel ATGMs** vs heavy armor, minigun bursts (`≥ 45 m`), live moving-target JTAC laser designation, and Winchester → high-alt Scout/JTAC climb.
+* **`DROPPER`** — Grenade/IED & Heavy 14 kg *Baba Yaga* Bunker-Buster dropper AI (Western Sahara **Tura**, Pelican, Darter): expends real onboard 40mm pylon bombs (`4 → 0` → `SCOUT`), tracks squads sheltering inside buildings (**Building-Hunter roof bombing**), and supports the **`MDU_BUNKER_14KG`** heavy slung 14 kg demolition charge (`SatchelCharge_Remote_Ammo`) that whistles down from `54–66 m` AGL and collapses buildings/bunkers on impact!
 * **`AMBUSH`** — Roadside *Zhduchki* sleeper/mine drone: parks silently on the ground (`engineOn false`, **0 noise & 0 RF signature** on RD-1/AR) until hostile troops/vehicles enter its ambush zone (`65–260 m` LOS), then leaps `+12 m` vertically into an immediate `BLITZ` dive!
 * **`RELAY`** — High-altitude (`145–190 m` AGL, tagged `RELAY` on LPDA) swarm command coordinator: boosts linked RF drones & AI UAV Operators within `1200 m` with **`1.45×` spot range**, round-robin multi-target distribution, and tighter strike/drop accuracy — shooting down or jamming the Relay degrades the swarm back to organic eyesight!
 * **`BLITZ`** — High-speed direct kamikaze intercept (Crocus FPV).
 * **`STALKER`** — Low-altitude harassing FPV that orbits cover, performs fake feint lunges, and commits when targets sprint in the open.
-* **`SKIRMISH`** — Armed gun-drone combat AI (Western Sahara armed **AP-5 Bustard** `O_UAV_02_lxWS`, **MQ-12 Falcon** `O_T_UAV_03_F`): orbits at 65–135 m standoff / 26–40 m altitude, firing controlled 4-round bursts.
+* **`SKIRMISH`** — Armed gun-drone combat AI (Western Sahara armed **AP-5 Bustard** `O_UAV_02_lxWS`): orbits at 42–62 m standoff / 16–25 m altitude, firing disciplined aimed bursts and automatically climbing out on Winchester RTB at 0 ammo.
 * **`INTERCEPTOR`** — High-altitude (**85–130 m**) Anti-Drone / Anti-Air hunter (~500–650 m air search): uses true **3D velocity-lead interception** against hostile drones, helicopters, and aircraft (high-speed proximity ram-intercept on FPVs, or 5-round lead air-to-air bursts on armed gun-drones).
 * **`SCOUT`** — High-altitude spotter relaying enemy contacts to friendly AI drones and UAV Operators within 800 m.
-* **`UGV_HUNTER`** — Ground patrol & flank AI for Stomper / ED-1D UGVs.
+* **`UGV_HUNTER`** — Ground & naval UGV/USV AI: **Stomper RCWS** dual-turret `HMG_127`/`GMG_40mm` switching, unarmed **ED-1D/ED-1E** tool-safe Recon/Escort, and water-safe naval **`CUP_B_Seafox_USV_USMC`** patrol.
 * **Realistic Varied Detection Range:** Each AI drone receives an organically varied spot range (`mdu_ai_detectRangeBase = 350 m` ± `mdu_ai_detectVariancePct = 20%` → ~`280–420 m`), and stationary crouched/prone infantry benefit from a subtle ground-stealth reduction.
 
-### 10 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
+### 12 Eden 3DEN & Zeus Modules (`mdu_modules.pbo`)
 1. **`MDU: Give EW / Detector Gear`**
 2. **`MDU: Set Fiber-Optic (RF Immune)`**
 3. **`MDU: Configure Custom RF Drone`**
@@ -152,7 +154,9 @@ Even without the RD-1 HUD open, the pistol's built-in 3D LCD gives rich live fee
     * Passively direction-finds active hostile Jammer Backpacks (`LOW ≤ 220 m`, `MED ≤ 380 m`, `HIGH Overdrive ≤ 650 m`), Static Jammers (`2.5×` radius), and RF drones — relaying fixes to nearby AI squads via **LAMBS Danger** (or vanilla fallback), enemy UAV Operators/drones (Home-on-Jam), and optional **LAMBS WP artillery** after 12+ seconds of sustained jamming (stops permanently when eliminated).
 11. **`MDU: HEL Anti-Drone Laser Turret`**:
     * Sync to any turret, radar vehicle, tripod, remote designator, or `fenAIS_moduleGroup`.
-    * Automated **DragonFire / DE M-SHORAD** high-energy optical laser (`700 m` default, `0` ammo, silent) that thermally burns through micro-UAVs and **RF-immune Fiber-Optic drones** (1 target at a time above `+4°`, attenuated by rain/fog, blocked by smoke, with `8 s` capacitor cooldown at `100%` heat). Renders blazing bright IR beams under NVGs + optional subtle/visible crimson beam & target sparks!
+    * Automated **DragonFire / DE M-SHORAD** high-energy optical laser (`700 m` default, `0` ammo, silent) that thermally burns through micro-UAVs and **RF-immune Fiber-Optic drones** (1 target at a time above `+4°`, attenuated by rain/fog, blocked by smoke, with `8 s` capacitor cooldown at `100%` heat). Renders blazing bright IR beams under NVGs + razor-sharp **450 nm electric blue-violet** visible beam & ionization sparks!
+12. **`MDU: Anti-Drone Net Barrier`**:
+    * Sync to any camouflage net, wire fence, tarp, or custom barrier to enforce physical FPV entanglement & tearing (even if global `mdu_ai_camoNetsBlockDrones` is disabled), or mark specific panels as pre-torn weak points for smart gap-seeking FPVs.
 
 ### Native `fenAIS` Integration (`AIS Location` & `AIS Group`)
 * **Large drone formations via `fenAIS_moduleGroup`:** Sync any MDU entity module (`Assign Drone AI`, `AI UAV Operator`, `Set Fiber-Optic`, `Vehicle/Static Jammer`, `Configure Custom RF Drone`) directly to a **`fenAIS_moduleGroup`** (or to drones inside it). `fenAIS` caches them at mission start (0 FPS cost) and when the `fenAIS_moduleCreateLocation` activates (or respawns after despawn!), MDU automatically powers on rotors and applies the exact module behavior.
@@ -226,8 +230,10 @@ Configurable live via **Esc → Options → Addon Options → Maxwa's Drone Util
 | `mdu_jammer_cuasUnlimitedBattery` | `false` | Optional unlimited CLU battery for `MDU_Launcher_CUAS` |
 | `mdu_jammer_cuasEmpRadius` | `100` m | Wide-area RF EMP shutdown blast radius (`30–250 m`) for `MDU_Mag_CUAS_EMP` anti-swarm canister |
 | `mdu_jammer_laserVisMode` | `1` *(Hybrid)* | Naked-eye laser beam visibility: `0` = IR-Only + Target Sparks, `1` = Subtle Visible + Bright IR, `2` = Full Visible 2035 *(NVG/IR beam ALWAYS renders brightly!)* |
+| `mdu_jammer_dazzlerColor` | `VIOLET` | Laser wavelength aesthetic for Handheld Dazzler (`450.0` vs `532.0` LCD & PvP glare): `VIOLET` (450 nm Electric Blue-Violet, default) or `GREEN` (532 nm *Glare MOUT* Emerald) |
 | `mdu_jammer_dazzlerRange` | `300` m | Standard (`STD`) Optical Laser Dazzler range (`ECO/STD/BOOST` = `150/300/450 m`) |
 | `mdu_jammer_dazzlerCanKill` | `true` | Allow sustained close-range (`≤ 180 m`, `3.5 s`) Dazzler sensor burnout (`false` = strictly non-lethal 2025 camera blinding) |
+| `mdu_jammer_dazzlerBlindInfantry` | `true` | Allow the Optical Laser Dazzler's expanding light-field cone (`≤ 100 m`) to temporarily blind/suppress hostile infantry & PvP players facing the beam |
 | `mdu_jammer_netRange` | `35` m | Maximum effective reach (`15–50 m`) for the disposable twist-to-fire `MDU_NetLauncher_Tube` anti-drone Kevlar net (catches RF & Fiber-Optic FPVs) |
 | `mdu_jammer_pikeMaxRange` | `2000` m | Maximum Semi-Active Laser (SAL) acquisition range (`400–2500 m`) for the 40mm UGL-fired `MDU_1Rnd_40mm_Pike_SAL` mini-missile |
 | `mdu_jammer_drone40JamDuration` | `95` s | Micro-battery endurance (`30–300 s`) for a tube-launched `MDU_1Rnd_40mm_Drone40_Jammer` airborne 65 m RF jamming drone |

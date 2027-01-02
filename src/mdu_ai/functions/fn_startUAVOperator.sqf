@@ -95,18 +95,33 @@ _op setBehaviour "AWARE";
                 _drone setDir (_op getDir (ASLToAGL _targetPos));
                 _drone setPosATL [_spawnAGL select 0, _spawnAGL select 1, (_spawnAGL select 2) max 2.5];
 
-                // Create crew matching the operator's exact side
+                // Create native UAV crew via createVehicleCrew + joinSilent (preserves C++ flight controller!)
                 private _aiCrewClass = switch (_opSide) do {
                     case west:        {"B_UAV_AI"};
                     case independent: {"I_UAV_AI"};
                     default           {"O_UAV_AI"};
                 };
                 private _grp = createGroup [_opSide, true];
-                private _drv = _grp createUnit [_aiCrewClass, [0, 0, 0], [], 0, "NONE"];
-                _drv moveInDriver _drone;
-                if (isNull driver _drone) then {
-                    deleteVehicle _drv;
-                    createVehicleCrew _drone;
+                createVehicleCrew _drone;
+                private _tmpGrp = group driver _drone;
+                if (count (crew _drone) > 0) then {
+                    (crew _drone) joinSilent _grp;
+                };
+                if (!isNull _tmpGrp && {_tmpGrp != _grp} && {count (units _tmpGrp) == 0}) then {
+                    deleteGroup _tmpGrp;
+                };
+                if (isNull (driver _drone)) then {
+                    private _drv = _grp createUnit [_aiCrewClass, [0, 0, 0], [], 0, "NONE"];
+                    _drv moveInDriver _drone;
+                };
+                if ((count (allTurrets _drone)) > 0 && {isNull (gunner _drone)}) then {
+                    private _gun = _grp createUnit [_aiCrewClass, [0, 0, 0], [], 0, "NONE"];
+                    _gun moveInGunner _drone;
+                    if (vehicle _gun != _drone) then {deleteVehicle _gun;};
+                };
+                if (_drone isKindOf "Plane") then {
+                    private _pDir = getDir _drone;
+                    _drone setVelocity [(sin _pDir) * 68, (cos _pDir) * 68, 0];
                 };
                 _drone engineOn true;
 
@@ -158,8 +173,8 @@ _op setBehaviour "AWARE";
         _op setVariable ["mdu_op_active", false, true];
     };
 
-    // Optional realism: if operator is eliminated while piloting drones, cut their RF link!
-    if (_cutOnDeath && {isNull _op || {!alive _op} || {lifeState _op == "INCAPACITATED"}}) then {
+    // Optional realism: if operator is eliminated or incapacitated while piloting drones, cut their RF link!
+    if (_cutOnDeath && {isNull _op || {!alive _op} || {lifeState _op == "INCAPACITATED"} || {_op getVariable ["ACE_isUnconscious", false]}}) then {
         {
             if (!isNull _x && {alive _x} && {!(_x getVariable ["mdu_hijacked", false])}) then {
                 if (!isNil "MDU_fnc_jamDroneLocal") then {

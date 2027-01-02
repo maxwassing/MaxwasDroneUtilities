@@ -13,11 +13,12 @@
 params [["_disp", displayNull, [displayNull]]];
 if (isNull _disp) exitWith {};
 
-// Helper: query friendly/hijacked drones within 1500m (sorted nearest first for stable roster order)
+// Helper: query friendly/hijacked drones (1500m tactical quadcopters/UGVs, 6000m SATCOM for Fixed-Wing & Heavy Heli UAVs!)
 private _getDrones = {
     private _pSide = side group player;
     private _raw = allUnitsUAV select {
-        !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {[_x] call MDU_fnc_isDrone} && {(player distance _x) <= 1500} && {
+        private _maxCmdR = if (_x isKindOf "Plane" || {(_x isKindOf "Helicopter") && {(sizeOf (typeOf _x)) >= 8}}) then {6000} else {1500};
+        !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {[_x] call MDU_fnc_isDrone} && {(player distance _x) <= _maxCmdR} && {
             private _s = side group _x;
             if (_s isEqualTo sideUnknown || {_s isEqualTo civilian}) then {
                 _s = [east, west, independent, civilian] param [getNumber (configOf _x >> "side"), sideUnknown];
@@ -125,7 +126,11 @@ _btnLink ctrlAddEventHandler ["ButtonClick", {
     playSound "MDU_UI_Click";
     if ((getConnectedUAV player) isEqualTo _sel) then {
         closeDialog 0;
-        player action ["SwitchToUAVGunner", _sel];
+        if (!isNull (gunner _sel)) then {
+            player action ["SwitchToUAVGunner", _sel];
+        } else {
+            player action ["SwitchToUAVDriver", _sel];
+        };
     } else {
         player connectTerminalToUAV _sel;
         [uiNamespace getVariable ["MDU_DroneCmd_Dialog", displayNull]] call MDU_fnc_refreshDroneCmdUI;
@@ -317,7 +322,8 @@ MDU_fnc_refreshDroneCmdUI = {
     private _pSide = side group player;
     private _conn = getConnectedUAV player;
     private _rawD = allUnitsUAV select {
-        !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {[_x] call MDU_fnc_isDrone} && {(player distance _x) <= 1500} && {
+        private _maxCmdR = if (_x isKindOf "Plane" || {(_x isKindOf "Helicopter") && {(sizeOf (typeOf _x)) >= 8}}) then {6000} else {1500};
+        !isNull _x && {alive _x} && {!(_x getVariable ["mdu_jammed", false])} && {[_x] call MDU_fnc_isDrone} && {(player distance _x) <= _maxCmdR} && {
             private _s = side group _x;
             if (_s isEqualTo sideUnknown || {_s isEqualTo civilian}) then {
                 _s = [east, west, independent, civilian] param [getNumber (configOf _x >> "side"), sideUnknown];

@@ -312,10 +312,15 @@ if (_showEsdCard) then {
         private _scnRng = (round (((missionNamespace getVariable ["mdu_detector_spectrumRange", 1600]) * _rMult) / 5)) * 5;
         private _dazRng = (round (((missionNamespace getVariable ["mdu_jammer_dazzlerRange", 300]) * _rMult) / 5)) * 5;
 
+        private _dazGreenHud = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
         private _roleMeta = switch (_role) do {
             case "EMP_GUN":  {[format ["EMP %1%2", _empRng, _boostMark], [1.00, 0.65, 0.22, 1], [0.85, 0.48, 0.14, 0.88]]};
             case "HIJACKER": {[format ["HIJ %1%2", _hijRng, _boostMark], [0.36, 0.92, 1.00, 1], [0.16, 0.68, 0.92, 0.90]]};
-            case "DAZZLER":  {[format ["LAZ %1%2", _dazRng, _boostMark], [0.32, 1.00, 0.56, 1], [0.14, 0.82, 0.42, 0.92]]};
+            case "DAZZLER":  {[
+                format ["LAZ %1%2", _dazRng, _boostMark],
+                if (_dazGreenHud) then {[0.32, 1.00, 0.56, 1]} else {[0.62, 0.56, 1.00, 1]},
+                if (_dazGreenHud) then {[0.14, 0.82, 0.42, 0.92]} else {[0.40, 0.32, 0.96, 0.94]}
+            ]};
             case "SCANNER":  {[format ["SCN %1%2", _scnRng, _boostMark], [0.44, 0.98, 0.66, 1], [0.18, 0.66, 0.44, 0.88]]};
             default          {["NO ANT",                                 [0.92, 0.84, 0.42, 1], [0.55, 0.50, 0.22, 0.80]]};
         };

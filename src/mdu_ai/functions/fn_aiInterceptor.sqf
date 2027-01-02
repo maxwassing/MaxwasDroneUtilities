@@ -20,8 +20,9 @@ params [
 
 // Default "ALL" to "AIR" for interceptors so they focus on drones & aircraft right away
 private _effFilter = if ((toUpper _targetFilter) in ["AIR", "DRONES"]) then {toUpper _targetFilter} else {"AIR"};
-private _allWpns = ((weapons _drone) + (_drone weaponsTurret [0])) - ["Laserdesignator_mounted", "CMFlareLauncher"];
-private _isArmed = (count _allWpns) > 0;
+([_drone] call MDU_fnc_aiClassifyWeapons) params ["_intWpns", "_intAmmo"];
+private _allWpns = _intWpns apply {_x select 0};
+private _isArmed = (_intAmmo > 0) && {count _allWpns > 0};
 private _patrolAlt = 85 + (random 45); // High altitude (85-130m AGL) for clear air-to-air LOS
 private _orbitAng = random 360;
 private _orbitDir = selectRandom [-1, 1];
@@ -101,7 +102,7 @@ while {!(call _isStopped)} do {
         sleep 2.0;
     } else {
         [_drone, _side, 145] call MDU_fnc_aiAlertGround;
-        if (_holdFire || {_transitOnly}) then {
+        if (_holdFire || {_transitOnly} || {time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])}) then {
             _target = objNull;
         } else {
             if (!isNull _forceTgt) then {

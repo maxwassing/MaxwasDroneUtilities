@@ -150,9 +150,11 @@ if (_role == "DAZZLER") exitWith {
     private _batP = if (_unlimG) then {100} else {missionNamespace getVariable ["mdu_jam_esdCharge", 100]};
     private _pwrOn = if (_unlimG || {_batP > 0.1}) then {1} else {0};
     private _txLive = missionNamespace getVariable ["#EM_Transmit", false];
+    private _dazGreen = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
+    private _baseWl = if (_dazGreen) then {532.0} else {450.0};
     private _dispWl = if (_nowTick < (missionNamespace getVariable ["mdu_det_lcdFlashUntil", 0])) then {
-        missionNamespace getVariable ["mdu_det_lcdFlashVal", 532.0]
-    } else {532.0};
+        missionNamespace getVariable ["mdu_det_lcdFlashVal", _baseWl]
+    } else {_baseWl};
     private _m1d = ((round (_dispWl * 10)) max 0) min 9999;
     private _m3d = [0, 1] select _txLive;
     private _m4d = (_pwrIdx max 0) min 2;
@@ -176,7 +178,7 @@ if (_role == "DAZZLER") exitWith {
         mdu_det_lcdCache = _curD;
     };
     if !(missionNamespace getVariable ["mdu_jam_esdFireDown", false]) then {
-        missionNamespace setVariable ["mdu_esd_aimInfo", ["OPTICAL DAZZLER 532nm — VISUAL AIM ONLY", 0, false]];
+        missionNamespace setVariable ["mdu_esd_aimInfo", [format ["OPTICAL DAZZLER %1nm — VISUAL AIM ONLY", round _baseWl], 0, false]];
     };
 };
 

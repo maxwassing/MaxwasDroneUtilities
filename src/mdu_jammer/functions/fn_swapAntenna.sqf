@@ -64,26 +64,33 @@ playSound "MDU_UI_Click";
     sleep 0.70;
 
     if (!isNull player && {alive player} && {[currentWeapon player] call MDU_fnc_isEwGun}) then {
-        if (_oldAnt != "") then {
-            player removeHandgunItem _oldAnt;
-            if (player canAdd _oldAnt) then {
-                player addItem _oldAnt;
-            } else {
-                player addItemToBackpack _oldAnt;
-            };
-        };
-
         if (_newAnt in (items player)) then {
+            // Remove new antenna FIRST to guarantee inventory space for the swapped-out old antenna (never loses items on full 10kg Jammer Bags!)
             player removeItem _newAnt;
+            if (_oldAnt != "") then {
+                player removeHandgunItem _oldAnt;
+            };
             player addHandgunItem _newAnt;
+
+            if (_oldAnt != "") then {
+                if (player canAdd _oldAnt) then {
+                    player addItem _oldAnt;
+                } else {
+                    private _gwh = createVehicle ["GroundWeaponHolder", getPosATL player, [], 0, "CAN_COLLIDE"];
+                    _gwh setPosATL (getPosATL player);
+                    _gwh addItemCargoGlobal [_oldAnt, 1];
+                };
+            };
+
             playSound3D ["mdu_jammer\sounds\mdu_antenna_swap.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.18], 1.05, 1.0, 10];
 
             private _dispName = getText (configFile >> "CfgWeapons" >> _newAnt >> "displayName");
             private _role = [_newAnt] call MDU_fnc_getAntennaRole;
+            private _dazGreen = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
             private _col = switch (_role) do {
                 case "EMP_GUN":  {"#FFAA33"};
                 case "HIJACKER": {"#55DDFF"};
-                case "DAZZLER":  {"#44FF88"};
+                case "DAZZLER":  {if (_dazGreen) then {"#44FF88"} else {"#9988FF"}};
                 default          {"#55EE99"};
             };
             hintSilent parseText format ["<t color='%1' size='1.08'>ANTENNA SWAPPED</t><br/>%2", _col, _dispName];

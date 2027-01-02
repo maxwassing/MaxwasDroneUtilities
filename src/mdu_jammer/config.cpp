@@ -981,9 +981,9 @@ class CfgWeapons {
     class MDU_Antenna_Dazzler: muzzle_antenna_03_f {
         scope = 2;
         author = "Maxwa";
-        displayName = "MDU Optical Laser Dazzler (300m, Anti-Fiber)";
+        displayName = "MDU Optical Laser Dazzler (450nm, Anti-Fiber)";
         picture = "\mdu_jammer\data\mdu_ant_dazzler_ca.paa";
-        descriptionShort = "Directional optical/IR laser dazzler module for MDU EW Spectrum Gun (150/300/450m via PageUp/PageDown). Blinds AI and PvP drone optics INCLUDING Fiber-Optic FPVs; sustained close-range beam (180m) can burn out sensors.";
+        descriptionShort = "Directional 450nm blue-violet (optional 532nm green) optical/IR laser dazzler module for MDU EW Spectrum Gun (150/300/450m via PageUp/PageDown). Blinds AI and PvP drone optics INCLUDING Fiber-Optic FPVs and suppresses infantry within 100m; sustained close-range beam (180m) can burn out drone sensors.";
     };
 
     // Dedicated MDU EW Spectrum Gun (keeps vanilla Contact hgun_esd_01_F 100% clean for Contact campaign!)
@@ -1014,7 +1014,7 @@ class CfgWeapons {
         optics = 0;
         inertia = 0.2;
         aimTransitionSpeed = 1.5;
-        descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, or Hijack antennas (scroll-wheel swap, R to reload battery below 50%).";
+        descriptionShort = "Modular Electronic Warfare Spectrum Gun. Attach MDU Scanner, EMP Jammer, Hijack, or Optical Laser Dazzler modules (scroll-wheel swap, R to reload battery below 50%).";
         class WeaponSlotsInfo: WeaponSlotsInfo {
             class MuzzleSlot: MuzzleSlot {
                 compatibleItems[] = {"MDU_Antenna_Scanner", "muzzle_antenna_01_f"};

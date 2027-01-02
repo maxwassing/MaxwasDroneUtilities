@@ -61,11 +61,16 @@ private _pickDroneClass = {
 };
 
 private _spawnOne = {
-    params ["_cls", "_posATL", "_dir", "_s", "_style", "_tgtCenter", "_isTraining"];
-    private _d = createVehicle [_cls, _posATL, [], 0, "FLY"];
+    params ["_cls", "_posATL", "_dir", "_s", "_style", "_tgtCenter", "_isTraining", ["_presetTag", ""]];
+    private _isSurf = (_cls isKindOf "LandVehicle") || {_cls isKindOf "Ship"};
+    private _spPos = if (_isSurf) then {[_posATL select 0, _posATL select 1, 0]} else {_posATL};
+    private _d = createVehicle [_cls, _spPos, [], 0, if (_isSurf) then {"NONE"} else {"FLY"}];
     if (isNull _d) exitWith {objNull};
     _d setDir _dir;
-    _d setPosATL _posATL;
+    _d setPosATL _spPos;
+    if (_d isKindOf "Plane") then {
+        _d setVelocity [(sin _dir) * 68, (cos _dir) * 68, 0];
+    };
 
     private _aiCrew = switch (_s) do {
         case west:        {"B_UAV_AI"};
@@ -73,19 +78,25 @@ private _spawnOne = {
         default           {"O_UAV_AI"};
     };
     private _grp = createGroup [_s, true];
-    private _drv = _grp createUnit [_aiCrew, [0, 0, 0], [], 0, "NONE"];
-    _drv moveInDriver _d;
-    if (isNull driver _d) then {
-        deleteVehicle _drv;
-        createVehicleCrew _d;
+    createVehicleCrew _d;
+    private _tmpGrp = group driver _d;
+    if (count (crew _d) > 0) then {
+        (crew _d) joinSilent _grp;
+    };
+    if (!isNull _tmpGrp && {_tmpGrp != _grp} && {count (units _tmpGrp) == 0}) then {
+        deleteGroup _tmpGrp;
+    };
+    if (isNull (driver _d)) then {
+        private _drv = _grp createUnit [_aiCrew, [0, 0, 0], [], 0, "NONE"];
+        _drv moveInDriver _d;
     };
     if ((count (allTurrets _d)) > 0 && {isNull (gunner _d)}) then {
         private _gun = _grp createUnit [_aiCrew, [0, 0, 0], [], 0, "NONE"];
         _gun moveInGunner _d;
         if (vehicle _gun != _d) then {deleteVehicle _gun;};
     };
-    // Equip real Minigun pods on MQ-12 Falcon gun-drones so Skirmish fires visible tracer bursts!
-    if ((toLower _cls) find "uav_03" >= 0 && {isClass (configFile >> "CfgMagazines" >> "PylonWeapon_2000Rnd_65x39_belt")}) then {
+    // Only swap Falcon pylons to Minigun pods when falling back from GUN_BUSTARD (preserve DAR/Scalpel on explicit CustomClass!)
+    if (_presetTag == "GUN_BUSTARD" && {(toLower _cls) find "uav_03" >= 0} && {isClass (configFile >> "CfgMagazines" >> "PylonWeapon_2000Rnd_65x39_belt")}) then {
         _d setPylonLoadout [1, "PylonWeapon_2000Rnd_65x39_belt", true, [0]];
         _d setPylonLoadout [2, "", true];
         _d setPylonLoadout [3, "", true];
@@ -125,7 +136,7 @@ if (toUpper _mode == "TRAINING") exitWith {
             private _alt = 35 + ((_i mod 3) * 18);
             private _p = [(_cPos select 0) + (sin _ang) * _rad, (_cPos select 1) + (cos _ang) * _rad, _alt];
             private _cls = [_preset, _custom, _s] call _fnPick;
-            private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true] call _fnSpawn;
+            private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true, _preset] call _fnSpawn;
             if (!isNull _d) then {_active pushBack _d;};
             sleep 0.4;
         };
@@ -146,7 +157,7 @@ if (toUpper _mode == "TRAINING") exitWith {
                     private _alt = 40 + (random 35);
                     private _p = [(_cPos select 0) + (sin _ang) * _rad, (_cPos select 1) + (cos _ang) * _rad, _alt];
                     private _cls = [_preset, _custom, _s] call _fnPick;
-                    private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true] call _fnSpawn;
+                    private _d = [_cls, _p, (_ang + 90) mod 360, _s, _style, _cPos, true, _preset] call _fnSpawn;
                     if (isNull _d) exitWith {};
                     _active pushBack _d;
                     sleep 1.0;
@@ -184,7 +195,7 @@ if (toUpper _mode == "TRAINING") exitWith {
                 _alt
             ];
             private _cls = [_preset, _custom, _s] call _fnPick;
-            [_cls, _p, (_az + 180) mod 360, _s, _style, _cPos, false] call _fnSpawn;
+            [_cls, _p, (_az + 180) mod 360, _s, _style, _cPos, false, _preset] call _fnSpawn;
             sleep 1.2;
         };
 

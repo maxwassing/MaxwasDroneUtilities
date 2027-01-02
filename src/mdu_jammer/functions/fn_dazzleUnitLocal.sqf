@@ -20,7 +20,7 @@ if (!local _unit) exitWith {
     [_unit, _emitter, _dur] remoteExecCall ["MDU_fnc_dazzleUnitLocal", _unit];
 };
 
-// 1) Human PvP / MP Player: emerald optical glare washout (only if facing generally toward emitter; extra-bright under NVGs!)
+// 1) Human PvP / MP Player: 450nm blue-violet (or 532nm green) optical glare washout (only if facing toward emitter; brighter under NVGs!)
 if (hasInterface && {_unit == player}) exitWith {
     if (!isNull _emitter && {alive _emitter}) then {
         private _camDir = vectorNormalized (getCameraViewDirection player);
@@ -44,9 +44,14 @@ if (hasInterface && {_unit == player}) exitWith {
                             private _s = missionNamespace getVariable ["mdu_dazzle_infGlareStr", 0.5];
                             private _remF = (((missionNamespace getVariable ["mdu_dazzle_infGlareUntil", 0]) - diag_tickTime) min 0.9) / 0.9;
                             private _a = (_s * _remF * 0.72) max 0;
+                            private _dazGreen = (missionNamespace getVariable ["mdu_jammer_dazzlerColor", "VIOLET"]) == "GREEN";
                             private _bg = _disp displayCtrl 94760;
+                            if (isNull _bg) then {
+                                _bg = _disp ctrlCreate ["MDU_RscText", 94760];
+                                _bg ctrlSetPosition [safeZoneX, safeZoneY, safeZoneW, safeZoneH];
+                            };
                             if (!isNull _bg) then {
-                                _bg ctrlSetBackgroundColor [0.12, 0.96, 0.34, _a];
+                                _bg ctrlSetBackgroundColor (if (_dazGreen) then {[0.12, 0.96, 0.34, _a]} else {[0.38, 0.30, 1.00, _a]});
                                 _bg ctrlCommit 0;
                             };
                             for "_i" from 0 to 9 do {

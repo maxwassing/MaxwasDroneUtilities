@@ -30,10 +30,14 @@ private _men = [];
     };
 } forEach (units _grp);
 
-// Ensure fenAIS-spawned airborne UAVs/drones immediately engage rotors/engines (even with 0 Eden waypoints)
+// Ensure fenAIS-spawned airborne UAVs/drones immediately engage rotors/engines & cruise velocity (Planes!)
 {
     if (_x isKindOf "Air") then {
         _x engineOn true;
+        if (_x isKindOf "Plane" && {((getPosATL _x) select 2) > 20} && {(vectorMagnitude (velocity _x)) < 25}) then {
+            private _d = getDir _x;
+            _x setVelocity [(sin _d) * 68, (cos _d) * 68, 0];
+        };
     };
 } forEach _vehs;
 
@@ -115,7 +119,7 @@ switch (_actionType) do {
 
     case "DRONE_ALARM": {
         if (!isNil "MDU_fnc_registerDroneAlarm") then {
-            _payload params [["_rad", 650], ["_sideStr", "AUTO"], ["_style", "CRAM"], ["_aud", 350], ["_light", true], ["_fo", false]];
+            _payload params [["_rad", 500], ["_sideStr", "AUTO"], ["_style", "CRAM"], ["_aud", 300], ["_light", true], ["_fo", false]];
             private _alarmTargets = if (count _vehs > 0) then {_vehs} else {[leader _grp]};
             {
                 if (!isNull _x) then {

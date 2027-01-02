@@ -145,8 +145,9 @@ private _netId = format ["%1_%2_%3", if (isMultiplayer) then {netId _shooter} el
                     !isNull _d &&
                     {alive _d} &&
                     {_d isKindOf "Air"} &&
+                    {!(_d isKindOf "Plane")} &&
                     {!(_d getVariable ["mdu_jammed", false])} &&
-                    {(sizeOf (typeOf _d)) <= 8.5}
+                    {(sizeOf (typeOf _d)) <= 6.0}
                 ) then {
                     private _dASL = getPosASL _d;
                     private _frac = if (_segLen2 > 0.0001) then {

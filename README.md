@@ -32,10 +32,10 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 |---|---|---|
 | `mdu_core.pbo` | **Yes** | RF/UGV/Fiber-Optic classification, CBA Addon Options, AI fuel keeper (`mdu_core_keepAiFueled`), and strict `CfgRemoteExec` helpers. |
 | `mdu_detector.pbo` | **Yes** | **RD-1 Drone Detector** (`300 m` solo *Tsukorok* proximity detector + 1/2/3+ Squad Triangulation + `1000 m` Sensor Array on a fixed-size HUD draggable in Arma Layout Editor, 3-level 3D beeps, on-demand 16:9 PiP `CAM`), **MDU Sensor / Data-Relay Backpacks** (`MDU_Sensor_Bag_*`), **MDU C-UAS AR Visor** (`MDU_Goggles_AR` / `_Blk`), and **Static FOB Drone Alarm / Siren**. |
-| `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun` with interactive 3D LCD + 3 antennas), **`MDU Drone Command Terminal`** (`MDU_UavTerminal_B/O/I` — drop-in UAV Terminal replacement with Swarm Escort/Strike/Intercept orders), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`, `SMART` auto-reactive mode & `@LT_TRE` radio distortion), **`MDU C-UAS Interceptor Launcher`** (`30–1000 m`), **pure-config Anti-Drone Rifle, 12GA Flak & `FRAG-12` HEDP Magazines**, docked EW HUD, and **`MDU All-in-One EW Crate`**. |
-| `mdu_hijack.pbo` | Optional | MP/HC-safe enemy RF drone & UGV capture — kills enemy AI, swaps crew side, preserves flight momentum, and auto-links your UAV Terminal for manual flight or immediate autonomous swarm re-tasking. |
-| `mdu_ai.pbo` | Optional | **9 Smart Swarm Drone AI playstyles** (`DROPPER` with physical onboard pylon bomb release on WS Tura, Heavy 14 kg `MDU_BUNKER_14KG` *Baba Yaga* & Building-Hunter roof bombing, `AMBUSH` silent roadside sleeper FPVs, `RELAY` high-altitude swarm coordinator, `BLITZ`, `STALKER`, `SKIRMISH` crossfire gun-drones, `INTERCEPTOR`, `SCOUT` with Friendly AR Visor Uplink & **LAMBS Danger/WP** integration, `UGV_HUNTER`), **AI EW Specialist (Counter-EW)**, **C-RAM / Anti-Drone Turret AI**, AI UAV Operator, and **Swarm / Safe Training Spawner**. |
-| `mdu_modules.pbo` | Optional | **12 Eden 3DEN & Zeus Modules** (incl. Automated HEL Anti-Drone Laser Turret & Anti-Drone Net Barrier) with native **`fenAIS`** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`) integration. |
+| `mdu_jammer.pbo` | Optional | Dedicated **`MDU EW Spectrum Gun`** (`MDU_EW_Gun` with interactive 3D LCD + 4 modular antennas incl. 450 nm Optical Laser Dazzler), **`MDU Drone Command Terminal`** (`MDU_UavTerminal_B/O/I` — drop-in UAV Terminal with `1500 m` / `6 km SATCOM` Swarm Escort/Strike/Intercept orders), 4 **RF Jammer Backpacks** (`50 / 100 / 200 m`, `SMART` auto-reactive mode & `@LT_TRE` radio distortion), **`MDU C-UAS Interceptor Launcher`** (`30–1000 m`, custom CLU-2 optics), **Disposable Net Tube**, **40 mm Drone40 & 2000 m Pike SAL**, **pure-config Anti-Drone Rifle, 12GA Flak & `FRAG-12` HEDP Magazines**, docked EW HUD, and **`MDU All-in-One EW Crate`**. |
+| `mdu_hijack.pbo` | Optional | MP/HC-safe enemy RF drone & UGV capture — kills enemy AI, swaps crew side cleanly via native `createVehicleCrew + joinSilent` (preserving Fixed-Wing cruise speed & Heavy Heli flight controllers!), and auto-links your UAV Terminal for manual flight or immediate autonomous swarm re-tasking. |
+| `mdu_ai.pbo` | Optional | **11 Platform-Aware Smart Swarm Drone AI playstyles** (`FIXED_WING` UCAV CAS/CAP/JTAC for MQ-9/Harpy/Sentinel/Greyhawk/Pchela, `HEAVY_HELI` gunship/JTAC for MQ-12 Falcon & AH-6X, `DROPPER` with physical onboard pylon bomb release on WS Tura + Heavy 14 kg `MDU_BUNKER_14KG` *Baba Yaga* & Building-Hunter roof bombing, `AMBUSH` silent roadside sleeper FPVs, `RELAY` high-altitude swarm coordinator, `BLITZ`, `STALKER`, `SKIRMISH` crossfire gun-drones, `INTERCEPTOR`, `SCOUT` with Friendly AR Visor Uplink & **LAMBS Danger/WP** integration, water-safe `UGV_HUNTER` for Stomper/ED-1D/ED-1E/Seafox USV), **AI EW Specialist (Counter-EW)**, **C-RAM / Anti-Drone Turret AI**, **HEL Laser Turret AI**, AI UAV Operator, and **Swarm / Safe Training Spawner**. |
+| `mdu_modules.pbo` | Optional | **12 Eden 3DEN & Zeus Modules** (incl. Automated 450 nm HEL Anti-Drone Laser Turret & Anti-Drone Net Barrier) with native **`fenAIS`** (`fenAIS_moduleCreateLocation` & `fenAIS_moduleGroup`) integration. |
 | `mdu_compat_gm.pbo` / `mdu_compat_ws.pbo` | Auto | Auto-skipping (`skipWhenMissingDependencies = 1`) visual compat patches that apply authentic **GM MZF512** 7-shell icons/models and **WS AA-40** drum icons whenever GM or Western Sahara are loaded (0 dependencies when absent). |
 
 ---
@@ -55,8 +55,8 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
   * **LPDA Scanner Antenna (`800 / 1600 / 2400 m`, flat triangle `muzzle_antenna_01_f`) + Shared `MDU C-UAS AR Visor` (`MDU_Goggles_AR` / `_Blk`):** Passively sweeps raw RF frequencies & bearings (`0%` battery). **Hold `LMB` (`2.2 s` solo / `1.0 s` with Sensor Bag)** to decode & tag (`~4%` battery on `STD`) — revealing color-coded **Alliance + Exact Model, Distance, Altitude & Speed**, upgrading **RD-1 Radar**, and **sharing the 3D AR target diamond with teammates wearing MDU AR Visors within `500 m` (`1500 m` & `5 min` with Sensor Bag)** (zero map markers by default). Continue holding `LMB` for live PiP `CAM`.
   * **EMP Jammer Antenna (`200 / 400 / 600 m`, cylindrical rod `muzzle_antenna_03_f`):** 10° half-angle directional EMP cone (`~20%` battery per jammed drone on `STD` ≈ ~5 jams, ~3–4 on `BOOST 1.5×`). Jammed drones lose power and fall naturally (admins choose in CBA between **Natural Impact** or **Safe Disarm**).
   * **Hijack Antenna (`200 / 400 / 600 m`, multi-element `muzzle_antenna_02_f`):** High-power command-link takeover (`~33%` battery per hijacked drone on `STD` ≈ ~3 hijacks, ~2 on `BOOST 1.5×`) that captures enemy RF drones/UGVs to your side and auto-links your UAV Terminal.
-  * **Optical Laser Dazzler (`150 / 300 / 450 m`, `MDU_Antenna_Dazzler` — Anti-Fiber-Optic & `100 m` Infantry Glare!):** Zero RF scanning / zero free detection (strictly visual LOS, LCD `532.0`), projecting a tight `3.0°` *Glare MOUT* expanding emerald optical light-field (`drawLaser` + blazing IR in NVGs) that blinds AI drones for `6.5 s`, floods PvP UAV pilot cameras, and **blinds/suppresses hostile infantry within `100 m`** (`mdu_jammer_dazzlerBlindInfantry = true`, extra bright under NVGs!) — works on **RF AND Fiber-Optic drones**! Optional close-range (`≤ 180 m`, `3.5 s`) sensor burnout (`mdu_jammer_dazzlerCanKill`).
-* **Automated Vehicle / Static HEL Anti-Drone Laser Turret (`MDU_Module_LaserTurret`, Module #11):** Sync to any AA turret, vehicle, tripod, or `fenAIS_moduleGroup`. Silently tracks & thermally burns through micro-UAVs and **RF-immune Fiber-Optic drones** (`700 m` default, `0` ammo, blazing IR + optional crimson thermal beam + sizzling sparks/smoke) with realistic fog/rain attenuation, smoke blocking, `+4°` safe floor, and capacitor heat cooldown!
+  * **Optical Laser Dazzler (`150 / 300 / 450 m`, `MDU_Antenna_Dazzler` — 450 nm Blue-Violet Anti-Fiber-Optic & `100 m` Infantry Glare!):** Zero RF scanning / zero free detection (strictly visual LOS, LCD `450.0` default or `532.0` via CBA `mdu_jammer_dazzlerColor`), projecting a tight `3.0°` electric **450 nm blue-violet** (optional 532 nm *Glare MOUT* green) optical light-field (`drawLaser` + blazing IR in NVGs) that blinds AI drones for `6.5 s`, floods PvP UAV pilot cameras, and **blinds/suppresses hostile infantry within `100 m`** (`mdu_jammer_dazzlerBlindInfantry = true`, extra bright under NVGs!) — works on **RF AND Fiber-Optic drones**! Optional close-range (`≤ 180 m`, `3.5 s`) sensor burnout (`mdu_jammer_dazzlerCanKill`).
+* **Automated Vehicle / Static HEL Anti-Drone Laser Turret (`MDU_Module_LaserTurret`, Module #11):** Sync to any AA turret, vehicle, tripod, or `fenAIS_moduleGroup`. Silently tracks & thermally burns through micro-UAVs and **RF-immune Fiber-Optic drones** (`700 m` default, `0` ammo, blazing IR + razor-sharp **450 nm blue-violet** thermal beam + ionization sparks/smoke) with realistic fog/rain attenuation, smoke blocking, `+4°` safe floor, and capacitor heat cooldown!
 * **RF Jammer Backpacks (`LOW 50 m / ~6 min` · `MED 100 m / ~3 min` · `HIGH Overdrive 200 m / ~1 min`) + `SMART` Reactive Mode & `@LT_TRE`:** When carrying an RD-1 Detector, `Right Ctrl + J` cycles **`OFF → SMART (Auto-Reactive, 0.10× standby drain / ~30 min, silent until RD-1 spots a hostile drone within range+20m) → ON (Manual) → OFF`**. Active Jammer Backpacks & EW Gun EMP beams also natively distort nearby **`@LT_TRE` / ACRE2 radio voices ONLY during speech** (0% constant static, 0 hard dependencies, CBA toggleable) and induce `RF NOISE!` jitter on nearby RD-1 radars when running Overdrive (`≤ 45 m`).
 
 ### 3. Hard-Kill Counter-UAS Infantry Weapons (`mdu_jammer.pbo`)
@@ -86,16 +86,18 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
   * Enemy **AI EW Specialists** passively direction-find players running Overdrive/MED jammers continuously, sharing fixes via **LAMBS Danger** (`lambs_main_fnc_doShareInformation`, zero hard dependency!) to nearby AI squads, relaying Home-on-Jam fixes to enemy UAV Operators/drones, and requesting **LAMBS WP counter-EW artillery** after 12+ seconds of continuous transmission (rewarding `SMART` burst jamming!).
 * **Smart Anti-Chain-Reaction Swarm AI:** Explosive FPV drones (`BLITZ`/`STALKER`) enforce **`34 m` 3D Boids separation** + staggered target dive timers so one shotgun/flak kill never chain-detonates a swarm, while multiple `SKIRMISH` gun-drones coordinate offset azimuths for crossfire!
 * **C-RAM / Anti-Drone Turret AI (`MDU_Module_CRAM`):** Upgrades **Praetorian 1C (`B_AAA_System_01_F`)** — which lacks a `VisualSensor` in vanilla Arma and ignores `radarTarget=0` Crocus FPVs — and any synced AA turret/vehicle (Cheetah, Tigris, ZU-23, HMG) to track micro-UAVs at configurable range (**`500 m` default**, 50% optical range on Fiber-Optic), enforce a **safe minimum firing elevation (`+5°`)**, consume real onboard ammo (with optional **Unlimited Ammo** per module or via CBA), sound an incoming klaxon, and fire 3D-lead bursts with optional **proximity airburst flak**.
-* **9 Autonomous Drone AI Styles:**
+* **11 Platform-Aware Autonomous Drone AI Styles:**
+  * `FIXED_WING` — Dedicated fixed-wing UCAV AI (**MQ-9 Reaper, QAV-80 Harpy, XQ-47B Sentinel, Greyhawk, Pchela-1T**): 100% native plane aerodynamics (zero stall on swarm orders!), smart `AA` / `ATGM` / `BOMB` / `GUN` ordnance selection against air, armor & naval ships, live moving-target **JTAC `LaserTarget`** painting (feeds friendly 40 mm Pike SAL!), `3500 m` AR Visor uplink, `6 km` SATCOM Swarm Command reach, and automatic Winchester → high-alt Recon/JTAC transition.
+  * `HEAVY_HELI` — Dedicated unmanned heavy helicopter AI (**MQ-12 Falcon, CUP AH-6X**): 100% native helicopter flight physics with **70 mm DAR rocket attack runs** vs infantry, **Scalpel ATGMs** vs armor, live moving-target JTAC laser designation, and Winchester → high-alt Scout/JTAC climb.
   * `DROPPER` — Physically activates & expends real onboard pylon bombs on Western Sahara **Tura** (`Bomb_40mm_HE_lxWS`, `4 → 0` → switches to `SCOUT`), includes **Building-Hunter roof bombing** against sheltered squads, and supports the **Heavy 14 kg "Baba Yaga" Bunker-Buster** (`MDU_BUNKER_14KG`) slung demolition payload that collapses houses & bunkers on impact!
   * `AMBUSH` — Silent roadside *Zhduchki* sleeper/mine FPV: sits parked on the ground with rotors OFF (**0 noise & 0 RF signature**), leaps `+12 m` vertically when enemies enter its ambush zone (`65–260 m`), and immediately launches a `BLITZ` dive!
   * `RELAY` — High-altitude (`145–190 m` AGL, tagged `RELAY` on LPDA) swarm coordinator that gives linked RF drones & UAV Operators within `1200 m` **`1.45×` spotting range**, round-robin multi-target distribution, and tighter strike/drop accuracy until shot down or jammed!
   * `BLITZ` — Aggressive direct intercept, overshoot recovery, and **building breach strikes** (if targets hide inside a building, slams into the exterior wall/roof and detonates — progressively collapsing buildings with `Crocus AT`!).
-  * `STALKER` — Menacing low-altitude rotor-physics orbit with peek-hovers, sweeping fly-by feints, and **32–58 s patient cover loitering** outside buildings & forests waiting for exposure. Both styles use **5-ray 3D obstacle slalom** and **24 m Boids anti-chain-reaction swarm separation + target deconfliction**.
-  * `SKIRMISH` — Armed gun-drone standoff bursts (armed AP-5 Bustard, MQ-12 Falcon).
+  * `STALKER` — Menacing low-altitude rotor-physics orbit with peek-hovers, sweeping fly-by feints, and **32–58 s patient cover loitering** outside buildings & forests waiting for exposure. Both styles use **5-ray 3D obstacle slalom** and **34 m Boids anti-chain-reaction swarm separation + target deconfliction**.
+  * `SKIRMISH` — Armed gun-drone standoff bursts (armed AP-5 Bustard).
   * `INTERCEPTOR` — High-altitude (`85–130 m`) 3D-lead anti-drone & anti-helicopter hunter.
   * `SCOUT` — High-altitude spotter relaying enemy coordinates to nearby AI drones & UAV Operators across Server/HC.
-  * `UGV_HUNTER` — Ground patrol, flanking, and turret engagement for armed/unarmed UGVs.
+  * `UGV_HUNTER` — Ground & naval AI for armed/unarmed UGVs (**Stomper RCWS** dual `HMG_127`/`GMG_40mm` switching, **ED-1D/ED-1E** tool-safe recon/escort, water-safe **`CUP_B_Seafox_USV_USMC`** naval patrol).
 
 ---
 
@@ -123,20 +125,21 @@ Drop optional `.pbo` files cleanly if a community only wants specific subsystems
 
 ## Eden 3DEN, Zeus & `fenAIS` Modules
 
-All **11 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Utilities** and in **Zeus**:
+All **12 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Utilities** and in **Zeus**:
 
 | Module | Purpose | `fenAIS` Native |
 |---|---|---|
-| `MDU: Give EW / Detector Gear` | Supply units, vehicles, or crates with RD-1, EW Gun, antennas & Jammer Backpack | — |
+| `MDU: Give EW / Detector Gear` | Supply units, vehicles, or crates with RD-1, EW Gun, all 4 antennas (incl. 450 nm Dazzler) & Jammer Backpack | — |
 | `MDU: Set Fiber-Optic (RF Immune)` | Make synced drones immune to RF radar, jamming, and hijacking | `fenAIS_moduleGroup` |
 | `MDU: Configure Custom RF Drone` | Register any custom vehicle as an MDU RF drone with custom category/frequency | `fenAIS_moduleGroup` |
 | `MDU: Vehicle / Static RF Jammer` | Turn any vehicle, tower, or position into an active RF jamming bubble | `fenAIS_moduleGroup` |
-| `MDU: Static Drone Alarm / Siren` | Turn any loudspeaker, antenna tower, or vehicle into a FOB early warning alarm | `fenAIS_moduleGroup` |
-| `MDU: Assign Drone AI` | Assign any of the 9 AI playstyles (`DROPPER` + 14 kg `MDU_BUNKER_14KG`, `AMBUSH`, `RELAY`, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `UGV_HUNTER`) | `fenAIS_moduleGroup` |
-| `MDU: AI UAV Operator` | Turn AI soldiers into cover-hugging drone operators who launch waves until killed | `fenAIS_moduleGroup` |
+| `MDU: Static Drone Alarm / Siren` | Turn any loudspeaker, antenna tower, or vehicle into a FOB early warning alarm (`500 m` detect / `300 m` carry) | `fenAIS_moduleGroup` |
+| `MDU: Assign Drone AI` | Assign any of the 11 platform-aware AI playstyles (`FIXED_WING`, `HEAVY_HELI`, `DROPPER` + 14 kg `MDU_BUNKER_14KG`, `AMBUSH`, `RELAY`, `BLITZ`, `STALKER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `UGV_HUNTER`) | `fenAIS_moduleGroup` |
+| `MDU: AI UAV Operator` | Turn AI soldiers into cover-hugging drone operators who launch waves until killed or ACE unconscious | `fenAIS_moduleGroup` |
 | `MDU: AI EW Specialist (Counter-EW)` | Passively direction-finds active hostile jammers/drones & relays fixes via **LAMBS Danger/WP** and Home-on-Jam drones until killed | `fenAIS_moduleGroup` |
-| `MDU: C-RAM / Anti-Drone Turret AI` | Upgrade Praetorian 1C or any AA turret/vehicle with micro-UAV tracking & airburst flak | `fenAIS_moduleGroup` |
-| `MDU: Automated HEL Anti-Drone Laser Turret` | Silent, ammo-free optical laser defense (`700 m` default, beats Fiber-Optic!) with NVG IR + visible beam, rain/smoke attenuation & capacitor heat cooldown | `fenAIS_moduleGroup` |
+| `MDU: C-RAM / Anti-Drone Turret AI` | Upgrade Praetorian 1C or any AA turret/vehicle with micro-UAV tracking (`500 m` default) & airburst flak | `fenAIS_moduleGroup` |
+| `MDU: Automated HEL Anti-Drone Laser Turret` | Silent, ammo-free 450 nm optical laser defense (`700 m` default, beats Fiber-Optic!) with NVG IR + blue-violet beam, rain/smoke attenuation & capacitor heat cooldown | `fenAIS_moduleGroup` |
+| `MDU: Anti-Drone Net Barrier` | Mark custom props as physical anti-drone nets or pre-tear specific panels as tactical breach gaps for smart FPVs | — |
 | `MDU: Drone Swarm / Training Spawner` | Launch inbound combat swarms (`≥ 1150 m` outside radar) or safe auto-respawning training drones | `fenAIS_moduleCreateLocation` |
 
 ---
@@ -146,37 +149,38 @@ All **11 modules** appear under **Systems (F5) → Modules → Maxwa's Drone Uti
 > **AI-Assisted Development:** This project is built with AI assistance and explicitly audited and tested against real Arma 3 Dedicated Server & Headless Client constraints.
 
 * **Strict `CfgRemoteExec` Whitelisting:** Every `remoteExecCall` targets an explicitly registered `MDU_fnc_*` function in `CfgRemoteExec` without overriding global server `mode` or `jip` policies (safe on strict `mode = 1` clan servers). Zero raw engine commands are ever remote-executed.
-* **Headless Client (`HC`) Offloading:** Drone AI (`MDU_fnc_startDroneAI`), UAV Operators (`MDU_fnc_startUAVOperator`), and C-RAM Turret AI (`MDU_fnc_startCramAI`) execute strictly on the machine where the unit is **local** — offloading AI CPU automatically onto Headless Clients and cleanly handing off loops on Zeus/HC ownership transfers.
-* **Async Ownership Safety:** Server-side hijacking pulls remote HC crew groups to the server (`setGroupOwner 2`), waits for crew removal (`crew == []`) and async `setOwner 2` locality transfer (`CBA_fnc_waitUntilAndExecute`) before inserting friendly UAV crew and running `AL` restoration commands, and jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
+* **Headless Client (`HC`) Offloading:** Drone AI (`MDU_fnc_startDroneAI`, incl. `FIXED_WING` & `HEAVY_HELI`), UAV Operators (`MDU_fnc_startUAVOperator`), HEL Laser Turrets (`MDU_fnc_startLaserTurret`), and C-RAM Turret AI (`MDU_fnc_startCramAI`) execute strictly on the machine where the unit is **local** — offloading AI CPU automatically onto Headless Clients and cleanly handing off loops on Zeus/HC ownership transfers.
+* **Async Ownership Safety:** Server-side hijacking pulls remote HC crew groups to the server (`setGroupOwner 2`), waits for crew removal (`crew == []`), async `setOwner 2` locality transfer, and a safe `0.15 s` C++ crew-slot delay (`CBA_fnc_waitUntilAndExecute`) before inserting native UAV crew (`createVehicleCrew + joinSilent`, preserving Heavy Heli flight controllers & Fixed-Wing cruise speed!) and running `AL` restoration commands; jammed crash-tumbles seamlessly hand off if UAV ownership bounces back after operator disconnect.
 * **Zero Multi-Client Sound Stacking:** Server-side FOB alarms play `playSound3D` (`EG`) once from the server; client flashing lights and scanner map dots run locally (`createVehicleLocal` / `createMarkerLocal`) and are 100% JIP-safe.
-* **Automated Live Multi-Machine Verification:** Verified with a 7-stage static/locality audit (`tests/audit_mod.py`), a real headless `arma3server_x64.exe` **19-test VR smoke suite** (`tests/smoke_test_server.py`), and a **[Shakedown](https://github.com/casvanluijtelaar/shakedown)** live multi-machine test suite (`tests/shakedown/`, `MDU-01`–`MDU-08`) covering Singleplayer, Dedicated Server + 2 Game Clients + Headless Client (`hc1`) + Late JIP (`p3`) with ACE3, Western Sahara, Crocus FPV, LAMBS Danger, `@LT_TRE`, and full clan modpacks — verified 0 script errors across all 5 machines.
+* **Automated Live Multi-Machine Verification:** Verified with a 7-stage static/locality audit (`tests/audit_mod.py` — `142` CfgFunctions, `94` `remoteExecCall` vs `30` `CfgRemoteExec`), a real headless `arma3server_x64.exe` **32-test VR smoke suite** (`tests/smoke_test_server.py`), live 23-mod LowTac Showcase Endurance + 100-Drone Soak (`tests/live_showcase_endurance.py`), Stratis Ocean/Coastal torture testing, and a **[Shakedown](https://github.com/casvanluijtelaar/shakedown)** live multi-machine test suite (`tests/shakedown/`, **`MDU-01`–`MDU-13`**) covering Singleplayer, Dedicated Server + 2 Game Clients + Headless Client (`hc1`) + Late JIP (`p3`) with ACE3, Western Sahara, Global Mobilization, Expeditionary Forces, CUP, Crocus FPV, LAMBS Danger, `@LT_TRE`, and the full 23-mod Lowlands Tactical clan modpack — verified **0 MDU script errors across all 5 machines**.
 
 ---
 
 ## Installation
 
 ### Players & Clan Servers (Arma3Sync / Arma 3 Launcher)
-**No Python or external tools are required.** All 19 synthesized `.wav` audio files, configs, UI layouts, and scripts are packed into the 8 `.pbo` archives (~1.15 MB total, including 2 auto-skipping GM/WS compat PBOs).
+**No Python or external tools are required.** All 22 synthesized `.wav` audio files, 44 custom `.paa` retextures & icons, configs, UI layouts, and scripts are packed & signed (`mdu_v1.bikey`, `verifySignatures = 2` ready) into the 8 `.pbo` archives (~2.6 MB total, including 2 auto-skipping GM/WS compat PBOs).
 
-1. Download or build `@MaxwasDroneUtilities` containing `addons/*.pbo` and `mod.cpp`.
+1. Download or build `@MaxwasDroneUtilities` containing `addons/*.pbo`, `addons/*.bisign`, `keys/mdu_v1.bikey`, and `mod.cpp`.
 2. Load `@MaxwasDroneUtilities` together with `@CBA_A3` (both server & clients).
 
 ### Building & Verifying from Source (Developers)
 ```powershell
-# Synthesize all 19 .wav audio assets, validate configs/SQF, and pack all 6 .pbo archives
+# Synthesize all 22 .wav audio assets & 44 .paa textures/icons, validate configs/SQF, pack & sign all 8 .pbo archives
 python build.py
 
-# 7-stage static SQF, CfgFunctions, XML-safety, WAV, fenAIS, PBO SHA-256 & MP/HC Locality audit
+# 7-stage static SQF, CfgFunctions, XML-safety, WAV, PAA, fenAIS, PBO SHA-256 & MP/HC Locality audit
 python tests/audit_mod.py
 
-# Real headless Arma 3 Dedicated Server 15-test VR smoke test (requires local Arma 3 + CBA_A3)
+# Real headless Arma 3 Dedicated Server 32-test VR smoke test (requires local Arma 3 + CBA_A3)
 python tests/smoke_test_server.py
 
-# Live Multi-Machine Shakedown Tests (Singleplayer, Dedicated + 2 Clients + HC + JIP, ACE3/WS/Crocus/Full Modpack)
+# Live Multi-Machine Shakedown Tests (Singleplayer, Dedicated + 2 Clients + HC + JIP, ACE3/WS/Crocus/23-Mod LowTac)
 # Create a local shakedown.local.toml (gitignored) with your Arma 3 & mod paths, then:
 shakedown run --setup sp
 shakedown run --setup dedicated
 shakedown run --setup dedicated-ws
+shakedown run --setup lowtac-2p
 ```
 
 ---

@@ -20,8 +20,8 @@ params [
     ["_targetFilter", "ALL", [""]]
 ];
 
-private _isFixedWing = _drone isKindOf "Plane";
-private _relayAlt = if (_isFixedWing) then {235 + (random 45)} else {145 + (random 45)};
+private _isFixedWing = (_drone isKindOf "Plane") || {(_drone isKindOf "Helicopter") && {(sizeOf (typeOf _drone)) >= 8}};
+private _relayAlt = if (_drone isKindOf "Plane") then {265 + (random 55)} else {145 + (random 45)};
 private _orbitAng = random 360;
 private _orbitDir = selectRandom [-1, 1];
 private _lastCoord = -999;

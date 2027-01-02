@@ -29,16 +29,13 @@ private _hcOwner = ["resolve hc1 clientOwner", {
     [_hel, 700, 4, 2.4, "DRONES"] call MDU_fnc_startLaserTurret;
     ["server", { (_this select 0) getVariable ["mdu_hel_running", false] }, "==", true, "HEL Laser AI starts on server", 6, [_hel]] call skd_fnc_expectOn;
 
-    // Migrate active HEL turret live to Headless Client hc1 (setOwner + setGroupOwner for driverless autonomous turret)
-    ["server", {
-        params ["_h", "_oid"];
-        private _g = group (gunner _h);
-        if (!isNull _g && {(groupOwner _g) != _oid}) then {_g setGroupOwner _oid;};
-        if ((owner _h) != _oid) then {_h setOwner _oid;};
-        (groupOwner _g) == _oid && {(owner _h) == _oid}
-    }, "HEL group and turret owner migrated to hc1", 8, [_hel, _hcOwner]] call skd_fnc_waitUntil;
-    ["hc1", { local (_this select 0) }, "==", true, "HEL turret is local on hc1", 8, [_hel]] call skd_fnc_expectOn;
-    ["hc1", { (_this select 0) getVariable ["mdu_hel_running", false] }, "==", true, "HEL Laser AI migrated cleanly and is running on hc1", 8, [_hel]] call skd_fnc_expectOn;
+    // Migrate active HEL turret live to Headless Client hc1 cleanly via setGroupOwner (no illegal setOwner spam!)
+    private _helGrp = group (gunner _hel);
+    if (!isNull _helGrp && {(groupOwner _helGrp) != _hcOwner}) then {
+        _helGrp setGroupOwner _hcOwner;
+    };
+    ["hc1", { local (_this select 0) }, "==", true, "HEL turret is local on hc1", 12, [_hel]] call skd_fnc_expectOn;
+    ["hc1", { (_this select 0) getVariable ["mdu_hel_running", false] }, "==", true, "HEL Laser AI migrated cleanly and is running on hc1", 10, [_hel]] call skd_fnc_expectOn;
 
     // NOW spawn the RF-immune Fiber-Optic drone so HC1 freshly acquires, replicates beam to p1, and burns it down!
     private _fo = ["O_UAV_01_F", AGLToASL [3400, 2410, 62], east, true] call (_lib get "spawnAirDrone");
@@ -132,9 +129,16 @@ private _hcOwner = ["resolve hc1 clientOwner", {
     [_gun, "SKIRMISH", [AGLToASL [3560, 2200, 32], 140, 420, 0, "G_40mm_HE", "ALL"]] call MDU_fnc_startDroneAI;
     ["hc1", { (_this select 0) getVariable ["mdu_ai_running", false] }, "==", true, "Skirmish AI active on hc1", 8, [_gun]] call skd_fnc_expectOn;
 
-    // Strip ammo on hc1 -> verify Winchester RTB triggers and climbs cleanly!
+    // Strip ammo cleanly (both turret ammo & dynamicLoadout pylon ammo!) -> verify Winchester RTB triggers and climbs!
+    ["server", {
+        params ["_u"];
+        for "_p" from 1 to (count (getPylonMagazines _u)) do {_u setAmmoOnPylon [_p, 0];};
+        _u setVehicleAmmo 0;
+        true
+    }, [_gun]] call skd_fnc_on;
     ["hc1", {
         params ["_u"];
+        for "_p" from 1 to (count (getPylonMagazines _u)) do {_u setAmmoOnPylon [_p, 0];};
         _u setVehicleAmmo 0;
         true
     }, [_gun]] call skd_fnc_on;

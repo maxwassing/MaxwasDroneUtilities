@@ -1,5 +1,6 @@
 // @check MDU-12 Hijacked AR Tag Instant Blue Sync Across Team, Connected Swarm AI + Clickable Roster UI, Anti-Drone Net JIP & Dazzler Infantry Blind
 // @tags smoke mp hc jip ui nets
+// @setups dedicated dedicated-ws lowtac-2p
 // @timeout 130
 
 private _lib = call skd_lib_mdu;

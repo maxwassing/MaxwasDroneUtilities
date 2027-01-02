@@ -106,15 +106,16 @@ if (!isNull _sharerUnit && {alive _sharerUnit}) then {
     };
 };
 
-// 4) Friendly Scout Drone -> MDU C-UAS AR Visor 3D Tag Uplink (pushes spotted hostiles straight to teammates' AR Visors!)
+// 4) Friendly Scout / UCAV / Heavy Heli / Recon UGV -> MDU C-UAS AR Visor 3D Tag Uplink!
 if (
     (missionNamespace getVariable ["mdu_ai_scoutArUplink", true]) &&
     {!isNil "MDU_fnc_receiveSharedArTag"} &&
     {(unitIsUAV _sharer) || {[_sharer] call MDU_fnc_isDrone}}
 ) then {
-    // Only broadcast if at least one live player on _side is within 1500m (zero wasted traffic on OPFOR-only AI!)
+    private _uplinkMax = if (_sharer isKindOf "Plane" || {(_sharer isKindOf "Helicopter") && {(sizeOf (typeOf _sharer)) >= 8}}) then {3500} else {1500};
+    // Only broadcast if at least one live player on _side is within uplink radius (zero wasted traffic on OPFOR-only AI!)
     private _hasFriendlyPlayers = (allPlayers findIf {
-        !isNull _x && {alive _x} && {(side group _x) isEqualTo _side} && {(_x distance2D _sharer) <= 1500}
+        !isNull _x && {alive _x} && {(side group _x) isEqualTo _side} && {(_x distance2D _sharer) <= _uplinkMax}
     }) >= 0;
 
     if (_hasFriendlyPlayers) then {
@@ -151,7 +152,7 @@ if (
             private _roleTag = if (_cat == "JAMMER") then {"JAM"} else {if (_isDrn) then {"UAV"} else {_cat}};
             if (_cat == "JAMMER") then {_allyCol = [0.96, 0.32, 0.98, 1];};
 
-            [_target, _sharer, _allyTag, _allyCol, _dispName, _roleTag, _cat, 24, 1500] remoteExecCall ["MDU_fnc_receiveSharedArTag", _side];
+            [_target, _sharer, _allyTag, _allyCol, _dispName, _roleTag, _cat, 24, _uplinkMax] remoteExecCall ["MDU_fnc_receiveSharedArTag", _side];
         };
     };
 };

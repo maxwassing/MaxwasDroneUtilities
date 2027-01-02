@@ -48,5 +48,5 @@ if (_addESD && {isClass (configFile >> "CfgWeapons" >> "MDU_EW_Gun")}) then {
         if (_x != _ant && {isClass (configFile >> "CfgWeapons" >> _x)} && {_unit canAdd _x}) then {
             _unit addItem _x;
         };
-    } forEach ["MDU_Antenna_Scanner", "MDU_Antenna_Jammer", "MDU_Antenna_Hijack"];
+    } forEach ["MDU_Antenna_Scanner", "MDU_Antenna_Jammer", "MDU_Antenna_Hijack", "MDU_Antenna_Dazzler"];
 };

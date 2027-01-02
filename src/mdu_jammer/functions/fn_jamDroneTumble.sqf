@@ -31,9 +31,12 @@ if (_spinDir == 0) then {
     private _tStart = diag_tickTime;
     private _handedOff = false;
     private _detonated = false;
-    private _isFpv = ([_uav] call MDU_fnc_getDroneCategory) == "FPV";
+    private _isPlane = _uav isKindOf "Plane";
+    private _isFpv = (!_isPlane) && {([_uav] call MDU_fnc_getDroneCategory) == "FPV"};
+    private _baseDur = if (_isPlane) then {24.0} else {7.5};
     private _vzCur = ((velocity _uav) select 2) min 0;
     private _lastPosASL = getPosASL _uav;
+    private _hdg = getDir _uav;
 
     private _doFpvImpactBoom = {
         params ["_droneObj", "_boomASL"];
@@ -67,32 +70,60 @@ if (_spinDir == 0) then {
         };
 
         _lastPosASL = getPosASL _uav;
-        private _alt = (getPosATL _uav) select 2;
-        if (isTouchingGround _uav || {_alt < 2.2}) exitWith {
-            if (_detonateOnImpact && {_isFpv}) then {
-                // Armed FPV / kamikaze drone warhead detonates realistically on hard ground impact (normal UAVs do NOT explode!)
-                [_uav, _lastPosASL] call _doFpvImpactBoom;
-            } else {
+        private _alt = if (surfaceIsWater _lastPosASL) then {_lastPosASL select 2} else {(getPosATL _uav) select 2};
+        if (isTouchingGround _uav || {_alt < (if (_isPlane) then {4.5} else {2.2})}) exitWith {
+            if (_isPlane) then {
                 _uav setHitPointDamage ["HitEngine", 1];
+                _uav setHitPointDamage ["HitAvionics", 1];
                 _uav setFuel 0;
                 _uav engineOn false;
-                _uav setVelocity [0, 0, 0];
-                _uav setDamage 0.88;
+                _uav setDamage 1;
+            } else {
+                if (_detonateOnImpact && {_isFpv}) then {
+                    // Armed FPV / kamikaze drone warhead detonates realistically on hard ground impact (normal UAVs do NOT explode!)
+                    [_uav, _lastPosASL] call _doFpvImpactBoom;
+                } else {
+                    _uav setHitPointDamage ["HitEngine", 1];
+                    _uav setFuel 0;
+                    _uav engineOn false;
+                    _uav setVelocity [0, 0, 0];
+                    _uav setDamage 0.88;
+                };
             };
         };
 
         _uav engineOn false;
         _uav setFuel 0;
 
-        private _dt = (7.5 - _remainingSec) + (diag_tickTime - _tStart);
+        private _dt = (_baseDur - _remainingSec) + (diag_tickTime - _tStart);
         private _v = velocity _uav;
-        _vzCur = (_vzCur - (0.65 + (_dt * 0.45))) max -24;
 
-        // Always call setVectorUp BEFORE setVelocity in Arma 3 PhysX so downward velocity is never reset!
-        private _ang = (_dt * 220) * _spinDir;
-        private _up = vectorNormalized [_tiltX * cos _ang, _tiltY * sin _ang, (0.55 - (_dt * 0.12)) max 0.10];
-        _uav setVectorUp _up;
-        _uav setVelocity [(_v select 0) * 0.94, (_v select 1) * 0.94, _vzCur];
+        if (_isPlane) then {
+            // Authentic fixed-wing engine-out banked spiral dive (NO quadcopter spin!)
+            private _hSpd = (((vectorMagnitude [_v select 0, _v select 1, 0]) * 0.992) max 26) min 85;
+            _hdg = (_hdg + (1.35 * _spinDir)) mod 360;
+            private _pitchDeg = -((12 + (_dt * 2.4)) min 42);
+            private _bankDeg = (36 + (_dt * 1.8) min 58) * _spinDir;
+            private _fwdVec = [
+                (sin _hdg) * (cos _pitchDeg),
+                (cos _hdg) * (cos _pitchDeg),
+                sin _pitchDeg
+            ];
+            private _rightFlat = [cos _hdg, -(sin _hdg), 0];
+            private _upFlat = vectorNormalized (_rightFlat vectorCrossProduct _fwdVec);
+            private _upBanked = vectorNormalized ((_upFlat vectorMultiply (cos _bankDeg)) vectorAdd (_rightFlat vectorMultiply (sin _bankDeg)));
+            _uav setVectorDirAndUp [_fwdVec, _upBanked];
+            _vzCur = (_vzCur - (0.35 + (_dt * 0.14))) max -38;
+            _uav setVelocity [(sin _hdg) * _hSpd, (cos _hdg) * _hSpd, _vzCur min ((sin _pitchDeg) * _hSpd)];
+        } else {
+            _vzCur = (_vzCur - (0.65 + (_dt * 0.45))) max -24;
+
+            // Always call setVectorUp BEFORE setVelocity in Arma 3 PhysX so downward velocity is never reset!
+            private _ang = (_dt * 220) * _spinDir;
+            private _up = vectorNormalized [_tiltX * cos _ang, _tiltY * sin _ang, (0.55 - (_dt * 0.12)) max 0.10];
+            _uav setVectorUp _up;
+            _uav setVelocity [(_v select 0) * 0.94, (_v select 1) * 0.94, _vzCur];
+        };
 
         sleep 0.05;
     };

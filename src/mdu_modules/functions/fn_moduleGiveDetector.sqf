@@ -47,7 +47,7 @@ if (_targets isEqualTo []) then {
                         if (isClass (configFile >> "CfgWeapons" >> _x)) then {
                             _obj addItemCargoGlobal [_x, round _count];
                         };
-                    } forEach ["MDU_Antenna_Scanner", "MDU_Antenna_Jammer", "MDU_Antenna_Hijack"];
+                    } forEach ["MDU_Antenna_Scanner", "MDU_Antenna_Jammer", "MDU_Antenna_Hijack", "MDU_Antenna_Dazzler"];
                 } else {
                     if (_antenna != "" && {isClass (configFile >> "CfgWeapons" >> _antenna)}) then {
                         _obj addItemCargoGlobal [_antenna, round _count];

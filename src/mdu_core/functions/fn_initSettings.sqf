@@ -543,6 +543,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_jammer_dazzlerColor",
+    "LIST",
+    ["Optical Dazzler Wavelength / Color", "Select the handheld MDU Optical Laser Dazzler beam & glare wavelength: modern 450nm Blue-Violet InGaN anti-drone diode (default) or classic 532nm Tactical Green (GLARE MOUT)."],
+    _catJam,
+    [["VIOLET", "GREEN"], ["Blue-Violet 450nm (C-UAS Default)", "Tactical Green 532nm (GLARE MOUT)"], 0],
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_jammer_dazzlerRange",
     "SLIDER",
     ["Optical Dazzler Standard Range (m)", "Standard (STD) optical dazzler range on MDU EW Gun (ECO = 50%, BOOST = 150%; default 150 / 300 / 450 m). Works on RF and Fiber-Optic drones!"],
@@ -563,7 +572,7 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 [
     "mdu_jammer_dazzlerBlindInfantry",
     "CHECKBOX",
-    ["Optical Dazzler: Blind & Suppress Infantry (100m)", "Realistic Glare MOUT emerald light field: shining the Optical Dazzler into enemy AI or PvP soldiers within 100m temporarily blinds/suppresses them (brighter bloom under NVGs!)."],
+    ["Optical Dazzler: Blind & Suppress Infantry (100m)", "Realistic 450nm blue-violet / 532nm green optical light field: shining the Optical Dazzler into enemy AI or PvP soldiers within 100m temporarily blinds/suppresses them (brighter bloom under NVGs!)."],
     _catJam,
     true,
     1

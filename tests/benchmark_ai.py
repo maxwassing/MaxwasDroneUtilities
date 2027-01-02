@@ -175,13 +175,12 @@ mdu_bench_started = true;
     private _t4b = _b4Grp createUnit ["B_Soldier_F", [3004, 1502, 0], [], 0, "NONE"];
     {_x disableAI "MOVE"; _x disableAI "AUTOTARGET"; _x disableAI "TARGET";} forEach [_t4a, _t4b];
 
-    private _skirm = createVehicle ["B_T_UAV_03_dynamicLoadout_F", [3000, 1640, 45], [], 0, "FLY"];
+    private _skirm = createVehicle ["B_T_UAV_03_dynamicLoadout_F", [3000, 1680, 75], [], 0, "FLY"];
+    createVehicleCrew _skirm;
     private _skGrp = createGroup [east, true];
-    private _skDrv = _skGrp createUnit ["O_UAV_AI", [0,0,0], [], 0, "NONE"];
-    private _skGun = _skGrp createUnit ["O_UAV_AI", [0,0,0], [], 0, "NONE"];
-    _skDrv moveInDriver _skirm;
-    _skGun moveInGunner _skirm;
-    _skirm setPosATL [3000, 1640, 45];
+    (crew _skirm) joinSilent _skGrp;
+    _skirm setPosATL [3000, 1680, 75];
+    _skirm setDir 180;
     _skirm engineOn true;
     _skirm setVariable ["mdu_bench_shots", 0];
     _skirm addEventHandler ["Fired", {

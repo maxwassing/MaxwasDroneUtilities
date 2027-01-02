@@ -121,14 +121,15 @@ class CfgVehicles {
             class SpectrumAntenna: Combo {
                 property = "MDU_GiveDetector_Antenna";
                 displayName = "MDU EW Gun Primary Antenna";
-                tooltip = "Primary MDU antenna mounted on the MDU EW Spectrum Gun (crates receive all 3 antennas for scroll-wheel swapping).";
+                tooltip = "Primary MDU antenna mounted on the MDU EW Spectrum Gun (crates receive all 4 modules for scroll-wheel swapping).";
                 typeName = "STRING";
                 defaultValue = """MDU_Antenna_Jammer""";
                 class Values {
-                    class Jam  { name = "MDU EMP Jammer Antenna (400m)";  value = "MDU_Antenna_Jammer"; };
-                    class Exp  { name = "MDU Scanner Antenna (1200m)";    value = "MDU_Antenna_Scanner"; };
-                    class Mil  { name = "MDU Hijack Antenna (400m)";      value = "MDU_Antenna_Hijack"; };
-                    class None { name = "No Antenna";                     value = ""; };
+                    class Jam  { name = "MDU EMP Jammer Antenna (400m)";       value = "MDU_Antenna_Jammer"; };
+                    class Exp  { name = "MDU Scanner Antenna (1600m)";         value = "MDU_Antenna_Scanner"; };
+                    class Mil  { name = "MDU Hijack Antenna (400m)";           value = "MDU_Antenna_Hijack"; };
+                    class Daz  { name = "MDU 450nm Optical Dazzler (300m)";    value = "MDU_Antenna_Dazzler"; };
+                    class None { name = "No Antenna";                          value = ""; };
                 };
             };
             class GiveJammerBag: Checkbox {
@@ -321,11 +322,13 @@ class CfgVehicles {
                     class Blitz       { name = "Blitz FPV (Fast & Direct Attack)";             value = "BLITZ"; };
                     class Stalker     { name = "Stalker FPV (Low Harassing & Feints)";         value = "STALKER"; };
                     class Ambush      { name = "Ambush / Sleeper FPV (Roadside Mine)";         value = "AMBUSH"; };
-                    class Skirmish    { name = "Skirmish Gun-Drone (Bustard / Falcon)";        value = "SKIRMISH"; };
+                    class Skirmish    { name = "Skirmish Gun-Drone (Bustard)";                 value = "SKIRMISH"; };
                     class Interceptor { name = "Interceptor (High-Alt Anti-Drone / Anti-Air)"; value = "INTERCEPTOR"; };
+                    class FixedWing   { name = "Fixed-Wing UCAV (Reaper / QAV-80 / Sentinel)"; value = "FIXED_WING"; };
+                    class HeavyHeli   { name = "Heavy Heli UAV (MQ-12 Falcon / AH-6X)";        value = "HEAVY_HELI"; };
                     class Scout       { name = "Scout / Spotter (High Orbit + Relay)";         value = "SCOUT"; };
                     class Relay       { name = "Relay Coordinator (High-Alt Swarm Boost)";     value = "RELAY"; };
-                    class UGV         { name = "UGV Hunter (Ground Patrol & Flank)";           value = "UGV_HUNTER"; };
+                    class UGV         { name = "UGV / USV Hunter & Support";                   value = "UGV_HUNTER"; };
                 };
             };
             class PatrolRadius: Edit {

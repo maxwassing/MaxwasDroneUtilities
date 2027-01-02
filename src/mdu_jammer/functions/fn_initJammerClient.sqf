@@ -122,7 +122,10 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
     if (isNull _newUnit || {_newUnit getVariable ["mdu_cuas_firedEhAdded", false]}) exitWith {};
     _newUnit setVariable ["mdu_cuas_firedEhAdded", true];
     _newUnit addEventHandler ["FiredMan", {
-        params ["", "_weapon", "", "", "", "", "_projectile"];
+        params ["_unit", "_weapon", "", "", "_ammo", "_magazine", "_projectile"];
+        if (_weapon == "Throw" && {_ammo == "MDU_Ammo_NetLauncher" || {_magazine == "MDU_NetLauncher_Tube"}}) exitWith {
+            [_unit, [], [], _projectile] call MDU_fnc_fireNetLauncher;
+        };
         if (_weapon == "MDU_Launcher_CUAS" && {!isNull _projectile}) then {
             private _tgt = missionNamespace getVariable ["mdu_cuas_target", objNull];
             private _unlimClu = missionNamespace getVariable ["mdu_jammer_cuasUnlimitedBattery", false];
@@ -145,9 +148,18 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
     }];
 }, true] call CBA_fnc_addPlayerEventHandler;
 
-// Client-side Draw3D: renders live MDU 3D Infrared/Visible C-UAS Laser beams + C-UAS Launcher CLU optics tracking box & custom CLU HUD!
+// ACE Advanced Throwing (Shift + G) hook for MDU Disposable Anti-Drone Net Tube (zero double-trigger via projectile guard!)
+["ace_firedPlayer", {
+    params ["_unit", "_weapon", "", "", "_ammo", "_magazine", "_projectile"];
+    if (_unit == player && {_weapon == "Throw"} && {_ammo == "MDU_Ammo_NetLauncher" || {_magazine == "MDU_NetLauncher_Tube"}}) then {
+        [_unit, [], [], _projectile] call MDU_fnc_fireNetLauncher;
+    };
+}] call CBA_fnc_addEventHandler;
+
+// Client-side Draw3D: renders live MDU 3D Infrared/Visible C-UAS Laser beams, 3D Kevlar Nets & C-UAS Launcher CLU optics!
 addMissionEventHandler ["Draw3D", {
     [] call MDU_fnc_drawLasers3D;
+    [] call MDU_fnc_drawNets3D;
     if (!isNull (uiNamespace getVariable ["MDU_CuasOptics_Display", displayNull])) then {
         [] call MDU_fnc_updateCuasOptics;
     };

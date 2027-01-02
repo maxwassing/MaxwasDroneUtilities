@@ -421,6 +421,38 @@ def generate_sounds() -> None:
         laser_samples.append(v)
     write_wav(jam_dir / "mdu_laser_hum.wav", laser_samples)
 
+    # Disposable Anti-Drone Net Launcher Tube: twist-snap + sharp pyro/CO2 pop + net deployment whoosh (~340ms)
+    net_n = int(round(0.34 * SAMPLE_RATE))
+    net_samples: list[float] = []
+    rng_state = 0x5E7C0AE7
+    lp_noise = 0.0
+    thump_phase = 0.0
+    for i in range(net_n):
+        t = i / SAMPLE_RATE
+        # Deterministic fast LCG white noise [-1, 1]
+        rng_state = (1664525 * rng_state + 1013904223) & 0xFFFFFFFF
+        wn = ((rng_state >> 16) / 32767.5) - 1.0
+        lp_noise = 0.72 * lp_noise + 0.28 * wn
+
+        val = 0.0
+        # 0..16ms: crisp mechanical twist-cap igniter snap
+        if t < 0.016:
+            click_env = math.exp(-t * 220.0)
+            val += (0.55 * math.sin(2.0 * math.pi * 1980.0 * t) + 0.45 * math.sin(2.0 * math.pi * 3650.0 * t)) * click_env * 0.55
+        # 20..240ms: punchy pyro / CO2 cartridge POP-THUMP + crisp muzzle blast crack
+        if t >= 0.020:
+            tp = t - 0.020
+            thump_f = 58.0 + 175.0 * math.exp(-tp * 26.0)
+            thump_phase += 2.0 * math.pi * thump_f / SAMPLE_RATE
+            thump_env = min(1.0, tp / 0.0025) * math.exp(-tp * 15.5)
+            crack_env = min(1.0, tp / 0.0012) * math.exp(-tp * 38.0)
+            whoosh_env = (min(1.0, max(0.0, (tp - 0.035) / 0.05)) * math.exp(-max(0.0, tp - 0.035) * 9.5))
+            val += math.tanh((0.88 * math.sin(thump_phase) + 0.45 * math.sin(2.0 * thump_phase)) * 1.9) * thump_env * 0.85
+            val += wn * crack_env * 0.78
+            val += lp_noise * whoosh_env * 0.42
+        net_samples.append(max(-0.95, min(0.95, val)))
+    write_wav(jam_dir / "mdu_net_launch.wav", net_samples)
+
     # =========================================================================
     # MDU AI GRENADE DROP SOUND (Servo click + faint falling whistle)
     # =========================================================================
@@ -766,12 +798,12 @@ def generate_textures() -> int:
     """Synthesizes all 38 pure-Python .paa textures, icons & mod logo (skips if already up-to-date)."""
     tools_dir = ROOT / "tools"
     gen_script = tools_dir / "gen_textures.py"
-    marker = SRC_DIR / "mdu_jammer" / "data" / "mdu_ant_dazzler_ca.paa"
+    marker = SRC_DIR / "mdu_jammer" / "data" / "mdu_net_tube_ca.paa"
     marker2 = ROOT / "logo_mdu_ca.paa"
     if marker.exists() and marker2.exists() and marker.stat().st_mtime >= gen_script.stat().st_mtime:
         jam_n = len(list((SRC_DIR / "mdu_jammer" / "data").glob("*.paa")))
         det_n = len(list((SRC_DIR / "mdu_detector" / "data").glob("*.paa")))
-        if (jam_n + det_n) >= 38:
+        if (jam_n + det_n) >= 39:
             return jam_n + det_n
     if str(tools_dir) not in sys.path:
         sys.path.insert(0, str(tools_dir))
@@ -782,8 +814,9 @@ def generate_textures() -> int:
 def main() -> int:
     print("=== Maxwa's Drone Utilities (MDU) Build Pipeline ===")
     generate_sounds()
+    n_wav = len(list(SRC_DIR.rglob("*.wav")))
     n_tex = generate_textures()
-    print(f"[1/4] Synthesized 20 .wav audio files + {n_tex} .paa textures & icons.")
+    print(f"[1/4] Synthesized {n_wav} .wav audio files + {n_tex} .paa textures & icons.")
 
     addon_dirs = sorted([d for d in SRC_DIR.iterdir() if d.is_dir() and d.name.startswith("mdu_")])
     if not addon_dirs:

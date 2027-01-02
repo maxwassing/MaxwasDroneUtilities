@@ -374,6 +374,7 @@ mdu_smoke_started = true;
         {({_x == "mdu_mag_cuas_micro"} count _mCargo) >= 100} &&
         {({_x == "mdu_mag_cuas_emp"} count _mCargo) >= 100} &&
         {({_x == "mdu_mag_cuas_swarm"} count _mCargo) >= 100} &&
+        {({_x == "mdu_netlauncher_tube"} count _mCargo) >= 100} &&
         {({_x == "mdu_30rnd_762x39_cuas_shot"} count _mCargo) >= 500} &&
         {({_x == "mdu_30rnd_762x39_cuas_mix"} count _mCargo) >= 500} &&
         {({_x == "mdu_30rnd_545x39_cuas_shot"} count _mCargo) >= 500} &&
@@ -853,12 +854,53 @@ mdu_smoke_started = true;
     {deleteVehicle _x;} forEach (crew _dazTgt + [_dazTgt, _bluSpot] + crew _helVeh + [_helVeh] + crew _foHelTgt + [_foHelTgt]);
 
     // -------------------------------------------------------------------------
-    // TEST 21: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 21: Disposable Anti-Drone Net Tube (35m Throw Config + Fiber-Optic Catch + Range Limit!)
+    // -------------------------------------------------------------------------
+    private _netCfgOk = isClass (configFile >> "CfgMagazines" >> "MDU_NetLauncher_Tube") &&
+        {isClass (configFile >> "CfgAmmo" >> "MDU_Ammo_NetLauncher")} &&
+        {"MDU_NetLauncher_Muzzle" in (getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles"))} &&
+        {isClass (configFile >> "CfgRemoteExec" >> "Functions" >> "MDU_fnc_netVisualSync")};
+
+    private _netGrp = createGroup [west, true];
+    private _netShooter = _netGrp createUnit ["B_Soldier_F", [11600, 11600, 0], [], 0, "NONE"];
+    _netShooter addMagazine "MDU_NetLauncher_Tube";
+
+    // Target 1: RF-immune Fiber-Optic UAV 22m north, 5m up -> MUST be caught by weighted Kevlar net!
+    private _netFo = createVehicle ["O_UAV_01_F", [11600, 11622, 6], [], 0, "FLY"];
+    createVehicleCrew _netFo;
+    _netFo setPosASL [11600, 11622, (getTerrainHeightASL [11600, 11622]) + 5];
+    _netFo engineOn true;
+    _netFo setVariable ["mdu_isFiberOptic", true, true];
+
+    // Target 2: Out-of-range UAV 58m east (beyond 35m max net range) -> MUST stay unjammed!
+    private _netFar = createVehicle ["O_UAV_01_F", [11658, 11600, 8], [], 0, "FLY"];
+    createVehicleCrew _netFar;
+    _netFar setPosASL [11658, 11600, (getTerrainHeightASL [11658, 11600]) + 7];
+    _netFar engineOn true;
+
+    private _o1 = (eyePos _netShooter) vectorAdd [0, 0.5, 0];
+    private _d1 = vectorNormalized ((getPosASL _netFo) vectorDiff _o1);
+    [_netShooter, _o1, _d1, objNull] call MDU_fnc_fireNetLauncher;
+
+    private _d2 = vectorNormalized ((getPosASL _netFar) vectorDiff _o1);
+    [_netShooter, _o1, _d2, objNull] call MDU_fnc_fireNetLauncher;
+
+    private _netEnd = diag_tickTime + 2.4;
+    waitUntil {sleep 0.1; (_netFo getVariable ["mdu_jammed", false]) || {diag_tickTime > _netEnd}};
+    sleep 0.4;
+    private _netCaughtFo = (_netFo getVariable ["mdu_jammed", false]) && {(fuel _netFo == 0) || {!alive _netFo}};
+    private _netFarSafe  = !(_netFar getVariable ["mdu_jammed", false]);
+    ["T21_NetLauncher_FiberOptic_Catch", _netCfgOk && _netCaughtFo && _netFarSafe, format ["cfg=%1 foCaught=%2 farSafe=%3", _netCfgOk, _netCaughtFo, _netFarSafe]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _netFo + [_netFo] + crew _netFar + [_netFar, _netShooter]);
+    deleteGroup _netGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 22: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T21_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T22_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";

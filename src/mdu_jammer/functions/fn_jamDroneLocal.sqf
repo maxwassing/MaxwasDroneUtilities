@@ -23,7 +23,7 @@ if (_effect == "") then {
 };
 
 if (isNull _drone || {!alive _drone}) exitWith {};
-if (_reason != "OPERATOR_KILLED" && {[_drone] call MDU_fnc_isFiberOptic}) exitWith {};
+if (!(_reason in ["OPERATOR_KILLED", "NET_CATCH"]) && {[_drone] call MDU_fnc_isFiberOptic}) exitWith {};
 if (!local _drone) exitWith {
     [_drone, _source, _reason, _effect] remoteExecCall ["MDU_fnc_jamDroneLocal", _drone];
 };

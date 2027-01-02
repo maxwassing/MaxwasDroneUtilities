@@ -41,6 +41,7 @@ EXPECTED_SOUNDS = [
     "mdu_jammer/sounds/mdu_jammer_off.wav",
     "mdu_jammer/sounds/mdu_jammer_on.wav",
     "mdu_jammer/sounds/mdu_laser_hum.wav",
+    "mdu_jammer/sounds/mdu_net_launch.wav",
 ]
 
 errors: list[str] = []

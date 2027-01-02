@@ -371,9 +371,41 @@ class CfgAmmo {
         triggerTime = 0.185;
         simulationStep = 0.005;
     };
+
+    // 3) Disposable Anti-Drone Net Launcher Tube (Ptashka / Osa / Setkomet style, 35m weighted Kevlar net!)
+    class SmokeShell;
+    class MDU_Ammo_NetLauncher: SmokeShell {
+        hit = 0;
+        indirectHit = 0;
+        indirectHitRange = 0;
+        timeToLive = 1.0;
+        smokeColor[] = {0, 0, 0, 0};
+        effectsSmoke = "";
+        explosionEffects = "";
+        craterEffects = "";
+        soundHit[] = {"", 0, 1};
+        SoundSetExplosion[] = {};
+        ace_advanced_throwing_enablePickUp = 0;
+        ace_frag_enabled = 0;
+    };
 };
 
 class CfgMagazines {
+    class SmokeShell;
+    class MDU_NetLauncher_Tube: SmokeShell {
+        scope = 2;
+        author = "Maxwa";
+        displayName = "MDU Anti-Drone Net Tube (35m)";
+        displayNameShort = "NET TUBE";
+        descriptionShort = "Disposable twist-to-fire anti-drone net launcher tube (Ptashka / Setkomet style, 35m). Select via Ctrl+G and press G (or ACE Shift+G) while aiming at a drone to launch a 3.5m weighted Kevlar net that tangles RF and Fiber-Optic FPVs.";
+        picture = "\mdu_jammer\data\mdu_net_tube_ca.paa";
+        ammo = "MDU_Ammo_NetLauncher";
+        count = 1;
+        mass = 11;
+        initSpeed = 24;
+        nameSound = "smokeshell";
+    };
+
     class Titan_AA;
     class MDU_Mag_CUAS_Micro: Titan_AA {
         scope = 2;
@@ -787,6 +819,16 @@ class CfgWeapons {
     class CBA_MiscItem;
     class CBA_MiscItem_ItemInfo;
 
+    // Register MDU Disposable Net Launcher Tube in vanilla + ACE Throw weapon
+    class GrenadeLauncher;
+    class Throw: GrenadeLauncher {
+        muzzles[] += {"MDU_NetLauncher_Muzzle"};
+        class ThrowMuzzle;
+        class MDU_NetLauncher_Muzzle: ThrowMuzzle {
+            magazines[] = {"MDU_NetLauncher_Tube"};
+        };
+    };
+
     class MDU_Battery: CBA_MiscItem {
         scope = 2;
         author = "Maxwa";
@@ -1047,6 +1089,10 @@ class CfgVehicles {
                 magazine = "MDU_Mag_CUAS_Swarm";
                 count = 100;
             };
+            class _xx_MDU_NetLauncher_Tube {
+                magazine = "MDU_NetLauncher_Tube";
+                count = 100;
+            };
             class _xx_MDU_30Rnd_762x39_CUAS_Shot {
                 magazine = "MDU_30Rnd_762x39_CUAS_Shot";
                 count = 500;
@@ -1255,6 +1301,11 @@ class CfgSounds {
         sound[] = {"mdu_jammer\sounds\mdu_laser_hum.wav", 1.0, 1, 16};
         titles[] = {};
     };
+    class MDU_Net_Launch {
+        name = "MDU Anti-Drone Net Tube Launch Pop";
+        sound[] = {"mdu_jammer\sounds\mdu_net_launch.wav", 2.8, 1, 65};
+        titles[] = {};
+    };
 };
 
 class CfgFunctions {
@@ -1290,6 +1341,9 @@ class CfgFunctions {
             class updateLaserDazzler {};
             class drawLasers3D {};
             class dazzleDroneLocal {};
+            class fireNetLauncher {};
+            class netVisualSync {};
+            class drawNets3D {};
             class updateCuasLauncher {};
             class guideCuasMissile {};
             class syncTreJammer {};
@@ -1307,6 +1361,7 @@ class CfgRemoteExec {
         class MDU_fnc_jamDroneLocal        { allowedTargets = 0; };
         class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
         class MDU_fnc_dazzleDroneLocal     { allowedTargets = 0; };
+        class MDU_fnc_netVisualSync        { allowedTargets = 0; };
         class MDU_fnc_notifyJammedLink     { allowedTargets = 1; };
         class MDU_fnc_onJamInterference    { allowedTargets = 1; };
         class MDU_fnc_registerStaticJammer { allowedTargets = 2; };

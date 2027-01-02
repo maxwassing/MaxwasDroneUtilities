@@ -949,6 +949,48 @@ SQF_SUITE_GEAR = r"""
     private _resetClean = (count MDU_SC_labObjs == 0) && {count MDU_SC_skeetObjs == 0} && {count MDU_SC_chaosObjs == 0} && {(missionNamespace getVariable ["MDU_SC_activeBattleOverlook", []]) isEqualTo []};
     ["G10_ShowcaseStations_And_AtomicReset", (_skAll >= 8) && {!(_chOv isEqualTo [])} && {_chFlagExisted} && {_resetClean}, format ["skeetAll=%1 overlook=%2 flag=%3 resetClean=%4 fps=%5", _skAll, !(_chOv isEqualTo []), _chFlagExisted, _resetClean, round diag_fps]] call _chk;
 
+    // -------------------------------------------------------------------------
+    // G11: DISPOSABLE ANTI-DRONE NET TUBE (35m) — ACE Throw Hook, Fiber-Optic Catch & Live 3D Visual!
+    // -------------------------------------------------------------------------
+    ["KIT_1_FRONTLINE"] call MDU_SC_fnc_equipKit;
+    private _hasNetMag = "MDU_NetLauncher_Tube" in (magazines player);
+    private _throwMuzOk = "MDU_NetLauncher_Muzzle" in (getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles"));
+
+    // Spawn real Fiber-Optic O_Crocus_AP hovering 23m north-east of player at 6.5m AGL
+    private _pPos = getPosATL player;
+    private _netTgt = ["LAB", "O_Crocus_AP", east, _pPos getPos [23, 55], 7] call MDU_SC_spawnHoverTarget;
+    _netTgt setVariable ["mdu_isFiberOptic", true, true];
+    _netTgt setVariable ["mdu_trainingSafe", false, true];
+    sleep 0.5;
+
+    // Position camera slightly behind & right of player so the 3D expanding Kevlar net + Crocus FPV are cleanly framed!
+    private _oNet = (eyePos player) vectorAdd [0, 0, 0.05];
+    private _dNet = vectorNormalized ((getPosASL _netTgt) vectorDiff _oNet);
+    private _camN = "camera" camCreate ((_pPos getPos [4.2, 210]) vectorAdd [0, 0, 2.3]);
+    _camN cameraEffect ["internal", "back"];
+    _camN camSetTarget ((getPosATL _netTgt) vectorAdd [0, 0, -1.0]);
+    _camN camSetFov 0.72;
+    _camN camCommit 0;
+    hintSilent "";
+    sleep 0.25;
+
+    // Fire via ACE event simulation (verifies ACE Advanced Throwing hook deletes placeholder projectile cleanly!)
+    private _fakeProj = createVehicle ["MDU_Ammo_NetLauncher", _pPos vectorAdd [0, 0, 1.4], [], 0, "CAN_COLLIDE"];
+    ["ace_firedPlayer", [player, "Throw", "MDU_NetLauncher_Muzzle", "MDU_NetLauncher_Muzzle", "MDU_Ammo_NetLauncher", "MDU_NetLauncher_Tube", _fakeProj]] call CBA_fnc_localEvent;
+    private _projDeleted = isNull _fakeProj;
+    // Also launch an accurately aimed visual+capture shot directly at the Fiber-Optic Crocus!
+    sleep 0.28;
+    [player, _oNet, _dNet, objNull] call MDU_fnc_fireNetLauncher;
+    sleep 0.35;
+    diag_log "[QA_SNAP] qa_08_net_launcher_3d.png";
+    sleep 1.4;
+    private _netCaught = (_netTgt getVariable ["mdu_jammed", false]) || {!alive _netTgt};
+    _camN cameraEffect ["terminate", "back"];
+    camDestroy _camN;
+    ["LAB", true] call MDU_SC_cleanup;
+
+    ["G11_NetLauncher_3D_ACE_FiberCatch", _hasNetMag && {_throwMuzOk} && {_projDeleted} && {_netCaught}, format ["mag=%1 muz=%2 projDel=%3 foCaught=%4", _hasNetMag, _throwMuzOk, _projDeleted, _netCaught]] call _chk;
+
     diag_log format ["[QA_GEAR] DONE | PASS=%1 | FAIL=%2 | FPS=%3", _pass, _fail, round diag_fps];
     sleep 0.5;
     endMission "END1";

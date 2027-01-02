@@ -671,6 +671,37 @@ def gen_mod_logo(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=True)
 
 
+def gen_net_tube_icon(path: Path) -> None:
+    """Draws a crisp MDU Disposable Anti-Drone Net Launcher Tube (Ptashka/Setkomet style) icon."""
+    c = Canvas(256, 256)
+    # Cylindrical hand-held launcher tube angled diagonally from bottom-left to top-right
+    body = [(52, 182), (176, 58), (206, 88), (82, 212)]
+    hi   = [(60, 176), (172, 64), (182, 74), (70, 186)]
+    c.poly(body, (64, 72, 58, 255))
+    c.poly(hi, (94, 104, 86, 255))
+    # Bottom black knurled twist-igniter cap & top rubber net muzzle cap
+    c.poly([(36, 198), (62, 172), (92, 202), (66, 228)], (28, 30, 32, 255))
+    c.poly([(168, 66), (192, 42), (222, 72), (198, 96)], (34, 36, 40, 255))
+    # Bold yellow C-UAS identification rings on tube
+    for t in (0.30, 0.56):
+        ax = int(52 + (176 - 52) * t)
+        ay = int(182 + (58 - 182) * t)
+        c.poly([(ax, ay), (ax + 15, ay - 15), (ax + 45, ay + 15), (ax + 30, ay + 30)], (238, 196, 28, 255))
+
+    # Crisp Kevlar net emblem badge in top-left corner (diamond mesh + 4 golden corner weights!)
+    cx, cy, r = 74, 74, 42
+    c.circle(cx, cy, r + 6, (20, 24, 28, 232))
+    for off in (-24, -8, 8, 24):
+        span = int(math.sqrt(max(0, (r - 6) ** 2 - off ** 2)))
+        c.rect(cx - span, cy + off - 2, cx + span, cy + off + 2, (226, 232, 224, 240))
+        c.rect(cx + off - 2, cy - span, cx + off + 2, cy + span, (226, 232, 224, 240))
+    for dx, dy in ((-28, -28), (28, -28), (-28, 28), (28, 28)):
+        c.circle(cx + dx, cy + dy, 7, (248, 192, 34, 255))
+
+    c.outline_mask((14, 16, 18, 230), radius=3)
+    c.save_paa(path, dxt5=True, supersample_2x=True)
+
+
 def gen_cuas_optics_reticle(path: Path) -> None:
     """Crisp 512x512 RGBA DXT5 optical C-UAS CLU reticle (6.5-deg seeker ring + stadia + corner brackets)."""
     c = Canvas(512, 512, (0, 0, 0, 0))
@@ -833,9 +864,10 @@ def generate_all(src_dir: Path) -> int:
     gen_ew_gun_icon(jam_data / "mdu_ew_gun_ca.paa")
     gen_terminal_icon(jam_data / "mdu_terminal_ca.paa")
     gen_dazzler_icon(jam_data / "mdu_ant_dazzler_ca.paa")
+    gen_net_tube_icon(jam_data / "mdu_net_tube_ca.paa")
     gen_cuas_optics_reticle(jam_data / "mdu_cuas_optics_ca.paa")
     gen_mod_logo(src_dir.parent / "logo_mdu_ca.paa")
-    count += 8
+    count += 9
 
     return count
 

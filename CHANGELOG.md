@@ -7,6 +7,10 @@ All notable additions, balance changes, and **removed features** are tracked her
 ## Unreleased / Latest
 
 ### Added
+* **Disposable Twist-to-Fire Anti-Drone Net Launcher Tube (`MDU_NetLauncher_Tube`, 35 m — Anti-Fiber-Optic Last Resort!):**
+  * Realistic 2025 frontline *Ptashka / Osa / Setkomet*-style single-shot net tube (`100×` in `MDU_Box_EW`, custom `mdu_net_tube_ca.paa` icon, `mass 11` / ~0.5 kg) registered in `CfgWeapons >> Throw` (`MDU_NetLauncher_Muzzle`) with full dual support for **vanilla `Ctrl+G`/`G`** AND **ACE Advanced Throwing (`Shift+G`)** via `FiredMan` + `"ace_firedPlayer"` with zero double-triggering and zero leftover smoke canister.
+  * Launching produces a synthesized 3D pyrotechnic/CO2 pop (`mdu_net_launch.wav`), crisp local CO2 muzzle gas puff, brief micro-recoil (`addCamShake`, `0` HP damage), and an MP-synced expanding **`3.5 m` weighted 3D Kevlar net** (`fn_drawNets3D.sqf`, golden perimeter ropes + 4 leading weights + curved mesh) flying out to `35 m` (CBA `mdu_jammer_netRange`).
+  * Swept-segment collision detection prevents fast diving FPVs from tunneling, stops cleanly on terrain/walls, bypasses Fiber-Optic RF immunity (`"NET_CATCH"` in `fn_jamDroneLocal.sqf`), and visibly wraps the tangled Kevlar shroud around the captured drone as it tumbles to the ground!
 * **Combat Drone Un-Captive (`setCaptive false`) + Realistic Close-Range Ground AI Awareness (`mdu_ai_groundReveal` = `true`):**
   * Active attacking MDU drones (`!mdu_trainingSafe`) now automatically clear ArmaFPV's delayed `FPV_isUavCaptive` (`setCaptive false`) on start and inside AI loops so Crocus FPVs are never left untargetable/purple in SP, Eden, or MP while keeping safe training drones untouched.
   * Added throttled (`2.4 s`) LOS-checked close-range ground awareness (`MDU_fnc_aiAlertGround` + `CfgRemoteExec`-whitelisted `MDU_fnc_revealDroneLocal`) so hostile infantry and armed vehicles within realistic visual/audible range (`140–220 m` with LOS) naturally spot buzzing drones and return fire (`knowsAbout 2.2–3.0`, never aimbot `4.0`; toggleable in CBA).

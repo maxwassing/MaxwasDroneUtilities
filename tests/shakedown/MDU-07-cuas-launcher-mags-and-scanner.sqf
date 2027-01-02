@@ -61,6 +61,33 @@ private _p1Pos = AGLToASL [2600, 2000, 0];
     ["all", { !alive (_this select 0) }, "==", true, "every machine sees Fiber-Optic UAV killed by C-UAS optical airburst", 10, [_fo]] call skd_fnc_expectEach;
 }] call skd_fnc_step;
 
+["verify Disposable Anti-Drone Net Tube (35m) catches HC/MP Fiber-Optic UAV cleanly", {
+    private _netFo = ["O_UAV_01_F", AGLToASL [2600, 2022, 6], east, true] call (_lib get "spawnAirDrone");
+    _netFo flyInHeight [6, true];
+    [{
+        params ["_list"];
+        [_list] call ((call skd_lib_mdu) get "cleanupVehicles");
+    }, [[_netFo]]] call skd_fnc_cleanup;
+
+    if (isMultiplayer && {(count (entities "HeadlessClient_F")) > 0}) then {
+        private _hcId = ["hc1", { clientOwner }] call skd_fnc_on;
+        ["server", { !isNull (driver (_this select 0)) }, "Net FO driver seated", 5, [_netFo]] call skd_fnc_waitUntil;
+        (group driver _netFo) setGroupOwner _hcId;
+        ["hc1", { local (_this select 0) }, "==", true, "Net Fiber-Optic UAV local on hc1", 10, [_netFo]] call skd_fnc_expectOn;
+    };
+
+    ["p1", {
+        params ["_tgt"];
+        player addMagazine "MDU_NetLauncher_Tube";
+        private _o = (eyePos player) vectorAdd [0, 0.5, 0];
+        private _d = vectorNormalized ((getPosASL _tgt) vectorDiff _o);
+        [player, _o, _d, objNull] call MDU_fnc_fireNetLauncher;
+        ("MDU_NetLauncher_Muzzle" in (getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles")))
+    }, [_netFo]] call skd_fnc_on;
+
+    ["all", { (_this select 0) getVariable ["mdu_jammed", false] }, "==", true, "every machine sees Fiber-Optic UAV entangled & dropped by MDU Net Tube", 8, [_netFo]] call skd_fnc_expectEach;
+}] call skd_fnc_step;
+
 ["verify all 4 rifle calibers, 12GA shotguns (Kozlice + GM MZF512 + WS AA-40), red tracers & MDU_Box_EW", {
     private _res = ["p1", {
         private _akOk = ("MDU_30Rnd_762x39_CUAS_Shot" in (compatibleMagazines "arifle_AKM_F")) && {"MDU_30Rnd_762x39_CUAS_Mix" in (compatibleMagazines "arifle_AKM_F")};

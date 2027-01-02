@@ -551,6 +551,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
     1
 ] call CBA_fnc_addSetting;
 
+[
+    "mdu_jammer_netRange",
+    "SLIDER",
+    ["Anti-Drone Net Tube Max Range (m)", "Maximum effective reach in meters for the disposable twist-to-fire MDU Anti-Drone Net Tube (default 35m; catches RF and Fiber-Optic FPV drones)."],
+    _catJam,
+    [15, 50, 35, 0],
+    1
+] call CBA_fnc_addSetting;
+
 // ============================================================================
 // 5. DRONE HIJACKING (OPTIONAL MODULE)
 // ============================================================================

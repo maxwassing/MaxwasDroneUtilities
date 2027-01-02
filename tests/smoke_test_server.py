@@ -858,6 +858,8 @@ mdu_smoke_started = true;
     // -------------------------------------------------------------------------
     private _netCfgOk = isClass (configFile >> "CfgMagazines" >> "MDU_NetLauncher_Tube") &&
         {isClass (configFile >> "CfgAmmo" >> "MDU_Ammo_NetLauncher")} &&
+        {((toLower (getText (configFile >> "CfgAmmo" >> "MDU_Ammo_NetLauncher" >> "model"))) find "flare_yellow") >= 0} &&
+        {((toLower (getText (configFile >> "CfgMagazines" >> "MDU_NetLauncher_Tube" >> "model"))) find "flare_yellow") >= 0} &&
         {"MDU_NetLauncher_Muzzle" in (getArray (configFile >> "CfgWeapons" >> "Throw" >> "muzzles"))} &&
         {isClass (configFile >> "CfgRemoteExec" >> "Functions" >> "MDU_fnc_netVisualSync")};
 

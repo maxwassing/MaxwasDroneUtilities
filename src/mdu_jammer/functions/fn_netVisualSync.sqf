@@ -20,13 +20,16 @@ if (isNil "mdu_net_activeNets") then {mdu_net_activeNets = createHashMap;};
 switch (toUpper _action) do {
     case "LAUNCH": {
         private _origASL = _arg2;
-        private _launchDir = _arg3;
+        private _v0Vec = _arg3;
         private _maxRange = _arg4;
-        if (!(_origASL isEqualType []) || {count _origASL < 3}) exitWith {};
+        if (!(_origASL isEqualType []) || {count _origASL < 3} || {!(_v0Vec isEqualType [])} || {count _v0Vec < 3}) exitWith {};
 
         // Cull nets fired far away (>200m from local camera) for zero wasted rendering work
         private _camASL = AGLToASL (positionCameraToWorld [0, 0, 0]);
         if ((_camASL distance _origASL) > 200) exitWith {};
+
+        private _launchDir = vectorNormalized _v0Vec;
+        if (_launchDir isEqualTo [0, 0, 0]) then {_launchDir = [0, 1, 0];};
 
         // Short, crisp CO2 / pyrotechnic launch gas puff right out of the tube (dissipates cleanly in 0.65s!)
         private _origAGL = ASLToAGL _origASL;
@@ -49,7 +52,7 @@ switch (toUpper _action) do {
             ];
         };
 
-        mdu_net_activeNets set [_netId, ["FLY", diag_tickTime, _origASL, _launchDir, _maxRange, objNull, _origASL]];
+        mdu_net_activeNets set [_netId, ["FLY", diag_tickTime, _origASL, _v0Vec, _maxRange, objNull, _origASL]];
     };
 
     case "CATCH": {

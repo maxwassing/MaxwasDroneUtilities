@@ -375,6 +375,7 @@ class CfgAmmo {
     // 3) Disposable Anti-Drone Net Launcher Tube (Ptashka / Osa / Setkomet style, 35m weighted Kevlar net!)
     class SmokeShell;
     class MDU_Ammo_NetLauncher: SmokeShell {
+        model = "\A3\Weapons_F\Ammo\flare_yellow.p3d";
         hit = 0;
         indirectHit = 0;
         indirectHitRange = 0;
@@ -398,6 +399,7 @@ class CfgMagazines {
         displayName = "MDU Anti-Drone Net Tube (35m)";
         displayNameShort = "NET TUBE";
         descriptionShort = "Disposable twist-to-fire anti-drone net launcher tube (Ptashka / Setkomet style, 35m). Select via Ctrl+G and press G (or ACE Shift+G) while aiming at a drone to launch a 3.5m weighted Kevlar net that tangles RF and Fiber-Optic FPVs.";
+        model = "\A3\Weapons_F\Ammo\flare_yellow.p3d";
         picture = "\mdu_jammer\data\mdu_net_tube_ca.paa";
         ammo = "MDU_Ammo_NetLauncher";
         count = 1;

@@ -29,13 +29,15 @@ private _coordRange = (missionNamespace getVariable ["mdu_ai_scoutAlertRange", 8
 
 _drone setVariable ["mdu_ai_isRelay", true, true];
 
+private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
 private _isStopped = {
     isNull _drone ||
     {!alive _drone} ||
+    {(_drone getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_drone getVariable ["mdu_ai_stop", false]} ||
     {_drone getVariable ["mdu_jammed", false]} ||
     {_drone getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _drone) param [0, objNull])}
+    {private _uc = UAVControl _drone; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -154,7 +156,7 @@ while {!(call _isStopped)} do {
     sleep (if (_isFixedWing) then {3.0} else {if (!_nearPlayer) then {2.0} else {0.15}});
 };
 
-if (!isNull _drone && {!_handedOff}) then {
+if (!isNull _drone && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {
     _drone setVariable ["mdu_ai_isRelay", false, true];
     _drone setVariable ["mdu_ai_running", false, true];
 };

@@ -13,7 +13,8 @@ class CfgPatches {
             "MDU_Module_DroneAlarm",
             "MDU_Module_CRAM",
             "MDU_Module_EWSpecialist",
-            "MDU_Module_LaserTurret"
+            "MDU_Module_LaserTurret",
+            "MDU_Module_DroneNet"
         };
         weapons[] = {};
         requiredVersion = 2.06;
@@ -51,6 +52,7 @@ class CfgFunctions {
             class moduleCRAM {};
             class moduleEWSpecialist {};
             class moduleLaserTurret {};
+            class moduleDroneNet {};
             class fenAisCollectAndHook {};
             class fenAisOnSpawnGroup {};
             class curatorHook {
@@ -905,6 +907,46 @@ class CfgVehicles {
 
         class ModuleDescription: ModuleDescription {
             description = "Upgrades any synced turret, radar vehicle, remote designator, tripod, or fenAIS_moduleGroup into an automated High-Energy Laser (HEL) C-UAS defense. Silent, zero ammunition, defeats RF-immune Fiber-Optic drones, visible brightly in NVGs/IR, attenuated by fog/rain/smoke, and manages capacitor heat.";
+            sync[] = {"AnyVehicle"};
+        };
+    };
+
+    // ========================================================================
+    // 12. Anti-Drone Net Barrier (Custom Objects / Torn-Net Setup)
+    // ========================================================================
+    class MDU_Module_DroneNet: Module_F {
+        scope = 2;
+        scopeCurator = 2;
+        curatorCanAttach = 1;
+        author = "Maxwa";
+        displayName = "MDU: Anti-Drone Net Barrier";
+        icon = "\A3\ui_f\data\map\markers\military\box_ca.paa";
+        category = "MDU_Modules";
+
+        function = "MDU_fnc_moduleDroneNet";
+        functionPriority = 1;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 1;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class NetState: Combo {
+                property = "MDU_DroneNet_State";
+                displayName = "Net Barrier State";
+                tooltip = "INTACT marks synced structures/nets as physical anti-drone barriers (catches or triggers standoff detonation). TORN marks a net panel as pre-torn/open so smart FPV drones can thread through the gap!";
+                typeName = "STRING";
+                defaultValue = """INTACT""";
+                class Values {
+                    class Intact { name = "Intact Anti-Drone Net (Blocks / Catches Drones)"; value = "INTACT"; };
+                    class Torn   { name = "Pre-Torn / Open Gap (Smart FPVs Thread Through)"; value = "TORN"; };
+                };
+            };
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Note: Vanilla Arma 3 CamoNets (CamoNet_*) and Wire Fences (Land_Net_Fence_*) work automatically as Anti-Drone Nets when CBA mdu_ai_camoNetsBlockDrones is enabled. Use this module to mark custom props as nets or pre-tear specific net panels to create tactical breach gaps.";
             sync[] = {"AnyVehicle"};
         };
     };

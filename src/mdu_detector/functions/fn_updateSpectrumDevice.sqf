@@ -121,7 +121,7 @@ if (isNil "mdu_det_scnPings") then {
     mdu_det_scnPings = createHashMap;
 };
 
-// Prune expired client-side RF pings (15s TTL)
+// Prune expired client-side RF pings
 private _nowTick = diag_tickTime;
 if (count mdu_det_scnPings > 0) then {
     private _expKeys = [];
@@ -132,6 +132,52 @@ if (count mdu_det_scnPings > 0) then {
         };
     } forEach mdu_det_scnPings;
     {mdu_det_scnPings deleteAt _x;} forEach _expKeys;
+};
+
+// Direct Optical Laser Dazzler is NOT an RF receiver! Zero RF scanning, zero MHz radar cheat, zero compass blips!
+if (_role == "DAZZLER") exitWith {
+    missionNamespace setVariable ["#EM_Values", []];
+    missionNamespace setVariable ["mdu_esd_scnDetail", []];
+    missionNamespace setVariable ["mdu_esd_scnAimObj", objNull];
+    mdu_det_scnHoldProg = 0;
+    mdu_det_scnHoldTgt = objNull;
+    mdu_det_scnPingReq = false;
+
+    if ((player ammo "Muzzle_7") == 0) then {
+        for "_m" from 1 to 10 do {player addHandgunItem format ["ESD_01_DummyMagazine_%1", _m];};
+    };
+    private _unlimG = missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false];
+    private _batP = if (_unlimG) then {100} else {missionNamespace getVariable ["mdu_jam_esdCharge", 100]};
+    private _pwrOn = if (_unlimG || {_batP > 0.1}) then {1} else {0};
+    private _txLive = missionNamespace getVariable ["#EM_Transmit", false];
+    private _dispWl = if (_nowTick < (missionNamespace getVariable ["mdu_det_lcdFlashUntil", 0])) then {
+        missionNamespace getVariable ["mdu_det_lcdFlashVal", 532.0]
+    } else {532.0};
+    private _m1d = ((round (_dispWl * 10)) max 0) min 9999;
+    private _m3d = [0, 1] select _txLive;
+    private _m4d = (_pwrIdx max 0) min 2;
+    private _m5d = if (_txLive && {(missionNamespace getVariable ["mdu_laser_burnProg", 0]) > 0.08}) then {
+        round ((missionNamespace getVariable ["mdu_laser_burnProg", 0]) * 100)
+    } else {round (_batP max 0 min 100)};
+    private _m6d = round ((getDir player) * 10);
+    private _curD = [_m1d, 0, _m3d, _m4d, _m5d, _m6d, 1800, 1800, 1800, _pwrOn];
+    private _prevD = missionNamespace getVariable ["mdu_det_lcdCache", [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]];
+    if !(_curD isEqualTo _prevD) then {
+        if (_pwrOn != (_prevD select 9)) then {player setAmmo ["Muzzle_10", _pwrOn];};
+        if (_m1d != (_prevD select 0))   then {player setAmmo ["Muzzle_1", _m1d];};
+        if (0 != (_prevD select 1))      then {player setAmmo ["Muzzle_2", 0];};
+        if (_m3d != (_prevD select 2))   then {player setAmmo ["Muzzle_3", _m3d];};
+        if (_m4d != (_prevD select 3))   then {player setAmmo ["Muzzle_4", _m4d];};
+        if (_m5d != (_prevD select 4))   then {player setAmmo ["Muzzle_5", _m5d];};
+        if (_m6d != (_prevD select 5))   then {player setAmmo ["Muzzle_6", _m6d];};
+        if (1800 != (_prevD select 6))   then {player setAmmo ["Muzzle_7", 1800];};
+        if (1800 != (_prevD select 7))   then {player setAmmo ["Muzzle_8", 1800];};
+        if (1800 != (_prevD select 8))   then {player setAmmo ["Muzzle_9", 1800];};
+        mdu_det_lcdCache = _curD;
+    };
+    if !(missionNamespace getVariable ["mdu_jam_esdFireDown", false]) then {
+        missionNamespace setVariable ["mdu_esd_aimInfo", ["OPTICAL DAZZLER 532nm — VISUAL AIM ONLY", 0, false]];
+    };
 };
 
 private _contacts = [player, _effRange, false] call MDU_fnc_scanDrones;

@@ -122,6 +122,8 @@ private _finishHijack = {
 
     _newGroup setBehaviour "AWARE";
     _newGroup setCombatMode "YELLOW";
+    _drone setVariable ["mdu_ai_side", _newSide, true];
+    _drone setVariable ["mdu_ai_running", false, true];
 
     while {(count (waypoints _newGroup)) > 0} do {
         deleteWaypoint [_newGroup, 0];

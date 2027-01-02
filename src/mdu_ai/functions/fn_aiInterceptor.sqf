@@ -56,13 +56,16 @@ private _detonateAir = {
     _uav setDamage 1;
 };
 
+private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
+private _seenOrdGen = _drone getVariable ["mdu_ai_orderGen", 0];
 private _isStopped = {
     isNull _drone ||
     {!alive _drone} ||
+    {(_drone getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_drone getVariable ["mdu_ai_stop", false]} ||
     {_drone getVariable ["mdu_jammed", false]} ||
     {_drone getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _drone) param [0, objNull])}
+    {private _uc = UAVControl _drone; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -81,7 +84,12 @@ while {!(call _isStopped)} do {
         {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0} ||
         {(allUnitsUAV findIf {alive _x && {_x != _drone} && {(_x distance2D _drone) <= _detectRange}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false], ["_searchCap", 0]];
+    private _ordGen = _drone getVariable ["mdu_ai_orderGen", 0];
+    if (_ordGen != _seenOrdGen) then {
+        _seenOrdGen = _ordGen;
+        _target = objNull;
+    };
     private _isEscort = ((toUpper (_drone getVariable ["mdu_ai_order", "GUARD"])) == "ESCORT");
     private _effAlt = if (_isEscort) then {55} else {_patrolAlt};
 
@@ -99,8 +107,10 @@ while {!(call _isStopped)} do {
             if (!isNull _forceTgt) then {
                 _target = _forceTgt;
             } else {
-                if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.5)}) then {
-                    _target = [_drone, _side, _detectRange, _effFilter, false] call MDU_fnc_aiFindTarget;
+                private _effDetect = if (_searchCap > 0) then {_detectRange min (_searchCap max 260)} else {_detectRange};
+                private _outOfAnchor = (_searchCap > 0) && {!isNull _target} && {(_target distance2D _curCenter) > ((_searchCap max 260) * 1.25)};
+                if (isNull _target || {!alive _target} || {_outOfAnchor} || {(_drone distance _target) > (_effDetect * 1.5)}) then {
+                    _target = [_drone, _side, _effDetect, _effFilter, false] call MDU_fnc_aiFindTarget;
                 };
             };
         };
@@ -197,4 +207,4 @@ while {!(call _isStopped)} do {
     };
 };
 
-if (!isNull _drone && {!_handedOff}) then {_drone setVariable ["mdu_ai_running", false, true];};
+if (!isNull _drone && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {_drone setVariable ["mdu_ai_running", false, true];};

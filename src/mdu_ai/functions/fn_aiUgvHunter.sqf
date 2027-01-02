@@ -20,14 +20,16 @@ if (!isNull _grp) then {
     _grp setCombatMode "RED";
 };
 
+private _myTok = _ugv getVariable ["mdu_ai_runToken", 0];
 private _orbitAng = random 360;
 private _isStopped = {
     isNull _ugv ||
     {!alive _ugv} ||
+    {(_ugv getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_ugv getVariable ["mdu_ai_stop", false]} ||
     {_ugv getVariable ["mdu_jammed", false]} ||
     {_ugv getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _ugv) param [0, objNull])}
+    {private _uc = UAVControl _ugv; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -39,11 +41,12 @@ while {!(call _isStopped)} do {
             [_ugv, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _ugv];
         };
     };
-    ([_ugv, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
+    ([_ugv, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false], ["_searchCap", 0]];
+    private _effDetect = if (_searchCap > 0) then {_detectRange min _searchCap} else {_detectRange};
     private _tgt = if (_holdFire || {_transitOnly}) then {
         objNull
     } else {
-        if (!isNull _forceTgt) then {_forceTgt} else {[_ugv, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget}
+        if (!isNull _forceTgt) then {_forceTgt} else {[_ugv, _side, _effDetect, _targetFilter, false] call MDU_fnc_aiFindTarget}
     };
 
     if (!isNull _tgt) then {
@@ -91,4 +94,4 @@ while {!(call _isStopped)} do {
     };
 };
 
-if (!isNull _ugv && {!_handedOff}) then {_ugv setVariable ["mdu_ai_running", false, true];};
+if (!isNull _ugv && {!_handedOff} && {(_ugv getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {_ugv setVariable ["mdu_ai_running", false, true];};

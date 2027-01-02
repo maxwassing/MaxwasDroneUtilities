@@ -88,6 +88,8 @@ private _roleMult = switch (_styleU) do {
 };
 private _effDetectRange = round ((_baseDet * _randFactor * _roleMult) max 120);
 
+private _runTok = (_drone getVariable ["mdu_ai_runToken", 0]) + 1;
+_drone setVariable ["mdu_ai_runToken", _runTok, false];
 _drone setVariable ["mdu_ai_running", true, true];
 _drone setVariable ["mdu_ai_stop", false, true];
 _drone setVariable ["mdu_ai_style", _styleU, true];

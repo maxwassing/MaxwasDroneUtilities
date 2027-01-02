@@ -45,14 +45,19 @@ if (_friendlyDrones isEqualTo []) exitWith {
 };
 
 private _conn = getConnectedUAV player;
+private _selD = missionNamespace getVariable ["mdu_cmd_selectedDrone", objNull];
 private _targets = if (_allSwarm) then {
     _friendlyDrones
 } else {
-    if (!isNull _conn && {_conn in _friendlyDrones}) then {
-        [_conn]
+    if (!isNull _selD && {_selD in _friendlyDrones}) then {
+        [_selD]
     } else {
-        private _sorted = [_friendlyDrones, [], {player distance _x}, "ASCEND"] call BIS_fnc_sortBy;
-        [_sorted select 0]
+        if (!isNull _conn && {_conn in _friendlyDrones}) then {
+            [_conn]
+        } else {
+            private _sorted = [_friendlyDrones, [], {player distance _x}, "ASCEND"] call BIS_fnc_sortBy;
+            [_sorted select 0]
+        }
     }
 };
 

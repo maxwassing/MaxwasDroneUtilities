@@ -1,12 +1,14 @@
 /*
  * Author: Maxwa
  * Handheld Optical Laser Dazzler on MDU EW Spectrum Gun (MDU_Antenna_Dazzler -> role "DAZZLER").
- * Works against ALL drones INCLUDING RF-immune Fiber-Optic FPVs!
- *   - Instant optical camera dazzle (0.30s on target inside 4.5-deg beam): blinds AI drone
- *     targeting for 6.5s (breaking dives!) and floods PvP UAV pilot optics with emerald glare!
- *   - Optional close-range sensor/thermal burnout (<= 180m, 3.5s steady hold, CBA toggleable):
- *     fries optics/rotors (~35% battery) and drops the drone smoking (even Fiber-Optic!).
- *   - Renders live 3D Infrared (NVG) + Optional Visible laser beam via mdu_laser_beam & drawLaser!
+ * Purely optical (ZERO RF detection cheat, ZERO free drone name or distance readout!).
+ * Works against ALL drones INCLUDING RF-immune Fiber-Optic FPVs, AND projects a realistic
+ * Glare MOUT emerald optical light field that blinds/suppresses infantry within ~100m:
+ *   - Tight 3.0-deg optical beam on drones: blinds AI targeting for 6.5s (breaking dives!)
+ *     and floods PvP UAV pilot optics with emerald laser glare.
+ *   - Optional close-range sensor/thermal burnout (<= 180m, 3.5s steady hold, CBA toggleable).
+ *   - 5.0-deg emerald light-field cone (<= 100m, CBA mdu_jammer_dazzlerBlindInfantry):
+ *     temporarily blinds/suppresses AI & PvP soldiers looking toward the beam!
  */
 
 if !(missionNamespace getVariable ["mdu_jammer_enabled", true]) exitWith {};
@@ -55,6 +57,7 @@ if (!(missionNamespace getVariable ["mdu_jammer_gunUnlimitedBattery", false]) &&
 ([] call MDU_fnc_getGunPowerProfile) params ["", "_rangeMult", "_drainMult", "_pwrIdx"];
 private _maxRange = (round (((missionNamespace getVariable ["mdu_jammer_dazzlerRange", 300]) * _rangeMult) / 5)) * 5;
 private _canKill = missionNamespace getVariable ["mdu_jammer_dazzlerCanKill", true];
+private _blindInf = missionNamespace getVariable ["mdu_jammer_dazzlerBlindInfantry", true];
 private _now = diag_tickTime;
 
 // Battery drain (~10%/s on STD -> quick 0.5s dazzle costs ~5%; full 3.5s close-range burnout costs ~35%!)
@@ -69,7 +72,7 @@ if (_now - (missionNamespace getVariable ["mdu_laser_lastHum", -10]) >= 0.44) th
     playSound3D ["mdu_jammer\sounds\mdu_laser_hum.wav", player, false, (eyePos player) vectorAdd [0, 0, -0.12], 0.95 + (0.25 * _pwrIdx), 0.95 + (0.12 * _pwrIdx), 16];
 };
 
-// Aim ray (tight 4.5-deg optical dazzler cone; scans ALL drones INCLUDING RF-immune Fiber-Optic!)
+// Honest tight 3.0-deg optical drone beam (NO wide radar sweep cheat!)
 private _aimDir = player weaponDirection _curWpn;
 if (_aimDir isEqualTo [0, 0, 0]) then {
     _aimDir = getCameraViewDirection player;
@@ -77,7 +80,7 @@ if (_aimDir isEqualTo [0, 0, 0]) then {
     _aimDir = vectorNormalized _aimDir;
 };
 private _eyePos = eyePos player;
-private _minDot = cos 4.5;
+private _minDot = cos 3.0;
 
 private _bestDrone = objNull;
 private _bestDist = 0;
@@ -108,6 +111,27 @@ if !(_extra isEqualTo []) then {
     };
 } forEach _candidates;
 
+// Realistic Glare MOUT emerald light field: blind & suppress infantry within 100m inside a 5.5-deg light cone!
+if (_blindInf && {(_now - (missionNamespace getVariable ["mdu_laser_lastInfCheck", -10])) >= 0.30}) then {
+    mdu_laser_lastInfCheck = _now;
+    private _infConeDot = cos 5.5;
+    private _nearMen = (ASLToAGL _eyePos) nearEntities ["CAManBase", 105];
+    {
+        if (!isNull _x && {alive _x} && {_x != player} && {!(_x isKindOf "HeadlessClient_F")}) then {
+            private _uEye = eyePos _x;
+            private _uDist = _eyePos distance _uEye;
+            if (_uDist >= 2.5 && {_uDist <= 105}) then {
+                private _toU = vectorNormalized (_uEye vectorDiff _eyePos);
+                if ((_aimDir vectorDotProduct _toU) >= _infConeDot) then {
+                    if (!terrainIntersectASL [_eyePos, _uEye] && {!(lineIntersects [_eyePos, _uEye, player, _x])}) then {
+                        [_x, player, 4.5] remoteExecCall ["MDU_fnc_dazzleUnitLocal", _x];
+                    };
+                };
+            };
+        };
+    } forEach _nearMen;
+};
+
 // Weather attenuation (fog & heavy rain degrade optical laser power realistically!)
 private _weatherPen = 1.0 + (fog * 1.1) + (rain * 0.65);
 
@@ -116,7 +140,8 @@ if (isNull _bestDrone) then {
     _burnProg = (_burnProg - 0.14) max 0;
     mdu_laser_burnProg = _burnProg;
     mdu_laser_target = objNull;
-    missionNamespace setVariable ["mdu_esd_aimInfo", ["OPTICAL LASER ACTIVE — NO DRONE IN BEAM", _burnProg, true]];
+    // Honest optical status — NEVER leaks whether a drone is hidden in the sky!
+    missionNamespace setVariable ["mdu_esd_aimInfo", ["OPTICAL DAZZLER ACTIVE — BEAM ON", 0.30, true]];
 } else {
     if (_bestDrone isNotEqualTo (missionNamespace getVariable ["mdu_laser_target", objNull])) then {
         mdu_laser_target = _bestDrone;
@@ -130,34 +155,25 @@ if (isNull _bestDrone) then {
         [_bestDrone, player, 6.5, false] remoteExecCall ["MDU_fnc_dazzleDroneLocal", _bestDrone];
     };
 
-    private _dName = getText (configOf _bestDrone >> "displayName");
     private _inBurnRange = _canKill && {_bestDist <= 180};
-
     if (_inBurnRange) then {
-        // Close-range sensor/thermal burnout (~3.5s steady hold, slower in rain/fog!)
         _burnProg = (_burnProg + (0.15 / (3.5 * _weatherPen))) min 1.0;
         mdu_laser_burnProg = _burnProg;
+        // Neutral thermal feedback only once held steady (NO free drone model name or exact meter readout!)
         missionNamespace setVariable [
             "mdu_esd_aimInfo",
-            [format ["DAZZLED + BURNING %1 (~%2m) — %3%%", _dName, round _bestDist, round (_burnProg * 100)], _burnProg, true]
+            [if (_burnProg >= 0.25) then {format ["OPTICAL BEAM — THERMAL LOAD %1%%", round (_burnProg * 100)]} else {"OPTICAL DAZZLER ACTIVE — BEAM ON"}, _burnProg, true]
         ];
         if (_burnProg >= 1.0) then {
             [_bestDrone, player, 6.5, true] remoteExecCall ["MDU_fnc_dazzleDroneLocal", _bestDrone];
-            hintSilent parseText format [
-                "<t color='#55EE99' size='1.05'>OPTICAL SENSOR BURNOUT!</t><br/>Target disabled: %1 (Fiber-Optic Capable)<br/>Gun Battery: %2%%",
-                _dName,
-                round mdu_jam_esdCharge
-            ];
             mdu_laser_burnProg = 0;
             mdu_laser_target = objNull;
         };
     } else {
-        _burnProg = 0.35;
+        _burnProg = 0.15;
         mdu_laser_burnProg = _burnProg;
-        missionNamespace setVariable [
-            "mdu_esd_aimInfo",
-            [format ["OPTICS BLINDED: %1 (~%2m)", _dName, round _bestDist], 0.55, true]
-        ];
+        // Beyond 180m: purely visual confirmation (sparks/beam/aborted dive) — zero HUD radar cheat!
+        missionNamespace setVariable ["mdu_esd_aimInfo", ["OPTICAL DAZZLER ACTIVE — BEAM ON", 0.30, true]];
     };
 };
 

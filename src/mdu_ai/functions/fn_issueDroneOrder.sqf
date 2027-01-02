@@ -59,11 +59,15 @@ private _ordU = toUpper _order;
                         _drone setVariable ["mdu_ai_stop", false, true];
                         _drone setVariable ["mdu_ai_alwaysActive", true, true];
                         _drone setVariable ["mdu_ai_holdFire", false, true];
+                        _drone setVariable ["mdu_ai_side", _dSide, true];
+                        // Bump order generation so running AI loops IMMEDIATELY drop any stale target & obey on frame 0!
+                        _drone setVariable ["mdu_ai_orderGen", (_drone getVariable ["mdu_ai_orderGen", 0]) + 1, true];
 
                         private _wantStyle = "AUTO";
                         private _wantFilter = "ALL";
                         private _wantAnchor = getPosASL _drone;
                         private _wantRad = 160;
+                        private _needRestart = false;
 
                         switch (_ordU) do {
                             case "ESCORT": {
@@ -81,10 +85,9 @@ private _ordU = toUpper _order;
                                 _wantFilter = "AIR";
                                 _wantAnchor = getPosASL _commander;
                                 _wantRad = 85;
-                                // If already running a different style, cleanly restart into INTERCEPTOR!
+                                // If already running a different style, cleanly restart into INTERCEPTOR via token!
                                 if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
-                                    _drone setVariable ["mdu_ai_stop", true, true];
-                                    _drone setVariable ["mdu_ai_running", false, true];
+                                    _needRestart = true;
                                 };
                             };
                             case "STRIKE": {
@@ -125,8 +128,7 @@ private _ordU = toUpper _order;
                                         _wantStyle = "INTERCEPTOR";
                                         _wantFilter = "AIR";
                                         if ((_drone getVariable ["mdu_ai_running", false]) && {(_drone getVariable ["mdu_ai_style", ""]) != "INTERCEPTOR"}) then {
-                                            _drone setVariable ["mdu_ai_stop", true, true];
-                                            _drone setVariable ["mdu_ai_running", false, true];
+                                            _needRestart = true;
                                         };
                                     };
                                 };
@@ -141,20 +143,14 @@ private _ordU = toUpper _order;
                             };
                         };
 
-                        if !(_drone getVariable ["mdu_ai_running", false]) then {
-                            // Brief defer if we just signaled a style switch so the old loop exits cleanly
-                            if (_drone getVariable ["mdu_ai_stop", false]) then {
-                                [_drone, _wantStyle, [_wantAnchor, _wantRad, 0, 4, "G_40mm_HE", _wantFilter]] spawn {
-                                    params ["_d", "_st", "_op"];
-                                    sleep 0.25;
-                                    if (!isNull _d && {alive _d}) then {
-                                        _d setVariable ["mdu_ai_stop", false, true];
-                                        [_d, _st, _op] call MDU_fnc_startDroneAI;
-                                    };
-                                };
-                            } else {
-                                [_drone, _wantStyle, [_wantAnchor, _wantRad, 0, 4, "G_40mm_HE", _wantFilter]] call MDU_fnc_startDroneAI;
-                            };
+                        if (_needRestart || {!(_drone getVariable ["mdu_ai_running", false])}) then {
+                            if (_drone isKindOf "Air" && {!isEngineOn _drone}) then {_drone engineOn true;};
+                            private _isBunker = _drone getVariable ["mdu_ai_bunkerBuster", false];
+                            private _usePay = if (_isBunker) then {1} else {4};
+                            private _useAmmo = if (_isBunker) then {"MDU_BUNKER_14KG"} else {"G_40mm_HE"};
+                            // Token-safe restart: fn_startDroneAI increments mdu_ai_runToken so any old loop exits cleanly
+                            // without ever clobbering mdu_ai_running on the newly started loop!
+                            [_drone, _wantStyle, [_wantAnchor, _wantRad, 0, _usePay, _useAmmo, _wantFilter], _needRestart] call MDU_fnc_startDroneAI;
                         };
                     };
                 };

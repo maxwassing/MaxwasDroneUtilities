@@ -6,7 +6,27 @@ All notable additions, balance changes, and **removed features** are tracked her
 
 ## Unreleased / Latest
 
-### Added
+### Added & Fixed (Playtest Polish, Anti-Drone Nets & Swarm Command Overhaul)
+* **Anti-Drone Net Physics (`CamoNet_*` + `Land_Net_Fence_*`), Smart Torn-Net Gap Navigation & Module #12 (`MDU_Module_DroneNet`):**
+  * Intact Arma 3 camo nets (`CamoNet_*` — using `"VIEW"` LOD so vanilla cloth canopies physically catch drones!) and wire mesh fences (`Land_Net_Fence_*`, `Land_SportGround_fence_*`, `Land_IndFnc_*`) now physically entangle/catch diving FPVs (`~66%`, harmless drop + Kevlar visual) OR trigger a premature outer standoff detonation (`~34%` / heavy `AT` & breaching `BLITZ`) that **tears the net panel open** (`mdu_net_torn = true`, JIP-synced) — toggleable via CBA `mdu_ai_camoNetsBlockDrones = true`.
+  * **Smart Gap-Seeking FPV AI (`fn_aiCheckDroneNet.sqf` + `fn_aiFpvStyle.sqf`):** When an intact anti-drone net blocks a target, attacking FPVs probe 8 horizontal perimeter bearings for open entrances or freshly torn net gaps, drop low (`~1.9 m` AGL), and thread straight through the breach! If a cage is 100% sealed, `BLITZ` sacrifices itself on the net to blow a gap open for follow-up FPVs while `STALKER` loiters outside waiting for an opening.
+  * New Eden/Zeus Module #12 **`MDU: Anti-Drone Net Barrier` (`MDU_Module_DroneNet`)** lets mission makers tag custom props as nets or pre-tear specific net panels to craft tactical weak points.
+* **MDU Drone Command Terminal In-Terminal Button, Clickable Individual Drone Roster & Critical Swarm AI Fixes:**
+  * Opening Arma's native UAV Terminal (`RscDisplayAVTerminal`, IDD `160`) while carrying `MDU_UavTerminal_B/O/I` now automatically shows integrated 1-click **`MDU SWARM COMMAND (RCtrl+O)`** and **`DRONE40 CAM`** buttons directly inside the terminal HUD!
+  * Rebuilt `MDU_DroneCmd_Dialog` with **clickable individual drone rows** (plus `< PREV / NEXT >` pagination and 1-click **`LINK DRONE / OPEN CAM`**), automatically highlighting the selected drone and syncing its live 5-category Target Filter checkboxes!
+  * **Fixed Critical `UAVControl` Autonomous AI Lockout:** Previously, merely being connected to a drone in the UAV Terminal (`UAVControl` returns `[player, ""]` — true immediately after Hijack or Drone40 launch!) halted every MDU AI loop. All AI loops (`FPV`, `DROPPER`, `SKIRMISH`, `INTERCEPTOR`, `SCOUT`, `RELAY`, `AMBUSH`, `UGV_HUNTER`) now pause ONLY during active manual piloting (`"DRIVER"`), so terminal-linked drones and `GUNNER` Scout-cam drones reliably obey `ESCORT`, `GUARD`, `STRIKE_HARD`, and `INTERCEPT_AIR` on frame 0 via `mdu_ai_orderGen` & token-safe `mdu_ai_runToken`!
+  * **Role-Safe Target Filtering & Anchor Caps:** `DROPPER` drones now refuse to bomb flying `Air` targets even if `[X] DRONES` is ticked on a mixed swarm, and `ESCORT` (`≤ 200 m`) / `STRIKE_HARD` (`65 m` transit gate → `165 m` sweep → `24 m` hover) strictly obey commanded anchor zones.
+* **Hijacked Drone AR Tag Instant Blue Flip & Anti-Wallhack AR Visor Realism:**
+  * Hijacking a previously tagged enemy drone now flips its AR Visor & RD-1 tag immediately from red `[OPFOR]` → friendly cyan-blue `[BLUFOR]` on frame 0 (and dynamically re-broadcasts to teammates so nobody shoots down captured drones!).
+  * Friendly `SCOUT` UAV ground infantry/vehicle spots no longer place live moving wallhack diamonds on random soldiers — they now render as realistic **static last-known fading rings (~9 s with `±3.5 m` scatter)** while soft RF probability halos remain strictly ephemeral and RF-emitter-only.
+* **Optical Laser Dazzler De-Cheating, Emerald Light-Field Cone & `100 m` Infantry Blinding:**
+  * Mounting `MDU_Antenna_Dazzler` now completely disables RF spectrum scanning (`0` MHz frequencies, `0` compass blips, `0` drone model/range HUD leak, LCD displays `532.0`) so the Dazzler is strictly a line-of-sight optical weapon, never a free RF detector!
+  * Narrowed beam to a realistic `3.0°` *Glare MOUT* expanding emerald optical light-field cone and added **`100 m` infantry dazzling** (`mdu_jammer_dazzlerBlindInfantry = true`, `fn_dazzleUnitLocal.sqf`): blinds/suppresses AI soldiers and produces a bright emerald glare flash (extra intense under NVGs!) on PvP players facing the emitter.
+* **Baba Yaga 14 kg Realistic Single-Payload Visuals & `AMBUSH` Sleeper Hardening:**
+  * Defaulted `MDU_BUNKER_14KG` Baba Yaga to **`1×` heavy 14 kg slung demolition charge** (`2×` only if explicitly set to `2`), stripping any onboard 40mm pylon mags cleanly and adding `Killed`/`Deleted` cleanup handlers so destroyed Baba Yagas never leave floating orphan satchels.
+  * Hardened `fn_aiAmbush.sqf` with early ArmaFPV `engineOn false` stabilization and proper `mdu_ai_style` / `mdu_ai_home` updates on wakeup.
+
+### Added (Previous rc2 Features)
 * **40mm UGL Tube-Launched Folding Drones (`DefendTex Drone40`) & 40mm Laser-Guided Mini-Missile (`Raytheon Pike SAL`, 2000 m):**
   * Zero custom `.p3d` models and zero weapon overrides — plugs automatically into all Vanilla, NAF, CUP, GM, WS, NiArms & JCA 40mm UGLs (`UGL_40x36`, `3UGL_40x36`, `CBA_40mm_M203`, `CBA_40mm_M203_6rnds`, `CBA_40mm_EGLM`, `CBA_40mm_3GL`), with **4 custom 40mm `.paa` tactical icons** and `100×` each stocked in `MDU_Box_EW`:
   * **`MDU_1Rnd_40mm_Drone40_Recon`:** Launches out of any 40mm GL, unfolds mid-air at flight apex with a crisp separation puff & snap into a friendly EO/TI Recon & Laser Designator quadcopter (`SCOUT` AI pushing enemies onto teammates' MDU AR Visors + auto-linking your UAV Terminal!).

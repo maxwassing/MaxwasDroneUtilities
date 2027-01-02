@@ -561,6 +561,15 @@ private _catJam = ["Maxwa's Drone Utilities", "4. Jammer & Anti-Drone Gun"];
 ] call CBA_fnc_addSetting;
 
 [
+    "mdu_jammer_dazzlerBlindInfantry",
+    "CHECKBOX",
+    ["Optical Dazzler: Blind & Suppress Infantry (100m)", "Realistic Glare MOUT emerald light field: shining the Optical Dazzler into enemy AI or PvP soldiers within 100m temporarily blinds/suppresses them (brighter bloom under NVGs!)."],
+    _catJam,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
     "mdu_jammer_netRange",
     "SLIDER",
     ["Anti-Drone Net Tube Max Range (m)", "Maximum effective reach in meters for the disposable twist-to-fire MDU Anti-Drone Net Tube (default 35m; catches RF and Fiber-Optic FPV drones)."],
@@ -745,6 +754,15 @@ private _catAI = ["Maxwa's Drone Utilities", "6. Drone AI & UAV Operator"];
     "mdu_ai_groundReveal",
     "CHECKBOX",
     ["Nearby Ground AI Spot & Engage Drones", "Allows hostile infantry and armed vehicles within realistic close visual/audible range (~140-220m with LOS) to spot active attacking MDU drones and return fire instead of ignoring radarTarget=0 Crocus FPVs."],
+    _catAI,
+    true,
+    1
+] call CBA_fnc_addSetting;
+
+[
+    "mdu_ai_camoNetsBlockDrones",
+    "CHECKBOX",
+    ["Anti-Drone Net Physics (Camo Nets & Mesh Fences)", "Intact Arma 3 camouflage nets (CamoNet_*) and wire mesh fences physically catch/entangle colliding drones or trigger premature outer detonation that tears the net open; smart FPVs probe for open entrances and torn gaps!"],
     _catAI,
     true,
     1

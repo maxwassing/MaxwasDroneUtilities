@@ -36,6 +36,7 @@ class CfgFunctions {
             class aiShareIntel {};
             class aiFindTarget {};
             class aiSteerTo {};
+            class aiCheckDroneNet {};
             class aiDropper {};
             class aiFpvStyle {};
             class aiScout {};

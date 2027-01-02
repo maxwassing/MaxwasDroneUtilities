@@ -22,11 +22,13 @@ import shutil
 import subprocess
 import sys
 import time
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 
 def grab_arma_window(dst: pathlib.Path) -> bool:
-    """Capture the full Arma 3 window client area INCLUDING 2D HUDs, dialogs & overlays!"""
+    """Capture the Arma 3 client framebuffer via Win32 PrintWindow(PW_RENDERFULLCONTENT|PW_CLIENTONLY)
+    so another foreground window NEVER photobombs the screenshot! Falls back to ImageGrab if needed."""
     user32 = ctypes.windll.user32
+    gdi32 = ctypes.windll.gdi32
     try:
         user32.SetProcessDPIAware()
     except Exception:
@@ -49,15 +51,67 @@ def grab_arma_window(dst: pathlib.Path) -> bool:
     rect = ctypes.wintypes.RECT()
     if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
         return False
+    w = rect.right - rect.left
+    h = rect.bottom - rect.top
+    if w < 320 or h < 240:
+        return False
+
+    # 1) DWM PrintWindow capture (captures exact Arma 3 DX11 surface even when occluded!)
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [
+            ('biSize', ctypes.wintypes.DWORD),
+            ('biWidth', ctypes.wintypes.LONG),
+            ('biHeight', ctypes.wintypes.LONG),
+            ('biPlanes', ctypes.wintypes.WORD),
+            ('biBitCount', ctypes.wintypes.WORD),
+            ('biCompression', ctypes.wintypes.DWORD),
+            ('biSizeImage', ctypes.wintypes.DWORD),
+            ('biXPelsPerMeter', ctypes.wintypes.LONG),
+            ('biYPelsPerMeter', ctypes.wintypes.LONG),
+            ('biClrUsed', ctypes.wintypes.DWORD),
+            ('biClrImportant', ctypes.wintypes.DWORD),
+        ]
+
+    hdc_win = user32.GetDC(hwnd)
+    hdc_mem = gdi32.CreateCompatibleDC(hdc_win)
+    hbmp = gdi32.CreateCompatibleBitmap(hdc_win, w, h)
+    old_obj = gdi32.SelectObject(hdc_mem, hbmp)
+    ok_pw = False
+    try:
+        # PW_CLIENTONLY (1) | PW_RENDERFULLCONTENT (2) = 3
+        if user32.PrintWindow(hwnd, hdc_mem, 3):
+            bmi = BITMAPINFOHEADER()
+            bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+            bmi.biWidth = w
+            bmi.biHeight = -h  # top-down DIB
+            bmi.biPlanes = 1
+            bmi.biBitCount = 32
+            bmi.biCompression = 0  # BI_RGB
+            buf = ctypes.create_string_buffer(w * h * 4)
+            if gdi32.GetDIBits(hdc_mem, hbmp, 0, h, buf, ctypes.byref(bmi), 0):
+                img = Image.frombuffer('RGB', (w, h), buf, 'raw', 'BGRX', 0, 1)
+                # Ensure frame isn't blank/black
+                extrema = img.getextrema()
+                if any(hi > 8 for _, hi in extrema):
+                    img.save(dst)
+                    ok_pw = True
+    finally:
+        gdi32.SelectObject(hdc_mem, old_obj)
+        gdi32.DeleteObject(hbmp)
+        gdi32.DeleteDC(hdc_mem)
+        user32.ReleaseDC(hwnd, hdc_win)
+
+    if ok_pw:
+        return True
+
+    # 2) Fallback: bring window forward and use ImageGrab
     pt_tl = ctypes.wintypes.POINT(rect.left, rect.top)
     pt_br = ctypes.wintypes.POINT(rect.right, rect.bottom)
     user32.ClientToScreen(hwnd, ctypes.byref(pt_tl))
     user32.ClientToScreen(hwnd, ctypes.byref(pt_br))
-    if pt_br.x - pt_tl.x < 320 or pt_br.y - pt_tl.y < 240:
-        return False
     try:
         user32.SetForegroundWindow(hwnd)
-        time.sleep(0.12)
+        time.sleep(0.15)
     except Exception:
         pass
     img = ImageGrab.grab(bbox=(pt_tl.x, pt_tl.y, pt_br.x, pt_br.y), all_screens=True)
@@ -319,14 +373,15 @@ SQF_SUITE_AI = r"""
     // -------------------------------------------------------------------------
     // A10: SCOUT + AI UAV OPERATOR (Relay -> Launch -> cutOnDeath!) + Friendly AR Uplink!
     // -------------------------------------------------------------------------
-    // Part A: Friendly Scout spots OPFOR -> sends shared AR tag to player wearing MDU_Goggles_AR!
+    // Part A: Friendly Scout spots OPFOR infantry -> sends ephemeral static ring (mdu_det_arScoutPings, NOT live wallhack diamond in scnPings!)
     player addGoggles "MDU_Goggles_AR";
     mdu_det_scnPings = createHashMap;
+    mdu_det_arScoutPings = [];
     private _opTgt = ["LAB", east, _f, 3, "HOLD", _f] call MDU_SC_spawnSquad;
     _opTgt setCombatMode "BLUE";
     private _fSc = ["LAB", "B_UAV_01_F", west, _f getPos [75, 270], 85, "SCOUT", _f, 120, 450, "ALL"] call MDU_SC_spawnDrone;
     sleep 4.5;
-    private _arUplinkOk = (count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap])) > 0;
+    private _arUplinkOk = ((count (missionNamespace getVariable ["mdu_det_arScoutPings", []])) > 0) && {(count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap])) == 0};
 
     // Part B: OPFOR UAV Operator launches Crocus, then Operator dies -> active drone loses link!
     private _opGrp = createGroup [east, true];
@@ -352,7 +407,7 @@ SQF_SUITE_AI = r"""
             if (!alive _launched || {_launched getVariable ["mdu_jammed", false]} || {_launched getVariable ["mdu_ai_stop", false]}) exitWith {_cutOk = true;};
         };
     };
-    ["A10_Scout_OpCutOnDeath_ArUplink", _arUplinkOk && {!isNull _launched} && {_cutOk}, format ["arTags=%1 launched=%2 cutOnDeath=%3", count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap]), !isNull _launched, _cutOk]] call _chk;
+    ["A10_Scout_OpCutOnDeath_ArUplink", _arUplinkOk && {!isNull _launched} && {_cutOk}, format ["scoutRings=%1 liveTags=%2 launched=%3 cutOnDeath=%4", count (missionNamespace getVariable ["mdu_det_arScoutPings", []]), count (missionNamespace getVariable ["mdu_det_scnPings", createHashMap]), !isNull _launched, _cutOk]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
     sleep 0.6;
 
@@ -486,16 +541,18 @@ SQF_SUITE_AI = r"""
 
     // -------------------------------------------------------------------------
     // A17: LAB 12 FENNEK HMG C-RAM (320m) + REAL ARMAFPV CROCUS UN-CAPTIVE & GROUND AI REVEAL!
+    // (Placed 115m south of _f so A16's lingering SmokeShell cloud never blocks optics!)
     // -------------------------------------------------------------------------
+    private _f17 = _f getPos [115, 180];
     private _fenCls = if (isClass (configFile >> "CfgVehicles" >> "NAF_Fennek_HMG_nfpw")) then {"NAF_Fennek_HMG_nfpw"} else {"B_MRAP_01_hmg_F"};
-    private _fen = ["LAB", _fenCls, _f, west, 90, 7] call MDU_SC_spawnGroundObj;
-    private _sq17 = ["LAB", west, _f getPos [14, 180], 4, "HOLD", _f] call MDU_SC_spawnSquad;
+    private _fen = ["LAB", _fenCls, _f17, west, 90, 7] call MDU_SC_spawnGroundObj;
+    private _sq17 = ["LAB", west, _f17 getPos [14, 180], 4, "HOLD", _f17] call MDU_SC_spawnSquad;
     [_fen, 320, 5, false, false, true, "DRONES", false] call MDU_fnc_startCramAI;
 
     private _fenWpn = ((_fen weaponsTurret [0]) - ["Laserdesignator_mounted", "CMFlareLauncher", "SmokeLauncher"]) param [0, ""];
     private _fenAmmo0 = if (_fenWpn != "") then {_fen ammo _fenWpn} else {0};
 
-    private _croc17 = ["LAB", "O_Crocus_AP", east, _f getPos [145, 70], 34, "STALKER", _f, 140, 420, "ALL"] call MDU_SC_spawnDrone;
+    private _croc17 = ["LAB", "O_Crocus_AP", east, _f17 getPos [145, 70], 34, "STALKER", _f17, 140, 420, "ALL"] call MDU_SC_spawnDrone;
     private _fenFired = false;
     private _infKnew = false;
     private _uncap = false;
@@ -559,6 +616,40 @@ SQF_SUITE_AI = r"""
     sleep 0.45;
     private _babaDmg18 = damage _bh18;
     ["A18_Ambush_Relay_And_BabaYaga14kg", _amb18Silent && {_amb18Woke} && {_rel18Boost} && {_babaHit18} && {_babaDmg18 > 0.25}, format ["ambSil=%1 ambWoke=%2 relBoost=%3 babaHit=%4 houseDmg=%5", _amb18Silent, _amb18Woke, _rel18Boost, _babaHit18, round (_babaDmg18 * 100) / 100]] call _chk;
+    ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.5;
+
+    // -------------------------------------------------------------------------
+    // A19: ANTI-DRONE NETS (CamoNet + Wire Fence) & SMART TORN-NET GAP NAVIGATION ON OREGON!
+    // (Spawned 75m north of _f on fresh flat ground clear of A18's demolished house!)
+    // -------------------------------------------------------------------------
+    private _nP19 = [_f getPos [75, 0], 0, 30, 8] call MDU_SC_findSafeGround;
+    private _netTop19 = createVehicle ["CamoNet_BLUFOR_big_F", _nP19, [], 0, "CAN_COLLIDE"];
+    _netTop19 setPosATL [_nP19 select 0, _nP19 select 1, 0];
+    private _fN19 = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fN19 setDir 0;  _fN19 setPosATL (_nP19 getPos [4.0, 0]);
+    private _fE19 = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fE19 setDir 90; _fE19 setPosATL (_nP19 getPos [4.0, 90]);
+    private _fW19 = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fW19 setDir 90; _fW19 setPosATL (_nP19 getPos [4.0, 270]);
+    private _fS19 = createVehicle ["Land_Net_FenceD_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fS19 setDir 0; _fS19 setPosATL (_nP19 getPos [4.0, 180]);
+    _fS19 setVariable ["mdu_net_torn", true, true];
+    ["LAB", [_netTop19, _fN19, _fE19, _fW19, _fS19], [], []] call MDU_SC_track;
+
+    private _g19 = createGroup [west, true];
+    private _u19 = _g19 createUnit ["B_Soldier_F", _nP19, [], 0, "CAN_COLLIDE"];
+    _u19 setPosATL [_nP19 select 0, _nP19 select 1, 0];
+    doStop _u19;
+    _g19 setCombatMode "BLUE";
+    ["LAB", [_u19], [_g19], []] call MDU_SC_track;
+
+    private _fpv19 = ["LAB", "O_Crocus_AP", east, _nP19 getPos [55, 5], 24, "BLITZ", _nP19, 100, 320, "ALL"] call MDU_SC_spawnDrone;
+    sleep 0.4;
+    (["FIND_GAP", [_fpv19, _u19, (getPosASL _u19) vectorAdd [0, 0, 1.1]]] call MDU_fnc_aiCheckDroneNet) params ["_blk19", "", "_gap19"];
+    private _gapFound19 = _blk19 && {!(_gap19 isEqualTo [])};
+    private _netAct19 = false;
+    for "_i" from 1 to 32 do {
+        sleep 0.5;
+        if (!alive _fpv19 || {_fpv19 getVariable ["mdu_jammed", false]} || {!alive _u19} || {(_netTop19 getVariable ["mdu_net_hits", 0]) > 0}) exitWith {_netAct19 = true;};
+    };
+    ["A19_AntiDroneNets_GapThread_And_Catch", _gapFound19 && {_netAct19}, format ["blk=%1 gapFound=%2 netHits=%3 fpvAlive=%4 unitAlive=%5", _blk19, !(_gap19 isEqualTo []), _netTop19 getVariable ["mdu_net_hits", 0], alive _fpv19, alive _u19]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
 
     diag_log format ["[QA_AI] DONE | PASS=%1 | FAIL=%2 | FPS_START=%3 | FPS_END=%4", _pass, _fail, _fpsStart, round diag_fps];
@@ -878,13 +969,13 @@ SQF_SUITE_GEAR = r"""
     sleep 0.6;
 
     // -------------------------------------------------------------------------
-    // G08: ALL 11/11 EDEN/ZEUS MODULES LIVE INVOCATION!
+    // G08: ALL 12/12 EDEN/ZEUS MODULES LIVE INVOCATION!
     // -------------------------------------------------------------------------
     private _modClasses = [
         "MDU_Module_GiveDetector", "MDU_Module_FiberOptic", "MDU_Module_RegisterDrone",
         "MDU_Module_StaticJammer", "MDU_Module_DroneAI", "MDU_Module_UAVOperator",
         "MDU_Module_DroneSpawner", "MDU_Module_DroneAlarm", "MDU_Module_CRAM",
-        "MDU_Module_EWSpecialist", "MDU_Module_LaserTurret"
+        "MDU_Module_EWSpecialist", "MDU_Module_LaserTurret", "MDU_Module_DroneNet"
     ];
     private _modCfgOk = (_modClasses findIf {!isClass (configFile >> "CfgVehicles" >> _x)}) < 0;
 
@@ -925,6 +1016,8 @@ SQF_SUITE_GEAR = r"""
     [_lg, [_mOp], true] call MDU_fnc_moduleUAVOperator;
     [_lg, [_mEw], true] call MDU_fnc_moduleEWSpecialist;
     [_lg, [], true] call MDU_fnc_moduleDroneSpawner;
+    _lg setVariable ["NetState", "INTACT"];
+    [_lg, [_mPole], true] call MDU_fnc_moduleDroneNet;
     sleep 1.2;
     private _spNew = (allUnitsUAV - _uavPreSp) select {alive _x};
     {["LAB", [_x] + (crew _x), [group driver _x], []] call MDU_SC_track;} forEach _spNew;
@@ -939,9 +1032,10 @@ SQF_SUITE_GEAR = r"""
         {!(_spNew isEqualTo [])} &&
         {_mCram getVariable ["mdu_cram_running", false]} &&
         {_mHel getVariable ["mdu_hel_running", false]} &&
-        {_mEw getVariable ["mdu_ew_specActive", false]};
+        {_mEw getVariable ["mdu_ew_specActive", false]} &&
+        {_mPole getVariable ["mdu_isDroneNet", false]};
 
-    ["G08_All11Modules_LiveInvoke", _modCfgOk && {_mEffectsOk}, format ["cfg11=%1 det=%2 fo=%3 reg=%4 jam=%5 ai=%6 sp=%7 cram=%8 hel=%9 ew=%10", _modCfgOk, ("MDU_DroneDetector" in (items _mMan)), _mDrn getVariable ["mdu_isFiberOptic", false], _mVeh getVariable ["mdu_isDrone", false], _mJamOn, _mAiDrn getVariable ["mdu_ai_running", false], count _spNew, _mCram getVariable ["mdu_cram_running", false], _mHel getVariable ["mdu_hel_running", false], _mEw getVariable ["mdu_ew_specActive", false]]] call _chk;
+    ["G08_All12Modules_LiveInvoke", _modCfgOk && {_mEffectsOk}, format ["cfg12=%1 det=%2 fo=%3 reg=%4 jam=%5 ai=%6 sp=%7 cram=%8 hel=%9 ew=%10 net=%11", _modCfgOk, ("MDU_DroneDetector" in (items _mMan)), _mDrn getVariable ["mdu_isFiberOptic", false], _mVeh getVariable ["mdu_isDrone", false], _mJamOn, _mAiDrn getVariable ["mdu_ai_running", false], count _spNew, _mCram getVariable ["mdu_cram_running", false], _mHel getVariable ["mdu_hel_running", false], _mEw getVariable ["mdu_ew_specActive", false], _mPole getVariable ["mdu_isDroneNet", false]]] call _chk;
     ["LAB", true] call MDU_SC_cleanup;
     sleep 0.6;
 
@@ -1043,6 +1137,7 @@ SQF_SUITE_GEAR = r"""
 
     private _fakeProj = createVehicle ["MDU_Ammo_NetLauncher", _pPos vectorAdd [0, 0, 1.4], [], 0, "CAN_COLLIDE"];
     ["ace_firedPlayer", [player, "Throw", "MDU_NetLauncher_Muzzle", "MDU_NetLauncher_Muzzle", "MDU_Ammo_NetLauncher", "MDU_NetLauncher_Tube", _fakeProj]] call CBA_fnc_localEvent;
+    sleep 0.08;
     private _projDeleted = isNull _fakeProj;
     sleep 0.28;
     [player, _oNet, _dNet, objNull] call MDU_fnc_fireNetLauncher;
@@ -1126,6 +1221,141 @@ SQF_SUITE_GEAR = r"""
 
     ["G13_40mm_Drone40_Pike_And_GlCrate", _glFitOk && {_glCrateOk} && {_d40SpawnOk} && {_pkOk13}, format ["wpn=%1 fit=%2 crate=%3 d40=%4 pikeHit=%5(dmg=%6,hitPt=%7)", _glWpn, _glFitOk, _glCrateOk, count _d40G13, _pkOk13, round ((damage _pkTgt) * 100) / 100, round (_pkMax13 * 100) / 100]] call _chk;
 
+    // -------------------------------------------------------------------------
+    // G14: PHYSICAL UI CLICKABLE ROSTER + HIJACK BLUE AR TAG FLIP + NO-WALLHACK SCOUT +
+    //      DE-CHEATED DAZZLER (0 RF + 100m INF BLIND) + BABA YAGA PELICAN vs TURA VISUALS!
+    // -------------------------------------------------------------------------
+    ["KIT_5_COMMANDER"] call MDU_SC_fnc_equipKit;
+    player setPosATL _p0;
+    player setDir 85;
+    player switchCamera "INTERNAL";
+    mdu_det_scnPings = createHashMap;
+    mdu_det_arScoutPings = [];
+
+    // 1) Hijack previously RED-tagged OPFOR drone -> AR tag MUST flip from "OPFOR" -> "BLUFOR" on frame 0!
+    private _hjDrn = ["LAB", "O_Crocus_AP", east, _p0 getPos [55, 85], 24] call MDU_SC_spawnHoverTarget;
+    private _hjKey = if (isMultiplayer) then {netId _hjDrn} else {str _hjDrn};
+    if (_hjKey == "" || {_hjKey == "0:0"}) then {_hjKey = str _hjDrn;};
+    mdu_det_scnPings set [_hjKey, [_hjDrn, diag_tickTime + 120, "OPFOR", [1, 0.34, 0.28, 1], "Crocus AP", "FPV", "FPV"]];
+    [_hjDrn, player] call MDU_fnc_hijackDroneServer;
+    private _hjWait = diag_tickTime + 4.5;
+    waitUntil {sleep 0.15; ((side group _hjDrn) isEqualTo west) || {diag_tickTime > _hjWait}};
+    sleep 0.45;
+    private _tagAfter = mdu_det_scnPings getOrDefault [_hjKey, []];
+    private _tagFlippedBlue = (!(_tagAfter isEqualTo [])) && {((_tagAfter select 2) == "BLUFOR")};
+
+    // 2) Scout ground infantry spot MUST go into ephemeral static mdu_det_arScoutPings (NOT live wallhack scnPings!)
+    private _scInfG = createGroup [east, true];
+    private _scInf = _scInfG createUnit ["O_Soldier_F", _p0 getPos [75, 110], [], 0, "NONE"];
+    ["LAB", [_scInf], [_scInfG], []] call MDU_SC_track;
+    private _preScnCnt = count mdu_det_scnPings;
+    [_scInf, _hjDrn, "OPFOR", [1, 0.34, 0.28, 1], "Rifleman", "INF", "INF", 24, 1500] call MDU_fnc_receiveSharedArTag;
+    private _noInfWallhack = (count mdu_det_scnPings == _preScnCnt) && {(count mdu_det_arScoutPings) >= 1};
+
+    // 3) Connected-terminal drone stays running AI + Physical UI click on clickable roster rows!
+    private _rD2 = ["LAB", "B_UAV_02_lxWS", west, _p0 getPos [70, 65], 32, "SKIRMISH", _p0, 120, 350, "ALL"] call MDU_SC_spawnDrone;
+    private _rD3 = ["LAB", "B_UAV_01_F",    west, _p0 getPos [85, 105], 45, "SCOUT",    _p0, 120, 400, "ALL"] call MDU_SC_spawnDrone;
+    sleep 0.5;
+    player connectTerminalToUAV _hjDrn;
+    [_hjDrn, "ESCORT", player, objNull] call MDU_fnc_issueDroneOrder;
+    sleep 0.55;
+    private _connStillRunning = (_hjDrn getVariable ["mdu_ai_running", false]) && {((getConnectedUAV player) isEqualTo _hjDrn)};
+
+    hintSilent "";
+    mdu_cmd_targetMask = [true, true, false, true, true];
+    [] call MDU_fnc_openDroneCommand;
+    sleep 0.4;
+    private _cmdD = findDisplay 94707;
+    private _row1Ok = (!isNull _cmdD) && {!isNull (_cmdD displayCtrl 94815)} && {!isNull (_cmdD displayCtrl 94816)};
+    private _clickedRowOk = false;
+    private _clickedMaskOk = false;
+    if (_row1Ok) then {
+        private _preSel = missionNamespace getVariable ["mdu_cmd_selectedDrone", objNull];
+        (_cmdD displayCtrl 94816) ctrlActivate true; // Full user-click simulation on row #2!
+        sleep 0.25;
+        private _postSel = missionNamespace getVariable ["mdu_cmd_selectedDrone", objNull];
+        _clickedRowOk = (!isNull _postSel) && {!(_postSel isEqualTo _preSel)} && {!(missionNamespace getVariable ["mdu_cmd_uiAllSwarm", true])};
+        // Full user-click simulation on Heavy Armor filter button (94832) for selected drone!
+        (_cmdD displayCtrl 94832) ctrlActivate true;
+        sleep 0.25;
+        private _mPost = _postSel getVariable ["mdu_ai_targetMask", []];
+        _clickedMaskOk = (!(_mPost isEqualTo [])) && {(_mPost param [2, false])};
+    };
+    diag_log "[QA_SNAP] qa_11_clickable_swarm_panel.png";
+    sleep 1.4;
+    if (!isNull (findDisplay 94707)) then {closeDialog 0;};
+    player connectTerminalToUAV objNull;
+    ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.5;
+
+    // 4) Macro close-up visual check: AL-6 Pelican (O_UAV_06_F) carrying 1x 14kg olive ordnance charge visibly slung between landing skids!
+    private _pel14 = ["LAB", "O_UAV_06_F",            east, _p0 getPos [14, 85], 25, "DROPPER", _p0 getPos [14, 85], 20, 50, "ALL", false, true, false, "MDU_BUNKER_14KG"] call MDU_SC_spawnDrone;
+    private _tur14 = ["LAB", "O_Tura_UAV_02_IED_lxWS",east, _p0 getPos [14, 95], 25, "DROPPER", _p0 getPos [14, 95], 20, 50, "ALL", false, true, false, "MDU_BUNKER_14KG"] call MDU_SC_spawnDrone;
+    sleep 0.65;
+    private _tura40Stripped = (count (magazines _tur14)) == 0;
+    private _pelB = _pel14 getVariable ["mdu_dropper_carriedBomb", objNull];
+    private _turB = _tur14 getVariable ["mdu_dropper_carriedBomb", objNull];
+    private _pelBombOk = (!isNull _pelB) && {(_pelB distance _pel14) < 1.5} && {!isNull _turB} && {(_turB distance _tur14) < 1.5};
+    private _pelP = (_p0 getPos [14, 85]) vectorAdd [0, 0, 6.0];
+    _pel14 setPosATL _pelP; _pel14 setDir 270; _pel14 setVectorUp [0, 0, 1]; _pel14 setVelocity [0, 0, 0];
+    sleep 0.08;
+    _pel14 enableSimulation false; _tur14 enableSimulation false;
+    private _cam14 = "camera" camCreate (getPosATL _pel14);
+    _cam14 cameraEffect ["internal", "back"];
+    _cam14 camSetTarget _pel14;
+    _cam14 camSetRelPos [0.6, 2.8, -0.45];
+    _cam14 camSetFov 0.62;
+    _cam14 camCommit 0;
+    hintSilent "";
+    sleep 0.4;
+    screenshot "qa_12_baba_yaga_pelican_vs_tura.png";
+    sleep 0.9;
+    diag_log "[QA_SNAP] qa_12_baba_yaga_pelican_vs_tura.png";
+    sleep 1.2;
+    _pel14 enableSimulation true; _tur14 enableSimulation true;
+    _cam14 cameraEffect ["terminate", "back"];
+    camDestroy _cam14;
+    ["LAB", true] call MDU_SC_cleanup;
+    sleep 0.5;
+
+    // 5) De-Cheated Optical Laser Dazzler (0 RF scan, LCD=532.0, emerald light-field cone + 100m AI infantry blind!) + Anti-Drone Net visual!
+    ["KIT_3_JAMMER"] call MDU_SC_fnc_equipKit;
+    player selectWeapon "MDU_EW_Gun";
+    player addHandgunItem "MDU_Antenna_Dazzler";
+    private _dzInfG = createGroup [east, true];
+    private _dzInf = _dzInfG createUnit ["O_Soldier_F", _p0 getPos [38, 85], [], 0, "CAN_COLLIDE"];
+    _dzInf setDir 265;
+    _dzInf setSkill ["aimingAccuracy", 0.65];
+    doStop _dzInf;
+    _dzInfG setCombatMode "BLUE";
+    private _dzNet = createVehicle ["CamoNet_BLUFOR_big_F", _p0 getPos [38, 85], [], 0, "CAN_COLLIDE"];
+    _dzNet setPosATL (_p0 getPos [38, 85]);
+    ["LAB", [_dzInf, _dzNet], [_dzInfG], []] call MDU_SC_track;
+
+    player setDir 85;
+    // Real fn_drawLasers3D schema: [active, kind, targetObj, heat, maxLen]
+    player setVariable ["mdu_laser_beam", [true, "DAZZLER", _dzInf, 0.75, 300], true];
+    [_dzInf, player, 2.5] call MDU_fnc_dazzleUnitLocal;
+    mdu_ew_lastScanMhz = 0;
+    [] call MDU_fnc_updateSpectrumDevice;
+    private _dazNoRf = (missionNamespace getVariable ["mdu_ew_lastScanMhz", 0]) == 0;
+    private _dazBlindOk = (_dzInf skill "aimingAccuracy") < 0.30;
+    private _cam13 = "camera" camCreate ((_p0 getPos [4.5, 225]) vectorAdd [0, 0, 2.6]);
+    _cam13 cameraEffect ["internal", "back"];
+    _cam13 camSetTarget ((getPosATL _dzNet) vectorAdd [0, 0, 1.6]);
+    _cam13 camSetFov 0.78;
+    _cam13 camCommit 0;
+    hintSilent "";
+    sleep 0.45;
+    diag_log "[QA_SNAP] qa_13_dazzler_lightfield_and_nets.png";
+    sleep 1.4;
+    player setVariable ["mdu_laser_beam", [false], true];
+    _cam13 cameraEffect ["terminate", "back"];
+    camDestroy _cam13;
+    ["LAB", true] call MDU_SC_cleanup;
+
+    ["G14_HijackTag_ClickableUI_DazzlerNoRF_BabaYaga", _tagFlippedBlue && {_noInfWallhack} && {_connStillRunning} && {_clickedRowOk} && {_clickedMaskOk} && {_tura40Stripped} && {_pelBombOk} && {_dazNoRf} && {_dazBlindOk}, format ["blueTag=%1 noWallhack=%2 connAI=%3 clickRow=%4 clickMask=%5 turaStrip=%6 pelBomb=%7 dazNoRf=%8 dazBlind=%9", _tagFlippedBlue, _noInfWallhack, _connStillRunning, _clickedRowOk, _clickedMaskOk, _tura40Stripped, _pelBombOk, _dazNoRf, _dazBlindOk]] call _chk;
+
     diag_log format ["[QA_GEAR] DONE | PASS=%1 | FAIL=%2 | FPS=%3", _pass, _fail, round diag_fps];
     sleep 0.5;
     endMission "END1";
@@ -1176,8 +1406,13 @@ def run_suite(name: str, tag: str, sqf_code: str, timeout_s: int = 380) -> tuple
                     if fname and fname not in snapped:
                         snapped.add(fname)
                         dst = ART_DIR / fname
-                        ok = grab_arma_window(dst)
-                        print(f'[{tag}] Captured full-HUD screenshot -> {dst.name} (ok={ok})')
+                        native_hits = list(prof.rglob(fname))
+                        if native_hits:
+                            shutil.copy2(native_hits[0], dst)
+                            print(f'[{tag}] Captured NATIVE GPU screenshot -> {dst.name} (ok=True)')
+                        else:
+                            ok = grab_arma_window(dst)
+                            print(f'[{tag}] Captured full-HUD screenshot -> {dst.name} (ok={ok})')
             if f'[{tag}] DONE' in txt:
                 done = True
                 break

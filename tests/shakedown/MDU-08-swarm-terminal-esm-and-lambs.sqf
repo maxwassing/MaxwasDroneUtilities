@@ -80,7 +80,7 @@ private _p1Pos = AGLToASL [2800, 2000, 0];
     ["server", { !((_this select 0) getVariable ["mdu_ai_running", true]) && {((_this select 0) getVariable ["mdu_ai_order", ""]) == "MANUAL"} }, "==", true, "Drone returned cleanly to MANUAL control", 6, [_d]] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
-["Friendly Scout Drone pushes spotted OPFOR target directly to p1 MDU AR Visor", {
+["Friendly Scout Drone pushes ephemeral static last-known ring (no live infantry wallhack!) to p1 MDU AR Visor", {
     private _scout = ["B_UAV_01_F", AGLToASL [2800, 2120, 65], west, false] call (_lib get "spawnAirDrone");
     private _opfGrp = createGroup [east, true];
     private _opfUnit = _opfGrp createUnit ["O_Soldier_F", [2800, 2220, 0], [], 0, "NONE"];
@@ -92,7 +92,7 @@ private _p1Pos = AGLToASL [2800, 2000, 0];
         if (!isNull _o) then {deleteVehicle _o;};
     }, [_scout, _opfUnit]] call skd_fnc_cleanup;
 
-    ["p1", { mdu_det_scnPings = createHashMap; true }] call skd_fnc_on;
+    ["p1", { mdu_det_scnPings = createHashMap; mdu_det_arScoutPings = []; true }] call skd_fnc_on;
 
     ["server", {
         params ["_s", "_p"];
@@ -102,12 +102,10 @@ private _p1Pos = AGLToASL [2800, 2000, 0];
     }, [_scout, ["p1", { player }] call skd_fnc_on]] call skd_fnc_on;
 
     ["p1", {
-        params ["_tgt"];
-        private _pings = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
-        private _hit = false;
-        { if ((_y param [0, objNull]) isEqualTo _tgt) exitWith { _hit = true; }; } forEach _pings;
-        _hit
-    }, "==", true, "p1 received live 3D AR Visor target tag from Friendly Scout Drone", 12, [_opfUnit]] call skd_fnc_expectOn;
+        private _rings = missionNamespace getVariable ["mdu_det_arScoutPings", []];
+        private _live = missionNamespace getVariable ["mdu_det_scnPings", createHashMap];
+        (count _rings > 0) && {count _live == 0}
+    }, "==", true, "p1 received ephemeral static Scout ring (and ZERO live infantry wallhack diamond!)", 12] call skd_fnc_expectOn;
 }] call skd_fnc_step;
 
 ["Jammer ESM (client sees OPFOR static jammer at 2.5x) & OPFOR AI EW Specialist fixes p1 Overdrive Jammer (+ LAMBS check)", {

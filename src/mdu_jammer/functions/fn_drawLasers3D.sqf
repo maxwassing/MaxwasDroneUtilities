@@ -139,6 +139,22 @@ if (_spawnFx) then {mdu_laser_lastFx = _now;};
                 };
                 drawLine3D [_aAGL, _eAGL, _glowCol, _glowW];
                 drawLine3D [_aAGL, _eAGL, _coreCol, _coreW];
+
+                // Realistic Glare MOUT expanding emerald optical light-field cone (4 faint radial rays + bright lens halo!)
+                if (!_isHel) then {
+                    private _fDist = (_len min 95);
+                    private _rV = _dir vectorCrossProduct [0, 0, 1];
+                    if (vectorMagnitude _rV < 0.05) then {_rV = [1, 0, 0];} else {_rV = vectorNormalized _rV;};
+                    private _uV = vectorNormalized (_rV vectorCrossProduct _dir);
+                    private _spread = _fDist * 0.068; // ~4 deg visible optical glare field
+                    private _fieldCol = [0.16, 1.0, 0.38, if (_visMode >= 2) then {0.26} else {0.17}];
+                    private _fEndBase = _anchorASL vectorAdd (_dir vectorMultiply _fDist);
+                    {
+                        _x params ["_sx", "_sy"];
+                        private _fe = ASLToAGL (_fEndBase vectorAdd (_rV vectorMultiply (_sx * _spread)) vectorAdd (_uV vectorMultiply (_sy * _spread)));
+                        drawLine3D [_aAGL, _fe, _fieldCol, 4.5];
+                    } forEach [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                };
             } else {
                 // Mode 0 (IR-Only + Target Sparks): naked eye sees NO beam in air, only the scorching hot-spot dot on target!
                 if (_heat >= 0.15 && {!(_hitASL isEqualTo [])}) then {

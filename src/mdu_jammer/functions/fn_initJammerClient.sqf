@@ -216,6 +216,46 @@ addMissionEventHandler ["Draw3D", {
                 mdu_lastSyncedUav = _cu;
                 player setVariable ["mdu_linkedUav", _cu, true];
             };
+
+            // Inject 1-click [MDU SWARM COMMAND PANEL] button directly inside Arma's UAV Terminal (RscDisplayAVTerminal, IDD 160)!
+            private _avDisp = findDisplay 160;
+            if (!isNull _avDisp && {[player] call MDU_fnc_hasMduTerminal}) then {
+                private _btnSwarm = _avDisp displayCtrl 94890;
+                if (isNull _btnSwarm) then {
+                    private _b1 = _avDisp ctrlCreate ["MDU_RscButton", 94890];
+                    _b1 ctrlSetPosition [safeZoneX + safeZoneW * 0.34, safeZoneY + safeZoneH * 0.008, safeZoneW * 0.21, safeZoneH * 0.036];
+                    _b1 ctrlSetBackgroundColor [0.09, 0.34, 0.22, 0.96];
+                    _b1 ctrlSetTextColor [0.86, 1.00, 0.92, 1];
+                    _b1 ctrlSetFontHeight (0.022 * safeZoneH);
+                    _b1 ctrlSetText "MDU SWARM COMMAND (RCtrl+O)";
+                    _b1 ctrlSetTooltip "Open the clickable MDU Drone Swarm Command Panel (select individual drones, 5 Target Filters, Escort, Hard Strike, Scout Cam Strike)";
+                    _b1 ctrlAddEventHandler ["ButtonClick", {
+                        private _d160 = findDisplay 160;
+                        if (!isNull _d160) then {_d160 closeDisplay 2;};
+                        [] spawn {
+                            uiSleep 0.05;
+                            [] call MDU_fnc_openDroneCommand;
+                        };
+                    }];
+                    _b1 ctrlCommit 0;
+
+                    private _b2 = _avDisp ctrlCreate ["MDU_RscButton", 94891];
+                    _b2 ctrlSetPosition [safeZoneX + safeZoneW * 0.556, safeZoneY + safeZoneH * 0.008, safeZoneW * 0.145, safeZoneH * 0.036];
+                    _b2 ctrlSetFontHeight (0.019 * safeZoneH);
+                    _b2 ctrlSetTooltip "Arm/Disarm 2-Man Launch-Tube Camera for next friendly 40mm Drone40 fired within 35m";
+                    _b2 ctrlAddEventHandler ["ButtonClick", {
+                        [] call MDU_fnc_toggleDrone40CamLink;
+                    }];
+                    _b2 ctrlCommit 0;
+                };
+                private _b2Upd = _avDisp displayCtrl 94891;
+                if (!isNull _b2Upd) then {
+                    private _armed = player getVariable ["mdu_gl_watchNextDrone40", false];
+                    _b2Upd ctrlSetText (if (_armed) then {"DRONE40 CAM: ARMED"} else {"DRONE40 CAM: OFF"});
+                    _b2Upd ctrlSetBackgroundColor (if (_armed) then {[0.08, 0.34, 0.42, 0.96]} else {[0.10, 0.14, 0.16, 0.90]});
+                    _b2Upd ctrlCommit 0;
+                };
+            };
         };
         [] call MDU_fnc_updateJammerClient;
         [] call MDU_fnc_updateEmpGun;

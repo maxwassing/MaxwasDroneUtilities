@@ -88,13 +88,21 @@ _drone addEventHandler ["Killed", {
     };
 }];
 
+private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
+private _seenOrdGen = _drone getVariable ["mdu_ai_orderGen", 0];
+private _prevASL = getPosASL _drone;
+private _netGapASL = [];
+private _netBreachASL = [];
+private _netCheckAt = -999;
+
 private _isStopped = {
     isNull _drone ||
     {!alive _drone} ||
+    {(_drone getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_drone getVariable ["mdu_ai_stop", false]} ||
     {_drone getVariable ["mdu_jammed", false]} ||
     {_drone getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _drone) param [0, objNull])}
+    {private _uc = UAVControl _drone; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -106,10 +114,37 @@ while {!(call _isStopped)} do {
             [_drone, _reArgs select 0, _reArgs select 1, true] remoteExecCall ["MDU_fnc_startDroneAI", _drone];
         };
     };
+
+    // Physical Anti-Drone Net collision check (CamoNet_* overhead canopy + Land_Net_Fence_* wire cages!)
+    private _curASLNow = getPosASL _drone;
+    private _netHit = false;
+    if (((getPosATL _drone) select 2) < 28) then {
+        private _forceTearNow = !(_netBreachASL isEqualTo []) && {(_curASLNow distance _netBreachASL) < 7.0};
+        _netHit = ["CHECK_HIT", [_drone, _prevASL, _curASLNow, _warhead, _forceTearNow]] call MDU_fnc_aiCheckDroneNet;
+    };
+    _prevASL = _curASLNow;
+    if (_netHit) then {
+        sleep 0.10;
+    } else {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false], ["_searchCap", 0]];
+
+    // Immediate frame-0 interrupt when commander issues a new Swarm Command order!
+    private _ordGen = _drone getVariable ["mdu_ai_orderGen", 0];
+    if (_ordGen != _seenOrdGen) then {
+        _seenOrdGen = _ordGen;
+        _target = objNull;
+        _netGapASL = [];
+        _netBreachASL = [];
+        _overshootUntil = -1;
+        _losLostAt = -1;
+        _staggerUntil = -1;
+        _committing = !_isStalker;
+        _drone setVariable ["mdu_fpv_committing", false, false];
+        _drone setVariable ["mdu_fpv_target", objNull, false];
+    };
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 22 * _orbitDir) mod 360;
@@ -121,21 +156,29 @@ while {!(call _isStopped)} do {
         [_drone, _side, 165] call MDU_fnc_aiAlertGround;
         if (_holdFire || {_transitOnly} || {time < (_drone getVariable ["mdu_ai_dazzledUntil", -999])}) then {
             _target = objNull;
+            _netGapASL = [];
+            _netBreachASL = [];
             _drone setVariable ["mdu_fpv_committing", false, false];
             _drone setVariable ["mdu_fpv_target", objNull, false];
         } else {
             if (!isNull _forceTgt && {_forceTgt isNotEqualTo _target}) then {
                 _target = _forceTgt;
                 _committing = true;
+                _netGapASL = [];
+                _netBreachASL = [];
                 _drone setVariable ["mdu_fpv_target", _target, false];
             } else {
-                if (isNull _target || {!alive _target} || {(_drone distance _target) > (_detectRange * 1.6)}) then {
-                    _target = [_drone, _side, _detectRange, _targetFilter, false] call MDU_fnc_aiFindTarget;
+                private _effDetect = if (_searchCap > 0) then {_detectRange min _searchCap} else {_detectRange};
+                private _outOfAnchor = (_searchCap > 0) && {!isNull _target} && {(_target distance2D _curCenter) > (_searchCap * 1.25)};
+                if (isNull _target || {!alive _target} || {_outOfAnchor} || {(_drone distance _target) > (_effDetect * 1.6)}) then {
+                    _target = [_drone, _side, _effDetect, _targetFilter, false] call MDU_fnc_aiFindTarget;
                     _stalkStart = -1;
                     _losLostAt = -1;
                     _lastKnownASL = [];
                     _overshootUntil = -1;
                     _staggerUntil = -1;
+                    _netGapASL = [];
+                    _netBreachASL = [];
                     _committing = !_isStalker;
                     _drone setVariable ["mdu_fpv_committing", false, false];
                     _drone setVariable ["mdu_fpv_target", _target, false];
@@ -396,33 +439,69 @@ while {!(call _isStopped)} do {
                                     [_drone, _overshootGoalASL, 24, 0.18, true] call MDU_fnc_aiSteerTo;
                                     sleep 0.10;
                                 } else {
-                                    // Fast progressive dive speed: 28 m/s cruise approach -> up to 38-42 m/s terminal dive!
-                                    private _diveSpd = if (_dist > 180) then {
-                                        28
-                                    } else {
-                                        if (_dist < 18) then {
-                                            (_maxAttackSpeed min 32)
+                                    // Smart Anti-Drone Net gap / torn-net navigation!
+                                    if (_dist < 85 && {(_now - _netCheckAt) >= 0.55}) then {
+                                        _netCheckAt = _now;
+                                        (["FIND_GAP", [_drone, _target, _tASL]] call MDU_fnc_aiCheckDroneNet) params ["_blkByNet", "_blkNetObj", "_foundGap", "_hitNetASL"];
+                                        if (_blkByNet) then {
+                                            if !(_foundGap isEqualTo []) then {
+                                                _netGapASL = _foundGap;
+                                                _netBreachASL = [];
+                                            } else {
+                                                _netGapASL = [];
+                                                _netBreachASL = if (!_isStalker) then {_hitNetASL} else {[]};
+                                            };
                                         } else {
-                                            private _ramp = 1 - (((_dist - 18) / 162) min 1);
-                                            28 + ((_maxAttackSpeed - 28) * _ramp)
-                                        }
+                                            _netGapASL = [];
+                                            _netBreachASL = [];
+                                        };
                                     };
 
-                                    private _relayBoost = time < (_drone getVariable ["mdu_ai_relayBoostUntil", -999]);
-                                    private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 18)) min (if (_relayBoost) then {0.58} else {0.48})));
-                                    // Unassisted FPVs without a Relay Drone have mild organic terminal wobble; Relay-linked FPVs fly razor-sharp!
-                                    if (!_relayBoost && {_dist > 5} && {_dist < 40}) then {
-                                        private _wob = 0.55;
-                                        _tLead = _tLead vectorAdd [_wob * sin (_now * 190), _wob * cos (_now * 165), 0];
-                                    };
-                                    // Smooth glide-slope descending directly onto target by 24m out so nose aligns cleanly!
-                                    private _glideOffset = if (_dist > 24) then {((_dist - 24) * 0.22) min 22} else {0};
-                                    private _minZ = ((getTerrainHeightASL _tLead) + 0.85) max ((_tLead select 2) + _glideOffset);
-                                    _tLead set [2, (_tLead select 2) max _minZ];
+                                    if !(_netGapASL isEqualTo []) then {
+                                        // Thread low (~2.0m AGL) right through the open entrance or torn net gap!
+                                        private _gapDist = _dASL distance _netGapASL;
+                                        if (_gapDist < 3.5) then {
+                                            _netGapASL = [];
+                                            [_drone, _tASL, 22, 0.42, false] call MDU_fnc_aiSteerTo;
+                                        } else {
+                                            [_drone, _netGapASL, (18 min _maxAttackSpeed), 0.36, (_gapDist > 14)] call MDU_fnc_aiSteerTo;
+                                        };
+                                        sleep 0.05;
+                                    } else {
+                                        if !(_netBreachASL isEqualTo []) then {
+                                            // 100% sealed net cage: BLITZ deliberately slams into the net canopy to tear a breach open for follow-up FPVs!
+                                            [_drone, _netBreachASL, (_maxAttackSpeed min 32), 0.38, false] call MDU_fnc_aiSteerTo;
+                                            sleep 0.04;
+                                        } else {
+                                            // Fast progressive dive speed: 28 m/s cruise approach -> up to 38-42 m/s terminal dive!
+                                            private _diveSpd = if (_dist > 180) then {
+                                                28
+                                            } else {
+                                                if (_dist < 18) then {
+                                                    (_maxAttackSpeed min 32)
+                                                } else {
+                                                    private _ramp = 1 - (((_dist - 18) / 162) min 1);
+                                                    28 + ((_maxAttackSpeed - 28) * _ramp)
+                                                }
+                                            };
 
-                                    private _avoidObs = (_dist > 18);
-                                    [_drone, _tLead, _diveSpd, if (_dist < 22) then {0.44} else {0.34}, _avoidObs] call MDU_fnc_aiSteerTo;
-                                    sleep (if (_dist < 20) then {0.03} else {0.05});
+                                            private _relayBoost = time < (_drone getVariable ["mdu_ai_relayBoostUntil", -999]);
+                                            private _tLead = _tASL vectorAdd ((velocity _target) vectorMultiply ((_dist / (_diveSpd max 18)) min (if (_relayBoost) then {0.58} else {0.48})));
+                                            // Unassisted FPVs without a Relay Drone have mild organic terminal wobble; Relay-linked FPVs fly razor-sharp!
+                                            if (!_relayBoost && {_dist > 5} && {_dist < 40}) then {
+                                                private _wob = 0.55;
+                                                _tLead = _tLead vectorAdd [_wob * sin (_now * 190), _wob * cos (_now * 165), 0];
+                                            };
+                                            // Smooth glide-slope descending directly onto target by 24m out so nose aligns cleanly!
+                                            private _glideOffset = if (_dist > 24) then {((_dist - 24) * 0.22) min 22} else {0};
+                                            private _minZ = ((getTerrainHeightASL _tLead) + 0.85) max ((_tLead select 2) + _glideOffset);
+                                            _tLead set [2, (_tLead select 2) max _minZ];
+
+                                            private _avoidObs = (_dist > 18);
+                                            [_drone, _tLead, _diveSpd, if (_dist < 22) then {0.44} else {0.34}, _avoidObs] call MDU_fnc_aiSteerTo;
+                                            sleep (if (_dist < 20) then {0.03} else {0.05});
+                                        };
+                                    };
                                 };
                             };
                         };
@@ -431,9 +510,10 @@ while {!(call _isStopped)} do {
             };
         };
     };
+    };
 };
 
-if (!isNull _drone && {!_handedOff}) then {
+if (!isNull _drone && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {
     _drone setVariable ["mdu_fpv_committing", false, false];
     _drone setVariable ["mdu_ai_running", false, true];
 };

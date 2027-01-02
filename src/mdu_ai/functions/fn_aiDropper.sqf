@@ -42,11 +42,23 @@ private _realDropWpn = "";
     };
 } forEach _onboardWpns;
 
-// Heavy 14 kg Baba Yaga overrides light 40mm pylon ordnance and carries 1-2 heavy slung demolition charges!
+// Heavy 14 kg Baba Yaga overrides light 40mm pylon ordnance (strips Tura 40mm mags cleanly so it carries ONLY its 14 kg slung charge!)
+// Realistic default: 1x heavy 14 kg bomb (or 2x only if explicitly configured with payload == 2).
 private _usesRealWeapon = (!_isBunkerBuster) && {_realDropWpn != ""};
 if (_isBunkerBuster) then {
-    _payload = (_payload max 1) min 2;
+    _payload = if (_payload == 2) then {2} else {1};
     _drone setVariable ["mdu_ai_bunkerBuster", true, true];
+    if (_realDropWpn != "") then {
+        private _comp40 = (getArray (configFile >> "CfgWeapons" >> _realDropWpn >> "magazines")) apply {toLower _x};
+        {
+            if ((toLower _x) in _comp40) then {
+                _drone removeMagazineGlobal _x;
+                _drone removeMagazineTurret [_x, [0]];
+                _drone removeMagazineTurret [_x, [-1]];
+            };
+        } forEach +(magazines _drone);
+        _drone setAmmo [_realDropWpn, 0];
+    };
 } else {
     _drone setVariable ["mdu_ai_bunkerBuster", false, true];
 };
@@ -60,16 +72,37 @@ private _getRealAmmoLeft = {
     (_inTube max 0) max _magCnt
 };
 
-// Visually sling a heavy demolition satchel under the Baba Yaga's belly while loaded!
+// Visually sling a heavy 14 kg olive-drab demolition charge pack rigidly beneath the Baba Yaga's belly!
+// Uses ThingX prop Land_Ammobox_rounds_F with live simulation ON + disableCollisionWith so attachTo tracks flight 1:1!
 private _carriedBomb = objNull;
-if (_isBunkerBuster && {_payload > 0} && {isClass (configFile >> "CfgAmmo" >> "SatchelCharge_Remote_Ammo")}) then {
-    _carriedBomb = createVehicle ["SatchelCharge_Remote_Ammo", [0, 0, 50], [], 0, "CAN_COLLIDE"];
+if (_isBunkerBuster && {_payload > 0} && {isClass (configFile >> "CfgVehicles" >> "Land_Ammobox_rounds_F")}) then {
+    private _oldCarried = _drone getVariable ["mdu_dropper_carriedBomb", objNull];
+    if (!isNull _oldCarried) then {deleteVehicle _oldCarried;};
+    _carriedBomb = createVehicle ["Land_Ammobox_rounds_F", getPosATL _drone, [], 0, "CAN_COLLIDE"];
     if (!isNull _carriedBomb) then {
         _carriedBomb allowDamage false;
-        _carriedBomb attachTo [_drone, [0, 0, -0.36]];
+        _carriedBomb disableCollisionWith _drone;
+        private _isPelican = ((toLower (typeOf _drone)) find "uav_06" >= 0);
+        _carriedBomb attachTo [_drone, if (_isPelican) then {[0, 0.0, -0.62]} else {[0, 0, -0.34]}];
+        _drone setVariable ["mdu_dropper_carriedBomb", _carriedBomb, true];
+        if !(_drone getVariable ["mdu_dropper_bombEhAdded", false]) then {
+            _drone setVariable ["mdu_dropper_bombEhAdded", true, false];
+            _drone addEventHandler ["Killed", {
+                params ["_u"];
+                private _b = _u getVariable ["mdu_dropper_carriedBomb", objNull];
+                if (!isNull _b) then {deleteVehicle _b; _u setVariable ["mdu_dropper_carriedBomb", objNull, true];};
+            }];
+            _drone addEventHandler ["Deleted", {
+                params ["_u"];
+                private _b = _u getVariable ["mdu_dropper_carriedBomb", objNull];
+                if (!isNull _b) then {deleteVehicle _b;};
+            }];
+        };
     };
 };
 
+private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
+private _seenOrdGen = _drone getVariable ["mdu_ai_orderGen", 0];
 private _dropAlt = if (_isBunkerBuster) then {54 + (random 12)} else {42 + (random 12)};
 private _cruiseSpd = if (_isBunkerBuster) then {11.5} else {17.0};
 private _orbitAng = random 360;
@@ -81,10 +114,11 @@ private _switchedToScout = false;
 private _isStopped = {
     isNull _drone ||
     {!alive _drone} ||
+    {(_drone getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_drone getVariable ["mdu_ai_stop", false]} ||
     {_drone getVariable ["mdu_jammed", false]} ||
     {_drone getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _drone) param [0, objNull])}
+    {private _uc = UAVControl _drone; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -101,7 +135,15 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
     private _lodDist = missionNamespace getVariable ["mdu_ai_lodDistance", 650];
     private _nearPlayer = (_lodDist <= 0) || {_drone getVariable ["mdu_ai_alwaysActive", false]} || {(allPlayers findIf {alive _x && {(_x distance2D _drone) <= _lodDist}}) >= 0};
 
-    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false]];
+    ([_drone, _center, _patrolRad] call MDU_fnc_aiGetAnchor) params ["_curCenter", "_curRad", "_holdFire", "_forceTgt", ["_transitOnly", false], ["_searchCap", 0]];
+
+    // Immediate frame-0 interrupt when commander issues a fresh Terminal order (ESCORT / STRIKE_HARD / GUARD)!
+    private _curOrdGen = _drone getVariable ["mdu_ai_orderGen", 0];
+    if (_curOrdGen != _seenOrdGen) then {
+        _seenOrdGen = _curOrdGen;
+        _target = objNull;
+        _hoverStart = -1;
+    };
 
     if (!_nearPlayer) then {
         _orbitAng = (_orbitAng + 18) mod 360;
@@ -135,8 +177,11 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
                 if (!isNull _forceTgt) then {
                     _target = _forceTgt;
                 } else {
-                    if (isNull _target || {!alive _target} || {(_drone distance2D _target) > (_detectRange * 1.45)}) then {
-                        _target = [_drone, _side, _detectRange, _targetFilter, true, true] call MDU_fnc_aiFindTarget;
+                    private _effSearch = if (_searchCap > 0) then {_detectRange min _searchCap} else {_detectRange};
+                    private _tooFarAnchor = (_searchCap > 0) && {!isNull _target} && {(_target distance2D _curCenter) > (_searchCap * 1.25)};
+                    if (isNull _target || {!alive _target} || {_tooFarAnchor} || {(_drone distance2D _target) > (_effSearch * 1.45)}) then {
+                        _target = [_drone, _side, _effSearch, _targetFilter, true, true] call MDU_fnc_aiFindTarget;
+                        if (_searchCap > 0 && {!isNull _target} && {(_target distance2D _curCenter) > (_searchCap * 1.25)}) then {_target = objNull;};
                         _hoverStart = -1;
                     };
                 };
@@ -317,8 +362,11 @@ while {!(call _isStopped) && {!_switchedToScout}} do {
     };
 };
 
-if (!isNull _carriedBomb) then {deleteVehicle _carriedBomb;};
-if (!isNull _drone && {!_switchedToScout} && {!_handedOff}) then {
-    _drone setVariable ["mdu_ai_bunkerBuster", false, true];
+if (!isNull _carriedBomb) then {
+    deleteVehicle _carriedBomb;
+    if (!isNull _drone) then {_drone setVariable ["mdu_dropper_carriedBomb", objNull, true];};
+};
+if (!isNull _drone && {!_switchedToScout} && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {
+    if (_payload <= 0) then {_drone setVariable ["mdu_ai_bunkerBuster", false, true];};
     _drone setVariable ["mdu_ai_running", false, true];
 };

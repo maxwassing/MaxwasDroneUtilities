@@ -1031,12 +1031,135 @@ mdu_smoke_started = true;
     deleteGroup _glGrp;
 
     // -------------------------------------------------------------------------
-    // TEST 27: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
+    // TEST 27: Connected Swarm Orders, Rapid Order Spam Token Safety & Dropper Air-Filter Safety
+    // -------------------------------------------------------------------------
+    private _ordGrp = createGroup [west, true];
+    private _ordCmd = _ordGrp createUnit ["B_Soldier_F", [13300, 13300, 0], [], 0, "NONE"];
+    private _ordFpv = createVehicle ["B_UAV_01_F", [13300, 13330, 40], [], 0, "FLY"];
+    createVehicleCrew _ordFpv;
+    _ordFpv setPosATL [13300, 13330, 40];
+    _ordFpv engineOn true;
+    _ordFpv setVariable ["mdu_hijacked", true, true];
+    _ordFpv setVariable ["mdu_ai_stop", true, true];
+    // Rapid order spam (must NEVER leave mdu_ai_running=false or orphan loops!)
+    [_ordFpv, "ESCORT",        _ordCmd, objNull] call MDU_fnc_issueDroneOrder;
+    [_ordFpv, "INTERCEPT_AIR", _ordCmd, objNull] call MDU_fnc_issueDroneOrder;
+    [_ordFpv, "STRIKE_HARD",   _ordCmd, AGLToASL [13700, 13700, 0]] call MDU_fnc_issueDroneOrder;
+    [_ordFpv, "GUARD",         _ordCmd, objNull] call MDU_fnc_issueDroneOrder;
+    [_ordFpv, "ESCORT",        _ordCmd, objNull] call MDU_fnc_issueDroneOrder;
+    sleep 0.45;
+    private _spamOk = (_ordFpv getVariable ["mdu_ai_running", false]) && {!(_ordFpv getVariable ["mdu_hijacked", true])} && {(_ordFpv getVariable ["mdu_ai_order", ""]) == "ESCORT"} && {(_ordFpv getVariable ["mdu_ai_orderGen", 0]) >= 5};
+    ([_ordFpv, getPosASL _ordFpv, 180] call MDU_fnc_aiGetAnchor) params ["", "", "", "", "", ["_escCap", 0]];
+
+    // Dropper role-safety: even with DRONES ticked in targetMask, Dropper MUST NOT bomb flying Air targets!
+    private _ordDrop = createVehicle ["B_UAV_01_F", [13320, 13330, 50], [], 0, "FLY"];
+    createVehicleCrew _ordDrop;
+    _ordDrop setVariable ["mdu_ai_style", "DROPPER", true];
+    _ordDrop setVariable ["mdu_ai_targetMask", [false, false, false, false, true], true];
+    private _ordAirE = createVehicle ["O_UAV_01_F", [13320, 13410, 55], [], 0, "FLY"];
+    createVehicleCrew _ordAirE;
+    _ordAirE setPosATL [13320, 13410, 55];
+    private _dropPicksAir = [_ordDrop, west, 350, "ALL", false] call MDU_fnc_aiFindTarget;
+    _ordDrop setVariable ["mdu_ai_style", "INTERCEPTOR", true];
+    private _intPicksAir = [_ordDrop, west, 350, "ALL", false] call MDU_fnc_aiFindTarget;
+    ["T27_SwarmOrders_TokenSpam_And_DropperSafe", _spamOk && {_escCap == 200} && {isNull _dropPicksAir} && {_intPicksAir isEqualTo _ordAirE}, format ["spamOk=%1 escCap=%2 dropAir=%3 intAir=%4", _spamOk, _escCap, isNull _dropPicksAir, _intPicksAir isEqualTo _ordAirE]] call _assert;
+    {private _u = _x; {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _u + [_u]);} forEach [_ordFpv, _ordDrop, _ordAirE];
+    deleteVehicle _ordCmd;
+    deleteGroup _ordGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 28: Anti-Drone Net Physics (CamoNet + Wire Fence Catch, Tear & Smart Gap Find!)
+    // -------------------------------------------------------------------------
+    private _nCtr = [13500, 13500, 0];
+    private _cNet = createVehicle ["CamoNet_BLUFOR_big_F", _nCtr, [], 0, "CAN_COLLIDE"];
+    _cNet setPosATL _nCtr;
+    private _fN = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fN setDir 0;  _fN setPosATL (_nCtr getPos [4.0, 0]);
+    private _fE = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fE setDir 90; _fE setPosATL (_nCtr getPos [4.0, 90]);
+    private _fW = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fW setDir 90; _fW setPosATL (_nCtr getPos [4.0, 270]);
+    private _fS = createVehicle ["Land_Net_Fence_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fS setDir 0;  _fS setPosATL (_nCtr getPos [4.0, 180]);
+    private _fBroken = createVehicle ["Land_Net_FenceD_8m_F", [0,0,0], [], 0, "CAN_COLLIDE"]; _fBroken setPosATL (_nCtr getPos [18, 90]);
+
+    private _nGrp = createGroup [west, true];
+    private _nMan = _nGrp createUnit ["B_Soldier_F", _nCtr, [], 0, "CAN_COLLIDE"];
+    _nMan setPosATL _nCtr;
+    private _nFpv1 = createVehicle ["O_Crocus_AP", _nCtr vectorAdd [0, 0, 12], [], 0, "FLY"];
+    if (isNull _nFpv1) then {_nFpv1 = createVehicle ["O_UAV_01_F", _nCtr vectorAdd [0, 0, 12], [], 0, "FLY"];};
+    createVehicleCrew _nFpv1;
+    _nFpv1 setPosATL (_nCtr vectorAdd [0, 0, 12]);
+
+    private _isNetOk = (["IS_NET", [_cNet]] call MDU_fnc_aiCheckDroneNet) && {!(["IS_NET", [_fBroken]] call MDU_fnc_aiCheckDroneNet)};
+    (["FIND_GAP", [_nFpv1, _nMan, (getPosASL _nMan) vectorAdd [0, 0, 1.1]]] call MDU_fnc_aiCheckDroneNet) params ["_blkSeal", "", "_gapSeal"];
+    // Tear South fence panel -> smart FPV MUST now detect the open South gap!
+    _fS setVariable ["mdu_net_torn", true, true];
+    (["FIND_GAP", [_nFpv1, _nMan, (getPosASL _nMan) vectorAdd [0, 0, 1.1]]] call MDU_fnc_aiCheckDroneNet) params ["_blkGap", "", "_gapOpen"];
+
+    // Test physical entanglement (low speed, forceTear=false) then breach tear (forceTear=true) through CamoNet canopy!
+    private _cASL = getPosASL _cNet;
+    _nFpv1 setVelocity [0, 0, -5];
+    private _caughtOk = ["CHECK_HIT", [_nFpv1, _cASL vectorAdd [0, 0, 6.0], _cASL vectorAdd [0, 0, 0.5], "DemoCharge_Remote_Ammo", false]] call MDU_fnc_aiCheckDroneNet;
+    private _nFpv2 = createVehicle ["O_UAV_01_F", _nCtr vectorAdd [0, 0, 12], [], 0, "FLY"];
+    createVehicleCrew _nFpv2;
+    private _tornHitOk = ["CHECK_HIT", [_nFpv2, _cASL vectorAdd [0, 0, 6.0], _cASL vectorAdd [0, 0, 0.5], "DemoCharge_Remote_Ammo", true]] call MDU_fnc_aiCheckDroneNet;
+    private _netTornNow = (_cNet getVariable ["mdu_net_torn", false]) && {!(["IS_NET", [_cNet]] call MDU_fnc_aiCheckDroneNet)};
+    ["T28_AntiDroneNet_Catch_Tear_And_GapFind", _isNetOk && {_blkSeal} && {_gapSeal isEqualTo []} && {_blkGap} && {!(_gapOpen isEqualTo [])} && {_caughtOk} && {_tornHitOk} && {_netTornNow}, format ["isNet=%1 sealBlk=%2/%3 gapFound=%4 caught=%5 tore=%6", _isNetOk, _blkSeal, count _gapSeal, count _gapOpen, _caughtOk, _netTornNow]] call _assert;
+    {private _u = _x; {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _u + [_u]);} forEach [_nFpv1, _nFpv2];
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach [_cNet, _fN, _fE, _fW, _fS, _fBroken, _nMan];
+    deleteGroup _nGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 29: Baba Yaga 1x Clamped Bomb + Zero Orphan Satchel on Kill + Module #12 DroneNet
+    // -------------------------------------------------------------------------
+    private _byCls = if (isClass (configFile >> "CfgVehicles" >> "O_UAV_06_F")) then {"O_UAV_06_F"} else {"O_UAV_01_F"};
+    private _byDrn = createVehicle [_byCls, [13700, 13700, 55], [], 0, "FLY"];
+    createVehicleCrew _byDrn;
+    _byDrn setPosATL [13700, 13700, 55];
+    _byDrn engineOn true;
+    [_byDrn, "DROPPER", [AGLToASL [13700, 13700, 55], 120, 320, 4, "MDU_BUNKER_14KG", "ALL"]] call MDU_fnc_startDroneAI;
+    sleep 0.35;
+    private _byBomb = _byDrn getVariable ["mdu_dropper_carriedBomb", objNull];
+    private _hadBomb = (!isNull _byBomb) && {(_byBomb distance _byDrn) < 1.5};
+    _byDrn setDamage 1;
+    sleep 0.25;
+    private _noOrphan = isNull _byBomb;
+
+    // Verify Module #12 MDU_Module_DroneNet (INTACT + TORN modes)
+    private _modNetCfg = isClass (configFile >> "CfgVehicles" >> "MDU_Module_DroneNet");
+    private _dnLgG = createGroup sideLogic;
+    private _dnLg = _dnLgG createUnit ["Logic", [13710, 13700, 0], [], 0, "NONE"];
+    private _dnProp = createVehicle ["Land_HBarrier_3_F", [13715, 13700, 0], [], 0, "NONE"];
+    _dnLg setVariable ["NetState", "INTACT"];
+    [_dnLg, [_dnProp], true] call MDU_fnc_moduleDroneNet;
+    private _modIntact = _dnProp getVariable ["mdu_isDroneNet", false];
+    _dnLg setVariable ["NetState", "TORN"];
+    [_dnLg, [_dnProp], true] call MDU_fnc_moduleDroneNet;
+    private _modTorn = _dnProp getVariable ["mdu_net_torn", false];
+    ["T29_BabaYaga_NoOrphan_And_ModuleDroneNet", _hadBomb && {_noOrphan} && {_modNetCfg} && {_modIntact} && {_modTorn}, format ["hadBomb=%1 noOrphan=%2 modCfg=%3 intact=%4 torn=%5", _hadBomb, _noOrphan, _modNetCfg, _modIntact, _modTorn]] call _assert;
+    {if (!isNull _x) then {deleteVehicle _x;};} forEach (crew _byDrn + [_byDrn, _dnLg, _dnProp]);
+    deleteGroup _dnLgG;
+
+    // -------------------------------------------------------------------------
+    // TEST 30: Optical Laser Dazzler 100m Infantry Blinding + Clean Skill Restore!
+    // -------------------------------------------------------------------------
+    private _dzGrp = createGroup [east, true];
+    private _dzSol = _dzGrp createUnit ["O_Soldier_F", [13800, 13800, 0], [], 0, "NONE"];
+    _dzSol setSkill ["aimingAccuracy", 0.65];
+    private _acc0 = _dzSol skill "aimingAccuracy";
+    [_dzSol, objNull, 2.2] call MDU_fnc_dazzleUnitLocal;
+    private _accDaz = _dzSol skill "aimingAccuracy";
+    private _supDaz = getSuppression _dzSol;
+    sleep 2.8;
+    private _accRest = _dzSol skill "aimingAccuracy";
+    ["T30_Dazzler_InfantryBlind_And_Restore", (_accDaz < (_acc0 * 0.45)) && {_supDaz > 0.3} && {(abs (_accRest - _acc0)) < 0.05}, format ["acc0=%1 accDaz=%2 sup=%3 accRest=%4", round (_acc0 * 100) / 100, round (_accDaz * 100) / 100, round (_supDaz * 100) / 100, round (_accRest * 100) / 100]] call _assert;
+    deleteVehicle _dzSol;
+    deleteGroup _dzGrp;
+
+    // -------------------------------------------------------------------------
+    // TEST 31: Dedicated Server Stability & Performance Benchmark (FPS + Cleanup)
     // -------------------------------------------------------------------------
     sleep 1.2;
     private _fpsEnd = diag_fps;
     private _fpsOk = _fpsEnd >= 25;
-    ["T27_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
+    ["T31_Server_FPS_Stability", _fpsOk, format ["fpsStart=%1 fpsEnd=%2 groups=%3", round _fpsStart, round _fpsEnd, count allGroups]] call _assert;
 
     diag_log format ["[MDU_SMOKE] SUMMARY | PASS=%1 | FAIL=%2", _passCount, _failCount];
     diag_log "[MDU_SMOKE] ALL_DONE";
@@ -1172,7 +1295,7 @@ def main() -> int:
     fails = sum(1 for l in smoke_lines if "[MDU_SMOKE] FAIL |" in l)
     print(f"\n=== Smoke Test Result: {passes} PASS, {fails} FAIL, finished={finished} ===")
 
-    if not finished or fails > 0 or passes < 27 or mdu_warnings or mdu_errors:
+    if not finished or fails > 0 or passes < 31 or mdu_warnings or mdu_errors:
         return 1
     shutil.rmtree(TMP_DIR, ignore_errors=True)
     return 0

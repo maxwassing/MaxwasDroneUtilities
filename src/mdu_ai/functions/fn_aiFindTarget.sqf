@@ -42,8 +42,11 @@ private _mask = _drone getVariable ["mdu_ai_targetMask", []];
 private _hasMask = (_mask isEqualType []) && {count _mask >= 5};
 
 // Unified candidate category matcher (honors explicit 5-checkmark mdu_ai_targetMask first, else legacy _filter)
+// Role-safety: DROPPER drones never try to drop gravity bombs on airborne Air/UAV targets even when [X] DRONES is checked for Interceptors!
+private _isDropperStyle = ((_drone getVariable ["mdu_ai_style", ""]) == "DROPPER");
 private _matchesFilter = {
     params ["_cand"];
+    if (_isDropperStyle && {_cand isKindOf "Air"} && {((getPosATL _cand) select 2) > 4.0}) exitWith {false};
     private _isUav = (unitIsUAV _cand) || {[_cand] call MDU_fnc_isDrone};
     if (_hasMask) exitWith {
         if (_isUav) exitWith {_mask select 4};

@@ -23,6 +23,7 @@ params [
 ];
 
 private _triggerRad = (_patrolRad max 65) min 260;
+private _myTok = _drone getVariable ["mdu_ai_runToken", 0];
 private _grp = group driver _drone;
 if (!isNull _grp) then {
     _grp setBehaviour "CARELESS";
@@ -37,14 +38,24 @@ if ((_posATL select 2) > 2.5) then {
 _drone setVelocity [0, 0, 0];
 _drone engineOn false;
 _drone setVariable ["mdu_ai_sleeping", true, true];
+// Guard against ArmaFPV / engine init trying to spin rotors back up right after spawn!
+[_drone, _myTok] spawn {
+    params ["_d", "_tok"];
+    for "_k" from 1 to 4 do {
+        sleep 0.22;
+        if (isNull _d || {!alive _d} || {!(_d getVariable ["mdu_ai_sleeping", false])} || {(_d getVariable ["mdu_ai_runToken", 0]) != _tok}) exitWith {};
+        if (local _d && {isEngineOn _d}) then {_d engineOn false; _d setVelocity [0, 0, 0];};
+    };
+};
 
 private _isStopped = {
     isNull _drone ||
     {!alive _drone} ||
+    {(_drone getVariable ["mdu_ai_runToken", 0]) != _myTok} ||
     {_drone getVariable ["mdu_ai_stop", false]} ||
     {_drone getVariable ["mdu_jammed", false]} ||
     {_drone getVariable ["mdu_hijacked", false]} ||
-    {!isNull ((UAVControl _drone) param [0, objNull])}
+    {private _uc = UAVControl _drone; (!isNull (_uc param [0, objNull])) && {(_uc param [1, ""]) == "DRIVER"}}
 };
 
 private _handedOff = false;
@@ -90,7 +101,7 @@ while {!(call _isStopped) && {isNull _wokenTarget}} do {
 };
 
 if (_handedOff || {call _isStopped}) exitWith {
-    if (!isNull _drone && {!_handedOff}) then {
+    if (!isNull _drone && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {
         _drone setVariable ["mdu_ai_sleeping", false, true];
         _drone setVariable ["mdu_ai_running", false, true];
     };
@@ -131,20 +142,24 @@ while {!(call _isStopped) && {diag_tickTime < _popEnd} && {((getPosATL _drone) s
 };
 
 if (_handedOff || {call _isStopped}) exitWith {
-    if (!isNull _drone && {!_handedOff}) then {_drone setVariable ["mdu_ai_running", false, true];};
+    if (!isNull _drone && {!_handedOff} && {(_drone getVariable ["mdu_ai_runToken", 0]) == _myTok}) then {_drone setVariable ["mdu_ai_running", false, true];};
 };
 
-// Seamlessly transition into the drone's lethal combat AI style (BLITZ by default for FPVs!)
+// Seamlessly transition into the drone's lethal combat AI style (update mdu_ai_style & home so Boids & orders stay 100% synced!)
 private _cat = [_drone] call MDU_fnc_getDroneCategory;
 private _hasGun = (count (((_drone weaponsTurret [0]) + (weapons _drone)) - ["Laserdesignator_mounted", "CMFlareLauncher", "Laserdesignator_pilotCamera", "Bomb_40mm_HE_lxWS"])) > 0;
 private _strikeCenter = getPosASL _wokenTarget;
+_drone setVariable ["mdu_ai_home", _strikeCenter, true];
 
 if (_cat == "DROPPER" || {toUpper _dropAmmo == "MDU_BUNKER_14KG"}) then {
+    _drone setVariable ["mdu_ai_style", "DROPPER", true];
     [_drone, _side, _strikeCenter, _patrolRad, _detectRange max 380, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiDropper;
 } else {
     if (_hasGun) then {
+        _drone setVariable ["mdu_ai_style", "SKIRMISH", true];
         [_drone, _side, _strikeCenter, _patrolRad, _detectRange max 380, _targetFilter] spawn MDU_fnc_aiSkirmish;
     } else {
+        _drone setVariable ["mdu_ai_style", "BLITZ", true];
         [_drone, _side, "BLITZ", _strikeCenter, _patrolRad, _detectRange max 380, _targetFilter] spawn MDU_fnc_aiFpvStyle;
     };
 };

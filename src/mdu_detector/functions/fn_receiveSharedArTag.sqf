@@ -41,6 +41,25 @@ if ((player distance _sender) > _maxRange) exitWith {};
 if (isNil "mdu_det_scnPings") then {
     mdu_det_scnPings = createHashMap;
 };
+if (isNil "mdu_det_arScoutPings") then {
+    mdu_det_arScoutPings = [];
+};
+
+// Anti-wallhack realism: friendly Scout UAV ground contacts (INF / VEH) render as ephemeral ~9s STATIC
+// last-known probability rings (anchored where last seen with +/-3.5m scatter), NEVER live moving wallhack diamonds!
+if (_senderIsUav && {_cat in ["INF", "VEH"]}) exitWith {
+    private _posASL = (getPosASL _drone) vectorAdd [(random 7) - 3.5, (random 7) - 3.5, 0];
+    private _t0 = diag_tickTime;
+    private _expS = _t0 + 9.0;
+    // Deduplicate overlapping static pings within 18m
+    private _existingIdx = mdu_det_arScoutPings findIf {((_x select 0) distance2D _posASL) < 18};
+    if (_existingIdx >= 0) then {
+        mdu_det_arScoutPings set [_existingIdx, [_posASL, _expS, _cat, _t0]];
+    } else {
+        if (count mdu_det_arScoutPings >= 8) then {mdu_det_arScoutPings deleteAt 0;};
+        mdu_det_arScoutPings pushBack [_posASL, _expS, _cat, _t0];
+    };
+};
 
 private _dKey = if (isMultiplayer) then {netId _drone} else {str _drone};
 if (_dKey isEqualTo "" || {_dKey isEqualTo "0:0"}) then {_dKey = str _drone;};

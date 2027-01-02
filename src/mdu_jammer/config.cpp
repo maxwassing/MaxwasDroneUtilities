@@ -1485,6 +1485,7 @@ class CfgFunctions {
             class updateLaserDazzler {};
             class drawLasers3D {};
             class dazzleDroneLocal {};
+            class dazzleUnitLocal {};
             class fireNetLauncher {};
             class netVisualSync {};
             class drawNets3D {};
@@ -1512,6 +1513,7 @@ class CfgRemoteExec {
         class MDU_fnc_jamDroneLocal        { allowedTargets = 0; };
         class MDU_fnc_jamDroneTumble       { allowedTargets = 0; };
         class MDU_fnc_dazzleDroneLocal     { allowedTargets = 0; };
+        class MDU_fnc_dazzleUnitLocal      { allowedTargets = 0; };
         class MDU_fnc_netVisualSync        { allowedTargets = 0; };
         class MDU_fnc_drone40Fx            { allowedTargets = 0; };
         class MDU_fnc_onDrone40Deployed    { allowedTargets = 1; };

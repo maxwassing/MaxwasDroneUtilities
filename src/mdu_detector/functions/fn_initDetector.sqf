@@ -39,6 +39,7 @@ mdu_det_camOccluded     = false;         // Cached terrain LOS check for PiP CAM
 mdu_det_lastRd1Net      = false;         // Cached network flag to avoid periodic broadcast spam
 mdu_det_arRd1Visible    = [];            // Cached LOS close-range RD-1 contacts for AR Visor (updated at 5 Hz, 0 raycasts in Draw3D!)
 mdu_det_arSoftRf        = [];            // Cached soft RF probability / jammer wave contacts for Sensor Bag / LPDA + AR Visor!
+mdu_det_arScoutPings    = [];            // Ephemeral static last-known ground contact rings from friendly Scout UAVs (9s fade, NO moving wallhack!)
 mdu_det_arIconDiamond   = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "lock_target");
 if (mdu_det_arIconDiamond == "") then {mdu_det_arIconDiamond = "\a3\ui_f\data\map\markers\military\objective_ca.paa";};
 mdu_det_arIconBox       = getText (configFile >> "CfgInGameUI" >> "Cursor" >> "select_target");
@@ -297,6 +298,47 @@ mdu_det_rctrlDown       = false;
                     [false] call MDU_fnc_updateCamera;
                 };
             };
+        };
+
+        // Dynamically refresh live side/color of all active LPDA AR tags (so hijacked drones IMMEDIATELY flip RED [OPFOR] -> BLUE [BLUFOR]!)
+        private _now5Hz = diag_tickTime;
+        if (!isNil "mdu_det_scnPings" && {count mdu_det_scnPings > 0}) then {
+            private _deadPingKeys = [];
+            {
+                _y params ["_pObj", "_pExp", "_pAlly", "", "", "", ["_pCat", ""]];
+                if (isNull _pObj || {!alive _pObj} || {_now5Hz >= _pExp}) then {
+                    _deadPingKeys pushBack _x;
+                } else {
+                    if (_pCat != "JAMMER") then {
+                        private _liveSide = side group _pObj;
+                        if (_liveSide isEqualTo sideUnknown || {_liveSide isEqualTo civilian}) then {
+                            _liveSide = [east, west, independent, civilian] param [getNumber (configOf _pObj >> "side"), sideUnknown];
+                        };
+                        private _liveMeta = switch (_liveSide) do {
+                            case east:        {["OPFOR",  [1.00, 0.34, 0.28, 1]]};
+                            case west:        {["BLUFOR", [0.36, 0.78, 1.00, 1]]};
+                            case independent: {["INDEP",  [0.36, 0.96, 0.52, 1]]};
+                            case civilian:    {["CIVIL",  [0.92, 0.92, 0.88, 1]]};
+                            default           {[_pAlly, _y select 3]};
+                        };
+                        if ((_liveMeta select 0) != _pAlly) then {
+                            _y set [2, _liveMeta select 0];
+                            _y set [3, _liveMeta select 1];
+                            private _lp = missionNamespace getVariable ["mdu_det_lastPing", []];
+                            if ((count _lp >= 4) && {(_lp select 0) isEqualTo _pObj}) then {
+                                _lp set [2, _liveMeta select 0];
+                                _lp set [3, _liveMeta select 1];
+                            };
+                        };
+                    };
+                };
+            } forEach mdu_det_scnPings;
+            {mdu_det_scnPings deleteAt _x;} forEach _deadPingKeys;
+        };
+
+        // Prune expired ephemeral Scout ground contact rings (9s fade)
+        if !(mdu_det_arScoutPings isEqualTo []) then {
+            mdu_det_arScoutPings = mdu_det_arScoutPings select {_now5Hz < (_x select 1)};
         };
 
         // Soft RF Probability & Jammer Wave cache for MDU AR Visor (Sensor Backpack OR handheld EW Gun LPDA Scanner!)
@@ -563,5 +605,37 @@ addMissionEventHandler ["Draw3D", {
                 };
             };
         } forEach mdu_det_arSoftRf;
+    };
+
+    // (E) Ephemeral Static Last-Known Scout Ground Contact Pings (~9s fade, anchored at last-seen coordinate — NO moving wallhack!)
+    if !(mdu_det_arScoutPings isEqualTo []) then {
+        private _camEyeS = AGLToASL (positionCameraToWorld [0, 0, 0]);
+        private _camFwdS = vectorNormalized (getCameraViewDirection player);
+        {
+            _x params ["_sPosASL", "_sExp", "_sCat", "_sT0"];
+            private _rem = _sExp - _now;
+            if (_rem > 0) then {
+                private _toS = _sPosASL vectorDiff _camEyeS;
+                private _dS = vectorMagnitude _toS;
+                if (_dS > 8 && {_dS <= 1500} && {(_camFwdS vectorDotProduct (_toS vectorMultiply (1 / _dS))) > 0.35}) then {
+                    private _frac = (_rem / ((_sExp - _sT0) max 1)) max 0 min 1;
+                    private _aS = 0.62 * _frac;
+                    private _ringR = ((_dS * 0.014) max 1.1 min 7.5) * (0.85 + 0.35 * (1 - _frac));
+                    private _colS = if (_sCat == "VEH") then {[1.00, 0.72, 0.24, _aS]} else {[0.95, 0.80, 0.36, _aS]};
+                    private _cAGL = ASLToAGL (_sPosASL vectorAdd [0, 0, 1.2]);
+                    private _pPrev = [];
+                    private _pFirst = [];
+                    for "_k" from 0 to 5 do {
+                        private _ang = _k * 60;
+                        private _pt = _cAGL vectorAdd [(cos _ang) * _ringR, (sin _ang) * _ringR, 0];
+                        if (_k == 0) then {_pFirst = _pt;} else {drawLine3D [_pPrev, _pt, _colS, 1.8];};
+                        _pPrev = _pt;
+                    };
+                    drawLine3D [_pPrev, _pFirst, _colS, 1.8];
+                    private _dBand = ((round (_dS / 25)) * 25) max 25;
+                    drawIcon3D ["", [1.00, 0.84, 0.42, (_aS * 1.15) min 0.78], _cAGL vectorAdd [0, 0, 0.8], 0, 0, 0, format ["SCOUT: %1? ~%2m", _sCat, _dBand], 2, 0.023, "PuristaMedium", "center", false];
+                };
+            };
+        } forEach mdu_det_arScoutPings;
     };
 }];

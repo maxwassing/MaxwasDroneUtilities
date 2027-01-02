@@ -29,7 +29,7 @@ if (isNull _sharer || {!alive _sharer} || {isNull _target} || {!alive _target}) 
 
 private _now = time;
 
-// 1) Relay to friendly MDU AI drones within radius (synced across Server/HC)
+// 1) Relay to friendly MDU AI drones within radius (throttled per-drone when target unchanged -> ~80% less MP traffic!)
 {
     if (
         !isNull _x &&
@@ -39,11 +39,14 @@ private _now = time;
         {(_x getVariable ["mdu_ai_side", sideUnknown]) isEqualTo _side} &&
         {(_x distance2D _sharer) <= _relayRad}
     ) then {
-        _x setVariable ["mdu_ai_relayedTarget", [_target, _now], true];
+        private _prev = _x getVariable ["mdu_ai_relayedTarget", [objNull, -999]];
+        if (!((_prev select 0) isEqualTo _target) || {(_now - (_prev select 1)) >= 6.0}) then {
+            _x setVariable ["mdu_ai_relayedTarget", [_target, _now], true];
+        };
     };
 } forEach allUnitsUAV;
 
-// 2) Relay to friendly AI UAV Operators within radius
+// 2) Relay to friendly AI UAV Operators within radius (throttled when target unchanged)
 {
     if (
         !isNull _x &&
@@ -53,7 +56,10 @@ private _now = time;
         {(side group _x) isEqualTo _side} &&
         {(_x distance2D _sharer) <= _relayRad}
     ) then {
-        _x setVariable ["mdu_op_relayedTarget", [_target, _now], true];
+        private _prevO = _x getVariable ["mdu_op_relayedTarget", [objNull, -999]];
+        if (!((_prevO select 0) isEqualTo _target) || {(_now - (_prevO select 1)) >= 6.0}) then {
+            _x setVariable ["mdu_op_relayedTarget", [_target, _now], true];
+        };
     };
 } forEach allUnits;
 

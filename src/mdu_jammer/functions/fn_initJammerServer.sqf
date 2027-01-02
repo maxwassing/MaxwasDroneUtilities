@@ -116,8 +116,12 @@ if (isNil "mdu_jammer_staticSources") then {
                     _meter = _meter + (_maxStrength * 0.40);
                     _drone setVariable ["mdu_jamMeter", _meter];
                     if (_meter >= 1.0) then {
-                        private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
-                        [_drone, _bestSrc, "BUBBLE", _eff] remoteExecCall ["MDU_fnc_jamDroneLocal", _drone];
+                        if ((diag_tickTime - (_drone getVariable ["mdu_jamSentAt", -10])) >= 1.5) then {
+                            _drone setVariable ["mdu_jamSentAt", diag_tickTime];
+                            _drone setVariable ["mdu_jamMeter", 0];
+                            private _eff = missionNamespace getVariable ["mdu_jammer_defaultEffect", "IMPACT"];
+                            [_drone, _bestSrc, "BUBBLE", _eff] remoteExecCall ["MDU_fnc_jamDroneLocal", _drone];
+                        };
                     } else {
                         // Progressive PvP RF interference overlay while human pilot is linked/piloting inside hostile jammer bubble!
                         if (_meter >= 0.25) then {

@@ -64,6 +64,17 @@ world = "VR"
 spawn = [2000, 2000]
 start_timeout = 240
 
+# 2b) Clan-Squad Large Multiplayer: Server + 4 Concurrent Players + 2 Headless Clients + 1 Late JIP (8 Arma processes!)
+[setups.dedicated-squad]
+mode = "dedicated"
+clients = 4
+headless = 2
+late = 1
+mods = ["cba", "mdu"]
+world = "VR"
+spawn = [2000, 2000]
+start_timeout = 320
+
 # 3) Targeted Drone-Modpack MP: Server + 2 Clients + 1 HC + 1 JIP with ACE3 + Western Sahara + Crocus FPV
 [setups.dedicated-ws]
 mode = "dedicated"

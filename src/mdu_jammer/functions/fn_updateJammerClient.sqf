@@ -25,9 +25,61 @@ if (
     mdu_jam_esdFireDown = false;
 };
 
+private _curBagCls = toLower (backpack player);
+private _hasBagNow = _curBagCls find "mdu_jammer_bag_" == 0;
+if (_hasBagNow) then {
+    private _bc0 = backpackContainer player;
+    if (!isNull _bc0) then {
+        // Fallback for TakeBag action (in case Take EH did not fire): pop stored charge off nearby holder!
+        if ((missionNamespace getVariable ["mdu_jam_lastBagCls", ""]) == "" && {isNil {_bc0 getVariable "mdu_jammerCharge"}} && {(diag_tickTime - (missionNamespace getVariable ["mdu_jam_lastBagTakeAt", -10])) > 0.5}) then {
+            private _nearH = nearestObjects [player, ["WeaponHolder", "WeaponHolderSimulated", "GroundWeaponHolder"], 4.5];
+            {
+                private _h = _x;
+                private _q = +(_h getVariable ["mdu_jammerBagCharges", []]);
+                private _qi = -1;
+                for "_k" from ((count _q) - 1) to 0 step -1 do {
+                    if (((_q select _k) param [0, ""]) == _curBagCls) exitWith {_qi = _k;};
+                };
+                if (_qi >= 0) exitWith {
+                    private _v = (_q select _qi) param [1, 100];
+                    _q deleteAt _qi;
+                    _h setVariable ["mdu_jammerBagCharges", _q, true];
+                    _bc0 setVariable ["mdu_jammerCharge", _v, false];
+                };
+            } forEach _nearH;
+        };
+        mdu_jam_lastBagCls = _curBagCls;
+        mdu_jam_lastCharge = _bc0 getVariable ["mdu_jammerCharge", 100];
+    };
+} else {
+    // Fallback for DropBag action (which may skip Put EH or animate 0.2s before spawning GroundWeaponHolder):
+    private _prevCls = missionNamespace getVariable ["mdu_jam_lastBagCls", ""];
+    if (_prevCls != "") then {
+        mdu_jam_lastBagCls = "";
+        if ((diag_tickTime - (missionNamespace getVariable ["mdu_jam_lastBagPutAt", -10])) > 0.5) then {
+            [_prevCls, missionNamespace getVariable ["mdu_jam_lastCharge", 100], getPosATL player] spawn {
+                params ["_clsL", "_chgDrop", "_dropPos"];
+                sleep 0.25;
+                if ((diag_tickTime - (missionNamespace getVariable ["mdu_jam_lastBagPutAt", -10])) <= 0.6) exitWith {};
+                private _holders = nearestObjects [_dropPos, ["WeaponHolder", "WeaponHolderSimulated", "GroundWeaponHolder"], 5.0];
+                {
+                    private _h = _x;
+                    private _hasCls = (((backpackCargo _h) findIf {(toLower _x) == _clsL}) >= 0) ||
+                        {((everyBackpack _h) findIf {(toLower (typeOf _x)) == _clsL}) >= 0};
+                    if (_hasCls) exitWith {
+                        private _q = +(_h getVariable ["mdu_jammerBagCharges", []]);
+                        _q pushBack [_clsL, _chgDrop];
+                        _h setVariable ["mdu_jammerBagCharges", _q, true];
+                    };
+                } forEach _holders;
+            };
+        };
+    };
+};
+
 private _canRun = (alive player) &&
     {missionNamespace getVariable ["mdu_jammer_enabled", true]} &&
-    {[player] call MDU_fnc_hasJammerBag} &&
+    {_hasBagNow} &&
     {lifeState player != "INCAPACITATED"} &&
     {!(player getVariable ["ACE_isUnconscious", false])};
 
@@ -114,14 +166,16 @@ if !((player getVariable ["mdu_jammerState", [false, 0, -1]]) isEqualTo _wantSta
 private _unlimBag = missionNamespace getVariable ["mdu_jammer_bagUnlimitedBattery", false];
 private _bagObj = backpackContainer player;
 private _charge = if (!isNull _bagObj) then {_bagObj getVariable ["mdu_jammerCharge", 100]} else {100};
+mdu_jam_lastCharge = _charge;
 
 if (!_unlimBag) then {
     private _medMin = (missionNamespace getVariable ["mdu_jammer_batteryMinutesMed", 3.0]) max 0.25;
     private _baseDrainPerSec = 100 / (_medMin * 60);
     private _mult = if (_txNow) then {[0.5, 1.0, 3.0] select mdu_jam_powerIdx} else {0.10};
     _charge = (_charge - (_baseDrainPerSec * _mult * 0.15)) max 0;
+    mdu_jam_lastCharge = _charge;
     if (!isNull _bagObj) then {
-        _bagObj setVariable ["mdu_jammerCharge", _charge, _charge <= 0.1];
+        _bagObj setVariable ["mdu_jammerCharge", _charge, false];
     };
 
     if (_charge > 14.5 && {_charge <= 15.2}) then {

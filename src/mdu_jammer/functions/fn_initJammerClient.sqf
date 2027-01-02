@@ -169,6 +169,44 @@ if (mdu_cuas_iconLock == "") then {mdu_cuas_iconLock = "\a3\ui_f\data\map\marker
             };
         };
     }];
+
+    // Preserve real Jammer Backpack battery charge across Ground/Crate/Vehicle drop & teammate pickup in MP.
+    // Arma 3 backpack sub-containers have NO netId (variables on them don't replicate!), so we store the charge
+    // stack on the networked parent container (GroundWeaponHolder / Crate / Vehicle) on Put AND pop it on Take!
+    _newUnit addEventHandler ["Put", {
+        params ["_unit", "_container", "_item"];
+        private _clsL = toLower _item;
+        if (_clsL find "mdu_jammer_bag_" == 0 && {!isNull _container}) then {
+            private _chg = missionNamespace getVariable ["mdu_jam_lastCharge", 100];
+            private _q = +(_container getVariable ["mdu_jammerBagCharges", []]);
+            _q pushBack [_clsL, _chg];
+            _container setVariable ["mdu_jammerBagCharges", _q, true];
+            mdu_jam_lastBagPutAt = diag_tickTime;
+        };
+    }];
+
+    _newUnit addEventHandler ["Take", {
+        params ["_unit", "_container", "_item"];
+        private _clsL = toLower _item;
+        if (_clsL find "mdu_jammer_bag_" == 0 && {!isNull _container}) then {
+            private _q = +(_container getVariable ["mdu_jammerBagCharges", []]);
+            private _idx = -1;
+            for "_i" from ((count _q) - 1) to 0 step -1 do {
+                if (((_q select _i) param [0, ""]) == _clsL) exitWith {_idx = _i;};
+            };
+            if (_idx >= 0) then {
+                private _val = (_q select _idx) param [1, 100];
+                _q deleteAt _idx;
+                _container setVariable ["mdu_jammerBagCharges", _q, true];
+                mdu_jam_lastCharge = _val;
+                mdu_jam_lastBagTakeAt = diag_tickTime;
+                private _bc = backpackContainer _unit;
+                if (!isNull _bc) then {
+                    _bc setVariable ["mdu_jammerCharge", _val, false];
+                };
+            };
+        };
+    }];
 }, true] call CBA_fnc_addPlayerEventHandler;
 
 // ACE Advanced Throwing (Shift + G) hook for MDU Disposable Anti-Drone Net Tube (zero double-trigger via projectile guard!)

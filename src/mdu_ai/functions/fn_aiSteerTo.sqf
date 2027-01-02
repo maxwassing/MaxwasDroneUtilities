@@ -99,6 +99,7 @@ private _minSepCheck = if (_isExplosiveFpv) then {12} else {10};
 if (_avoidObs && {_dist > _minSepCheck}) then {
     private _mySide = _drone getVariable ["mdu_ai_side", side group _drone];
     private _sepDist = if (_isExplosiveFpv) then {34} else {24};
+    private _sepDistSqr = _sepDist * _sepDist;
     private _sepGain = if (_isExplosiveFpv) then {14.5} else {11.5};
     private _sepVec = [0, 0, 0];
     private _sepCount = 0;
@@ -106,29 +107,29 @@ if (_avoidObs && {_dist > _minSepCheck}) then {
     {
         if (
             !isNull _x &&
-            {alive _x} &&
             {_x != _drone} &&
+            {alive _x} &&
             {_x isKindOf "Air"} &&
-            {!(_x getVariable ["mdu_jammed", false])} &&
-            {((_x getVariable ["mdu_ai_side", side group _x]) isEqualTo _mySide)}
+            {!(_x getVariable ["mdu_jammed", false])}
         ) then {
             private _oPos = getPosASL _x;
-            private _away = _pos vectorDiff _oPos;
-            private _dOther = vectorMagnitude _away;
-            if (_dOther > 0.1 && {_dOther < _sepDist}) then {
-                private _w = (1 - (_dOther / _sepDist)) ^ 1.35;
-                private _horiz = [_away select 0, _away select 1, 0];
-                private _hMag = vectorMagnitude _horiz;
-                if (_hMag < 0.2) then {
-                    // Deterministic fallback push if vertically stacked directly on top of each other
-                    private _a = (random 360);
-                    _horiz = [sin _a, cos _a, 0];
-                } else {
-                    _horiz = _horiz vectorMultiply (1 / _hMag);
+            if ((_pos distanceSqr _oPos) < _sepDistSqr && {((_x getVariable ["mdu_ai_side", side group _x]) isEqualTo _mySide)}) then {
+                private _away = _pos vectorDiff _oPos;
+                private _dOther = vectorMagnitude _away;
+                if (_dOther > 0.1) then {
+                    private _w = (1 - (_dOther / _sepDist)) ^ 1.35;
+                    private _horiz = [_away select 0, _away select 1, 0];
+                    private _hMag = vectorMagnitude _horiz;
+                    if (_hMag < 0.2) then {
+                        private _a = (random 360);
+                        _horiz = [sin _a, cos _a, 0];
+                    } else {
+                        _horiz = _horiz vectorMultiply (1 / _hMag);
+                    };
+                    private _zPush = if ((_pos select 2) >= (_oPos select 2)) then {0.42} else {-0.24};
+                    _sepVec = _sepVec vectorAdd ((_horiz vectorMultiply (_sepGain * _w)) vectorAdd [0, 0, 6.5 * _w * _zPush]);
+                    _sepCount = _sepCount + 1;
                 };
-                private _zPush = if ((_pos select 2) >= (_oPos select 2)) then {0.42} else {-0.24};
-                _sepVec = _sepVec vectorAdd ((_horiz vectorMultiply (_sepGain * _w)) vectorAdd [0, 0, 6.5 * _w * _zPush]);
-                _sepCount = _sepCount + 1;
             };
         };
     } forEach allUnitsUAV;

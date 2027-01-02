@@ -23,14 +23,15 @@ params [
     ["_maxActive", 2, [0]],
     ["_interval", 35, [0]],
     ["_actRange", 700, [0]],
-    ["_cutOnDeath", false, [false]]
+    ["_cutOnDeath", false, [false]],
+    ["_isHandoff", false, [false]]
 ];
 
 if (isNull _op || {!alive _op} || {isPlayer _op}) exitWith {};
 if (!local _op) exitWith {
-    [_op, _droneClass, _style, _stock, _maxActive, _interval, _actRange, _cutOnDeath] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
+    [_op, _droneClass, _style, _stock, _maxActive, _interval, _actRange, _cutOnDeath, _isHandoff] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
 };
-if (_op getVariable ["mdu_op_active", false]) exitWith {};
+if (!_isHandoff && {_op getVariable ["mdu_op_active", false]} && {!(scriptDone (_op getVariable ["mdu_op_localScript", scriptNull]))}) exitWith {};
 
 // Safe fallback if requested mod drone class is not loaded in current modset
 if (!isClass (configFile >> "CfgVehicles" >> _droneClass)) then {
@@ -42,28 +43,34 @@ if (!isClass (configFile >> "CfgVehicles" >> _droneClass)) then {
     };
 };
 
+private _opGen = (_op getVariable ["mdu_op_gen", 0]) + 1;
+_op setVariable ["mdu_op_gen", _opGen, false];
 _op setVariable ["mdu_op_active", true, true];
+_op setVariable ["mdu_op_args", [_droneClass, _style, _stock, _maxActive, _interval max 8, _actRange max 100, _cutOnDeath], true];
 _op setUnitPos "MIDDLE";
 _op disableAI "PATH";
 _op setBehaviour "AWARE";
 
-[_op, _droneClass, _style, _stock, _maxActive, _interval max 8, _actRange max 100, _cutOnDeath] spawn {
-    params ["_op", "_droneClass", "_style", "_stock", "_maxActive", "_interval", "_actRange", "_cutOnDeath"];
+private _opHdl = [_op, _droneClass, _style, _stock, _maxActive, _interval max 8, _actRange max 100, _cutOnDeath, _opGen] spawn {
+    params ["_op", "_droneClass", "_style", "_stock", "_maxActive", "_interval", "_actRange", "_cutOnDeath", "_myOpGen"];
 
     private _opSide = side group _op;
     private _launched = [];
     private _remaining = _stock;
+    private _handedOff = false;
 
     while {
         !isNull _op &&
         {alive _op} &&
+        {(_op getVariable ["mdu_op_gen", _myOpGen]) == _myOpGen} &&
         {lifeState _op != "INCAPACITATED"} &&
         {!(_op getVariable ["ACE_isUnconscious", false])} &&
         {_remaining != 0}
     } do {
         if (!local _op) exitWith {
-            _op setVariable ["mdu_op_active", false, true];
-            [_op, _droneClass, _style, _remaining, _maxActive, _interval, _actRange, _cutOnDeath] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
+            _handedOff = true;
+            _op setVariable ["mdu_op_args", [_droneClass, _style, _remaining, _maxActive, _interval, _actRange, _cutOnDeath], true];
+            [_op, _droneClass, _style, _remaining, _maxActive, _interval, _actRange, _cutOnDeath, true] remoteExecCall ["MDU_fnc_startUAVOperator", _op];
         };
 
         // Prune dead / jammed / hijacked drones
@@ -169,12 +176,12 @@ _op setBehaviour "AWARE";
         };
     };
 
-    if (!isNull _op) then {
+    if (!isNull _op && {!_handedOff} && {(_op getVariable ["mdu_op_gen", _myOpGen]) == _myOpGen}) then {
         _op setVariable ["mdu_op_active", false, true];
     };
 
     // Optional realism: if operator is eliminated or incapacitated while piloting drones, cut their RF link!
-    if (_cutOnDeath && {isNull _op || {!alive _op} || {lifeState _op == "INCAPACITATED"} || {_op getVariable ["ACE_isUnconscious", false]}}) then {
+    if (!_handedOff && {_cutOnDeath} && {isNull _op || {!alive _op} || {lifeState _op == "INCAPACITATED"} || {_op getVariable ["ACE_isUnconscious", false]}}) then {
         {
             if (!isNull _x && {alive _x} && {!(_x getVariable ["mdu_hijacked", false])}) then {
                 if (!isNil "MDU_fnc_jamDroneLocal") then {
@@ -187,3 +194,4 @@ _op setBehaviour "AWARE";
         } forEach _launched;
     };
 };
+_op setVariable ["mdu_op_localScript", _opHdl, false];

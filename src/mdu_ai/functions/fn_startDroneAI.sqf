@@ -154,39 +154,40 @@ if (missionNamespace getVariable ["mdu_ai_debugChat", false]) then {
     [format ["[MDU AI] Started %1 AI on %2 (%3, detect %4m)", _styleU, typeOf _drone, _uavSide, _effDetectRange]] remoteExecCall ["MDU_fnc_debugChat", 0];
 };
 
-switch (_styleU) do {
+private _hdl = switch (_styleU) do {
     case "DROPPER": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiDropper;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiDropper
     };
     case "BLITZ";
     case "STALKER": {
-        [_drone, _uavSide, _styleU, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiFpvStyle;
+        [_drone, _uavSide, _styleU, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiFpvStyle
     };
     case "SCOUT": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout
     };
     case "RELAY": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiRelay;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiRelay
     };
     case "AMBUSH": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiAmbush;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _payloadCount, _dropAmmo, _targetFilter] spawn MDU_fnc_aiAmbush
     };
     case "SKIRMISH": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiSkirmish;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiSkirmish
     };
     case "INTERCEPTOR": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiInterceptor;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiInterceptor
     };
     case "FIXED_WING": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius max 500, _effDetectRange, _targetFilter] spawn MDU_fnc_aiFixedWing;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius max 500, _effDetectRange, _targetFilter] spawn MDU_fnc_aiFixedWing
     };
     case "HEAVY_HELI": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius max 220, _effDetectRange, _targetFilter] spawn MDU_fnc_aiHeavyHeli;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius max 220, _effDetectRange, _targetFilter] spawn MDU_fnc_aiHeavyHeli
     };
     case "UGV_HUNTER": {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiUgvHunter;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiUgvHunter
     };
     default {
-        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout;
+        [_drone, _uavSide, _patrolCenter, _patrolRadius, _effDetectRange, _targetFilter] spawn MDU_fnc_aiScout
     };
 };
+_drone setVariable ["mdu_ai_localScript", _hdl, false];

@@ -27,32 +27,36 @@ params [
     ["_unit", objNull, [objNull]],
     ["_detectRange", 650, [0]],
     ["_relayRad", 900, [0]],
-    ["_allowArty", true, [true]]
+    ["_allowArty", true, [true]],
+    ["_isHandoff", false, [false]]
 ];
 
 if (isNull _unit || {!alive _unit}) exitWith {};
 if (!local _unit) exitWith {
-    [_unit, _detectRange, _relayRad, _allowArty] remoteExecCall ["MDU_fnc_startEwSpecialist", _unit];
+    [_unit, _detectRange, _relayRad, _allowArty, _isHandoff] remoteExecCall ["MDU_fnc_startEwSpecialist", _unit];
 };
-if (_unit getVariable ["mdu_ew_specActive", false]) exitWith {};
+if (!_isHandoff && {_unit getVariable ["mdu_ew_specActive", false]} && {!(scriptDone (_unit getVariable ["mdu_ew_localScript", scriptNull]))}) exitWith {};
 
+private _ewGen = (_unit getVariable ["mdu_ew_gen", 0]) + 1;
+_unit setVariable ["mdu_ew_gen", _ewGen, false];
 _unit setVariable ["mdu_ew_specActive", true, true];
 _unit setVariable ["mdu_ew_specArgs", [_detectRange, _relayRad, _allowArty], true];
 
-[_unit, _detectRange, _relayRad, _allowArty] spawn {
-    params ["_u", "_detR", "_relR", "_arty"];
+private _ewHdl = [_unit, _detectRange, _relayRad, _allowArty, _ewGen] spawn {
+    params ["_u", "_detR", "_relR", "_arty", "_myEwGen"];
 
     private _side = side group _u;
     if (_side isEqualTo sideUnknown || {_side isEqualTo civilian}) then {
         _side = [east, west, independent, east] param [getNumber (configOf _u >> "side"), east];
     };
     private _dwell = createHashMap;
+    private _handedOff = false;
 
-    while {!isNull _u && {alive _u} && {_u getVariable ["mdu_ew_specActive", false]}} do {
+    while {!isNull _u && {alive _u} && {_u getVariable ["mdu_ew_specActive", false]} && {(_u getVariable ["mdu_ew_gen", _myEwGen]) == _myEwGen}} do {
         if (!local _u) exitWith {
-            _u setVariable ["mdu_ew_specActive", false, true];
+            _handedOff = true;
             private _a = _u getVariable ["mdu_ew_specArgs", [_detR, _relR, _arty]];
-            [_u, _a select 0, _a select 1, _a select 2] remoteExecCall ["MDU_fnc_startEwSpecialist", _u];
+            [_u, _a select 0, _a select 1, _a select 2, true] remoteExecCall ["MDU_fnc_startEwSpecialist", _u];
         };
 
         private _uPos = getPosASL _u;
@@ -122,7 +126,8 @@ _unit setVariable ["mdu_ew_specArgs", [_detectRange, _relayRad, _allowArty], tru
         };
     };
 
-    if (!isNull _u) then {
+    if (!isNull _u && {!_handedOff} && {(_u getVariable ["mdu_ew_gen", _myEwGen]) == _myEwGen}) then {
         _u setVariable ["mdu_ew_specActive", false, true];
     };
 };
+_unit setVariable ["mdu_ew_localScript", _ewHdl, false];

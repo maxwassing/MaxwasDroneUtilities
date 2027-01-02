@@ -45,13 +45,21 @@ _turret setVariable ["mdu_hel_gen", _gen, true];
 _turret setVariable ["mdu_hel_running", true, true];
 _turret setVariable ["mdu_hel_args", [_range, _minElev, _burnSec, _filter], true];
 
-// Register in global laser turret list so all clients' Draw3D renderer picks up beams immediately!
-if (isNil "mdu_laser_turretSources") then {mdu_laser_turretSources = [];};
-mdu_laser_turretSources = (mdu_laser_turretSources select {!isNull _x && {alive _x}});
-mdu_laser_turretSources pushBackUnique _turret;
-publicVariable "mdu_laser_turretSources";
+// Register in authoritative global laser turret list (Server-owned to prevent HC handoffs overwriting list!)
+if (isServer) then {
+    if (isNil "mdu_laser_turretSources") then {mdu_laser_turretSources = [];};
+    mdu_laser_turretSources = (mdu_laser_turretSources select {!isNull _x && {alive _x}});
+    mdu_laser_turretSources pushBackUnique _turret;
+    publicVariable "mdu_laser_turretSources";
+} else {
+    if (!_isHandoff && {!(_turret in (missionNamespace getVariable ["mdu_laser_turretSources", []]))}) then {
+        if (isNil "mdu_laser_turretSources") then {mdu_laser_turretSources = [];};
+        mdu_laser_turretSources pushBackUnique _turret;
+        publicVariable "mdu_laser_turretSources";
+    };
+};
 
-[_turret, _range, _minElev, _burnSec, toUpper _filter, _gen] spawn {
+private _helHdl = [_turret, _range, _minElev, _burnSec, toUpper _filter, _gen] spawn {
     params ["_t", "_maxR", "_minEl", "_baseBurn", "_flt", "_myGen"];
 
     private _side = side group _t;
@@ -64,6 +72,8 @@ publicVariable "mdu_laser_turretSources";
     private _capHeat = 0;           // 0..1 capacitor thermal load (overheats after ~3-4 rapid kills!)
     private _coolUntil = -1;
     private _beamOn = false;
+    private _lastBeamSyncT = -10;
+    private _lastBeamTgt = objNull;
     private _lastHum = -10;
     private _lastDazzle = -10;
     private _handedOff = false;
@@ -71,6 +81,8 @@ publicVariable "mdu_laser_turretSources";
     private _clearHelBeam = {
         if (_beamOn) then {
             _beamOn = false;
+            _lastBeamTgt = objNull;
+            _lastBeamSyncT = -10;
             if (!isNull _t) then {_t setVariable ["mdu_laser_beam", [false], true];};
         };
     };
@@ -158,9 +170,13 @@ publicVariable "mdu_laser_turretSources";
                 _burnProg = (_burnProg + (0.25 / _effBurnSec)) min 1.0;
                 _capHeat = (_capHeat + 0.030) min 1.0;
 
-                // Broadcast live 3D beam (IR + optional visible crimson + sparks on all clients!)
-                _beamOn = true;
-                _t setVariable ["mdu_laser_beam", [true, "HEL", _curTgt, _burnProg, _maxR], true];
+                // Broadcast live 3D beam immediately on ON/target switch, then throttled at 2 Hz for smooth heat sync (halves MP traffic!)
+                if (!_beamOn || {_curTgt isNotEqualTo _lastBeamTgt} || {(_now - _lastBeamSyncT) >= 0.50}) then {
+                    _beamOn = true;
+                    _lastBeamTgt = _curTgt;
+                    _lastBeamSyncT = _now;
+                    _t setVariable ["mdu_laser_beam", [true, "HEL", _curTgt, _burnProg, _maxR], true];
+                };
 
                 // Subtle capacitor hum & optical dazzle warning while heating
                 if (_now - _lastHum >= 0.48) then {
@@ -195,10 +211,11 @@ publicVariable "mdu_laser_turretSources";
         };
     };
 
-    if (!_handedOff) then {
+    if (!_handedOff && {(_t getVariable ["mdu_hel_gen", _myGen]) == _myGen}) then {
         call _clearHelBeam;
         if (!isNull _t) then {
             _t setVariable ["mdu_hel_running", false, true];
         };
     };
 };
+_turret setVariable ["mdu_hel_localScript", _helHdl, false];

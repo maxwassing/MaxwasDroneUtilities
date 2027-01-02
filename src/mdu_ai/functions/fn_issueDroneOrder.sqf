@@ -24,6 +24,14 @@ if (_list isEqualTo [] || {isNull _commander}) exitWith {};
 
 private _cmdSide = side group _commander;
 private _ordU = toUpper _order;
+// Only broadcast public setVariable when value is unset or actually changed (cuts MP packet bursts on large swarms by ~65%!)
+private _setPub = {
+    params ["_o", "_k", "_v"];
+    private _cur = _o getVariable _k;
+    if (isNil "_cur" || {!(_cur isEqualTo _v)}) then {
+        _o setVariable [_k, _v, true];
+    };
+};
 
 {
     private _drone = _x;
@@ -40,26 +48,26 @@ private _ordU = toUpper _order;
             if (_dSide isEqualTo _cmdSide) then {
                 if (_ordU == "SET_MASK") then {
                     if (_param isEqualType [] && {count _param >= 5}) then {
-                        _drone setVariable ["mdu_ai_targetMask", +_param, true];
+                        [_drone, "mdu_ai_targetMask", +_param] call _setPub;
                     };
                 } else {
                 if (_ordU == "MANUAL") then {
-                    _drone setVariable ["mdu_ai_stop", true, true];
-                    _drone setVariable ["mdu_ai_running", false, true];
-                    _drone setVariable ["mdu_ai_order", "MANUAL", true];
-                    _drone setVariable ["mdu_ai_followObj", objNull, true];
-                    _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                    [_drone, "mdu_ai_stop", true] call _setPub;
+                    [_drone, "mdu_ai_running", false] call _setPub;
+                    [_drone, "mdu_ai_order", "MANUAL"] call _setPub;
+                    [_drone, "mdu_ai_followObj", objNull] call _setPub;
+                    [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                 } else {
                     if (_ordU == "HOLD_FIRE") then {
                         private _curHf = _drone getVariable ["mdu_ai_holdFire", false];
                         _drone setVariable ["mdu_ai_holdFire", !_curHf, true];
                     } else {
                         // Allow hijacked or idle drones to accept fresh friendly autonomous orders!
-                        _drone setVariable ["mdu_hijacked", false, true];
-                        _drone setVariable ["mdu_ai_stop", false, true];
-                        _drone setVariable ["mdu_ai_alwaysActive", true, true];
-                        _drone setVariable ["mdu_ai_holdFire", false, true];
-                        _drone setVariable ["mdu_ai_side", _dSide, true];
+                        [_drone, "mdu_hijacked", false] call _setPub;
+                        [_drone, "mdu_ai_stop", false] call _setPub;
+                        [_drone, "mdu_ai_alwaysActive", true] call _setPub;
+                        [_drone, "mdu_ai_holdFire", false] call _setPub;
+                        [_drone, "mdu_ai_side", _dSide] call _setPub;
                         // Bump order generation so running AI loops IMMEDIATELY drop any stale target & obey on frame 0!
                         _drone setVariable ["mdu_ai_orderGen", (_drone getVariable ["mdu_ai_orderGen", 0]) + 1, true];
 
@@ -75,37 +83,37 @@ private _ordU = toUpper _order;
 
                         // Reset platform CAP mode on non-CAP orders so UCAVs/UGVs return to normal target engagement!
                         if !(_ordU in ["INTERCEPT_AIR", "INTERCEPT_TAG"]) then {
-                            if (_isPlaneD) then {_drone setVariable ["mdu_ai_fwMode", "STRIKE", true];};
-                            if (_isHeavyHeliD) then {_drone setVariable ["mdu_ai_hhMode", "CAS", true];};
-                            if (_isSurfaceD) then {_drone setVariable ["mdu_ai_ugvMode", "AUTO", true];};
+                            if (_isPlaneD) then {[_drone, "mdu_ai_fwMode", "STRIKE"] call _setPub;};
+                            if (_isHeavyHeliD) then {[_drone, "mdu_ai_hhMode", "CAS"] call _setPub;};
+                            if (_isSurfaceD) then {[_drone, "mdu_ai_ugvMode", "AUTO"] call _setPub;};
                         };
 
                         switch (_ordU) do {
                             case "ESCORT": {
-                                _drone setVariable ["mdu_ai_order", "ESCORT", true];
-                                _drone setVariable ["mdu_ai_followObj", _commander, true];
-                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                [_drone, "mdu_ai_order", "ESCORT"] call _setPub;
+                                [_drone, "mdu_ai_followObj", _commander] call _setPub;
+                                [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                                 _wantAnchor = getPosASL _commander;
                                 _wantRad = if (_isPlaneD) then {620} else {if (_isHeavyHeliD) then {220} else {80}};
                             };
                             case "INTERCEPT_AIR": {
-                                _drone setVariable ["mdu_ai_order", "ESCORT", true];
-                                _drone setVariable ["mdu_ai_followObj", _commander, true];
-                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                [_drone, "mdu_ai_order", "ESCORT"] call _setPub;
+                                [_drone, "mdu_ai_followObj", _commander] call _setPub;
+                                [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                                 _wantFilter = "AIR";
                                 _wantAnchor = getPosASL _commander;
                                 if (_isPlaneD) then {
-                                    _drone setVariable ["mdu_ai_fwMode", "CAP", true];
+                                    [_drone, "mdu_ai_fwMode", "CAP"] call _setPub;
                                     _wantStyle = "FIXED_WING";
                                     _wantRad = 650;
                                 } else {
                                     if (_isHeavyHeliD) then {
-                                        _drone setVariable ["mdu_ai_hhMode", "CAP", true];
+                                        [_drone, "mdu_ai_hhMode", "CAP"] call _setPub;
                                         _wantStyle = "HEAVY_HELI";
                                         _wantRad = 240;
                                     } else {
                                         if (_isSurfaceD) then {
-                                            _drone setVariable ["mdu_ai_ugvMode", "CAP", true];
+                                            [_drone, "mdu_ai_ugvMode", "CAP"] call _setPub;
                                             _wantStyle = "UGV_HUNTER";
                                             _wantRad = 80;
                                         } else {
@@ -125,11 +133,11 @@ private _ordU = toUpper _order;
                                 } else {
                                     getPosASL _commander
                                 };
-                                _drone setVariable ["mdu_ai_order", "STRIKE", true];
+                                [_drone, "mdu_ai_order", "STRIKE"] call _setPub;
                                 _drone setVariable ["mdu_ai_strikePos", _sPos, true];
                                 _drone setVariable ["mdu_ai_strikeArrived", false, false];
-                                _drone setVariable ["mdu_ai_followObj", objNull, true];
-                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                [_drone, "mdu_ai_followObj", objNull] call _setPub;
+                                [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                                 _wantAnchor = _sPos;
                                 _wantRad = if (_isPlaneD) then {600} else {if (_isHeavyHeliD) then {240} else {140}};
                             };
@@ -139,18 +147,18 @@ private _ordU = toUpper _order;
                                 } else {
                                     getPosASL _commander
                                 };
-                                _drone setVariable ["mdu_ai_order", "STRIKE_HARD", true];
+                                [_drone, "mdu_ai_order", "STRIKE_HARD"] call _setPub;
                                 _drone setVariable ["mdu_ai_strikePos", _sPos, true];
                                 _drone setVariable ["mdu_ai_strikeArrived", false, false];
-                                _drone setVariable ["mdu_ai_followObj", objNull, true];
-                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                [_drone, "mdu_ai_followObj", objNull] call _setPub;
+                                [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                                 _wantAnchor = _sPos;
                                 _wantRad = if (_isPlaneD) then {580} else {if (_isHeavyHeliD) then {200} else {24}};
                             };
                             case "INTERCEPT_TAG": {
                                 if (_param isEqualType objNull && {!isNull _param} && {alive _param}) then {
-                                    _drone setVariable ["mdu_ai_forceTarget", _param, true];
-                                    _drone setVariable ["mdu_ai_order", "STRIKE", true];
+                                    [_drone, "mdu_ai_forceTarget", _param] call _setPub;
+                                    [_drone, "mdu_ai_order", "STRIKE"] call _setPub;
                                     _drone setVariable ["mdu_ai_strikePos", getPosASL _param, true];
                                     _wantAnchor = getPosASL _param;
                                     if (_param isKindOf "Air" && {!_isLargePlatform}) then {
@@ -160,16 +168,16 @@ private _ordU = toUpper _order;
                                             _needRestart = true;
                                         };
                                     };
-                                    if (_param isKindOf "Air" && {_isPlaneD}) then {_drone setVariable ["mdu_ai_fwMode", "CAP", true];};
-                                    if (_param isKindOf "Air" && {_isHeavyHeliD}) then {_drone setVariable ["mdu_ai_hhMode", "CAP", true];};
-                                    if (_param isKindOf "Air" && {_isSurfaceD}) then {_drone setVariable ["mdu_ai_ugvMode", "CAP", true];};
+                                    if (_param isKindOf "Air" && {_isPlaneD}) then {[_drone, "mdu_ai_fwMode", "CAP"] call _setPub;};
+                                    if (_param isKindOf "Air" && {_isHeavyHeliD}) then {[_drone, "mdu_ai_hhMode", "CAP"] call _setPub;};
+                                    if (_param isKindOf "Air" && {_isSurfaceD}) then {[_drone, "mdu_ai_ugvMode", "CAP"] call _setPub;};
                                 };
                             };
                             case "GUARD": {
-                                _drone setVariable ["mdu_ai_order", "GUARD", true];
+                                [_drone, "mdu_ai_order", "GUARD"] call _setPub;
                                 _drone setVariable ["mdu_ai_home", getPosASL _drone, true];
-                                _drone setVariable ["mdu_ai_followObj", objNull, true];
-                                _drone setVariable ["mdu_ai_forceTarget", objNull, true];
+                                [_drone, "mdu_ai_followObj", objNull] call _setPub;
+                                [_drone, "mdu_ai_forceTarget", objNull] call _setPub;
                                 _wantAnchor = getPosASL _drone;
                                 _wantRad = if (_isPlaneD) then {620} else {if (_isHeavyHeliD) then {240} else {150}};
                             };

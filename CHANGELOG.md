@@ -6,6 +6,19 @@ All notable additions, balance changes, and **removed features** are tracked her
 
 ## Unreleased (Post-`v0.9.0-rc3` Polish)
 
+### Clan-Scale Multiplayer, Dual-HC Fault-Tolerance & Network Optimization
+* **Server HC-Crash / Disconnect Recovery Watchdog (`fn_initCoreServer.sqf`, `fn_startDroneAI.sqf`, `fn_startCramAI.sqf`, `fn_startLaserTurret.sqf`, `fn_startUAVOperator.sqf`, `fn_startEwSpecialist.sqf`):**
+  * Tracks live C++ local SQF thread handles (`scriptDone`) across all 5 AI subsystems (Drones/UGVs, C-RAM, HEL Turrets, AI UAV Operators, AI EW Specialists). If a Headless Client crashes or disconnects mid-op and Arma silently returns group ownership to the Dedicated Server without running the dead HC's handoff code, the 4.5 s Server Watchdog automatically revives every orphaned AI entity with zero duplicate loops and zero extra network overhead.
+* **Fixed HC Locality Transfer Race Conditions (`fn_startUAVOperator.sqf`, `fn_startEwSpecialist.sqf`, `fn_startLaserTurret.sqf`):**
+  * Added token-safe `_isHandoff` + `_handedOff` guards to AI UAV Operators & EW Specialists so transferring them Server ↔ HC never races `setVariable [..., false, true]` against `remoteExecCall`.
+  * Made `mdu_laser_turretSources` registration strictly Server-authoritative so Dual-HC handoffs can never overwrite the global HEL turret list for Late JIP clients.
+* **Fixed Jam-vs-Hijack MP Race (`fn_hijackDroneServer.sqf`) & Jammer Backpack MP Battery Handoff (`fn_initJammerClient.sqf`, `fn_updateJammerClient.sqf`):**
+  * Hijacking an already-jammed or mid-jam tumbling drone is now cleanly rejected at entry and finalization (zero zombie resurrections).
+  * Added respawn-safe `Put`/`Take` + `DropBag`/`TakeBag` battery-charge persistence on networked parent containers (`GroundWeaponHolder` / crates / vehicles) so dropping a depleted Jammer Backpack and handing it to a teammate preserves its real remaining charge instead of resetting to 100%.
+* **Large-Battle CPU & Network Optimizations (`fn_aiFindTarget.sqf`, `fn_aiSteerTo.sqf`, `fn_aiShareIntel.sqf`, `fn_issueDroneOrder.sqf`, `fn_initJammerServer.sqf`, `fn_startLaserTurret.sqf`):**
+  * Pre-scores candidate targets in `fn_aiFindTarget` *before* calling `checkVisibility` / `lineIntersects` (skipping ~80% of raycasts in 100+ unit clan battles), adds `distanceSqr` early-out in `fn_aiSteerTo` Boids separation, throttles unchanged `mdu_ai_relayedTarget` broadcasts (`~80%` less swarm relay traffic), skips unchanged public `setVariable` broadcasts in `fn_issueDroneOrder`, throttles steady-state HEL heat broadcasts to 2 Hz, and adds a 1.5 s HC-latency debounce on Server jammer bubble RPCs.
+  * Verified across a new **8-process Clan-Squad setup (`dedicated-squad`: Server + 4 Clients + 2 HCs + Late JIP)** and **full 23-mod LowTac `lowtac-2p`** (`MDU-14`, `MDU-15`, `MDU-16`): **64 simultaneous AI drones + 40 ground units + 3× HEL + 3× C-RAM + 4× Jammers/Alarms/Ops/EW-Specs** held **Server `45–46 FPS`, HC `46–47 FPS`, active AR-Visor clients `99–121 FPS`, `0` MDU errors across 34 logs**.
+
 ### Fixed & Polished (Handheld Optical Dazzler & AR Visor Directional RF Pulses)
 * **Overhauled Handheld Optical Dazzler Optics (`fn_drawLasers3D.sqf`, `mdu_dazzler_glow_ca.paa`):**
   * Removed the foreshortened visible `drawLaser` rod from the handheld dazzler (which previously appeared as a detached glowing pink orb floating ahead of the barrel in 1st-person) while keeping the vehicle **Automated HEL Laser Turret** (`_isHel`) beam intact and preserving authentic NVG/IR `drawLaser` beams.

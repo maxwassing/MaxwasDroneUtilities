@@ -23,6 +23,7 @@ if (!isServer) exitWith {
 if (isNull _drone || {!alive _drone} || {isNull _hijacker} || {!alive _hijacker}) exitWith {};
 if !(missionNamespace getVariable ["mdu_hijack_enabled", true]) exitWith {};
 if ([_drone] call MDU_fnc_isFiberOptic) exitWith {};
+if (_drone getVariable ["mdu_jammed", false]) exitWith {};
 if (_drone getVariable ["mdu_hijack_inProgress", false]) exitWith {};
 
 private _newSide = side group _hijacker;
@@ -75,8 +76,9 @@ if (!isNull _oldGroup && {count units _oldGroup == 0}) then {
 
 private _finishHijack = {
     params ["_drone", "_hijacker", "_newSide", "_vel", "_posASL", "_dir", "_hadGunner"];
-    if (isNull _drone || {!alive _drone}) exitWith {};
+    if (isNull _drone) exitWith {};
     _drone setVariable ["mdu_hijack_inProgress", false, false];
+    if (!alive _drone || {_drone getVariable ["mdu_jammed", false]}) exitWith {};
 
     // Ensure no residual non-player crew remains before inserting friendly UAV AI
     {

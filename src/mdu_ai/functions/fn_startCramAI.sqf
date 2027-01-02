@@ -105,12 +105,14 @@ if (_gunWpn != "") then {
     };
 };
 
+private _cramGen = (_turret getVariable ["mdu_cram_gen", 0]) + 1;
+_turret setVariable ["mdu_cram_gen", _cramGen, false];
 _turret setVariable ["mdu_cram_running", true, true];
 _turret setVariable ["mdu_cram_stop", false, true];
 _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _playSiren, _detectFiber, _filter, _unlimitedAmmo], true];
 
-[_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _turretPath, _muzzleVel, _unlimitedAmmo] spawn {
-    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_turretPath", "_muzzleVel", "_unlimitedAmmo"];
+private _cramHdl = [_turret, _tSide, _engageRange max 150, _minElev max 0, _useAirburst, _playSiren, _detectFiber, toUpper _filter, _gunWpn, _turretPath, _muzzleVel, _unlimitedAmmo, _cramGen] spawn {
+    params ["_turret", "_tSide", "_engageRange", "_minElev", "_useAirburst", "_playSiren", "_detectFiber", "_filterU", "_gunWpn", "_turretPath", "_muzzleVel", "_unlimitedAmmo", "_myCramGen"];
 
     private _target = objNull;
     private _lastSiren = -999;
@@ -123,6 +125,7 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
         isNull _turret ||
         {!alive _turret} ||
         {!alive _gNow} ||
+        {(_turret getVariable ["mdu_cram_gen", _myCramGen]) != _myCramGen} ||
         {_turret getVariable ["mdu_cram_stop", false]} ||
         {_turret getVariable ["mdu_jammed", false]} ||
         {!isNull ((UAVControl _turret) param [0, objNull])}
@@ -331,7 +334,8 @@ _turret setVariable ["mdu_cram_args", [_engageRange, _minElev, _useAirburst, _pl
         };
     };
 
-    if (!isNull _turret && {!_handedOff}) then {
+    if (!isNull _turret && {!_handedOff} && {(_turret getVariable ["mdu_cram_gen", _myCramGen]) == _myCramGen}) then {
         _turret setVariable ["mdu_cram_running", false, true];
     };
 };
+_turret setVariable ["mdu_cram_localScript", _cramHdl, false];

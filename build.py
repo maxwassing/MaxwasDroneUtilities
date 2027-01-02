@@ -838,7 +838,7 @@ def generate_textures() -> int:
     if marker.exists() and marker2.exists() and marker.stat().st_mtime >= gen_script.stat().st_mtime:
         jam_n = len(list((SRC_DIR / "mdu_jammer" / "data").glob("*.paa")))
         det_n = len(list((SRC_DIR / "mdu_detector" / "data").glob("*.paa")))
-        if (jam_n + det_n) >= 39:
+        if (jam_n + det_n) >= 41:
             return jam_n + det_n
     if str(tools_dir) not in sys.path:
         sys.path.insert(0, str(tools_dir))

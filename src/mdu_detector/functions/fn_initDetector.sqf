@@ -347,7 +347,7 @@ mdu_det_rctrlDown       = false;
             {!_isUnconscious} &&
             {[player] call MDU_fnc_hasArGoggles};
         private _lpdaActive = (missionNamespace getVariable ["mdu_esd_activeRole", ""]) == "SCANNER";
-        private _sensorArOn = _sensorBoost && {_rd1ActiveNow};
+        private _sensorArOn = ([player] call MDU_fnc_hasSensorBag) || {_sensorBoost && {_rd1ActiveNow}};
         if (_wantSoftRf && {_sensorArOn || _lpdaActive}) then {
             private _softList = [];
             private _handheldOnly = !_sensorArOn;
@@ -518,88 +518,71 @@ addMissionEventHandler ["Draw3D", {
         } forEach mdu_det_arRd1Visible;
     };
 
-    // (D) Realistic Soft RF Probability Halos & Jammer Emission Waves (Sensor Backpack OR EW Gun LPDA + AR Visor!)
-    //     Shows neutral frequency/bearing probability lobe with realistic DF angular uncertainty (NO free IFF wallhack!).
+    // (D) Subtle, Large, Intermittent Directional RF Pulses (Sensor Backpack OR EW Gun LPDA + AR Visor!)
+    //     Calm, non-distracting: stays completely invisible ~70% of the time, then softly fades in & out as
+    //     1 large stationary-anchored silky feathered circular RF pulse (~1.75s pulse every ~5.8s; zero drift!).
     //     Holding LMB with LPDA Scanner decodes & snaps it into an exact alliance-colored hard lock in Section (A)!
     if !(mdu_det_arSoftRf isEqualTo []) then {
         private _camEye = AGLToASL (positionCameraToWorld [0, 0, 0]);
         private _camFwd = vectorNormalized (getCameraViewDirection player);
-        private _ringN = 8;
+        private _pulseTex = "\mdu_detector\data\mdu_ar_rf_pulse_ca.paa";
         {
             _x params ["_obj", "_dApprox", "_freqMHz", "_isJam", "_handheld", "_seed"];
             if (!isNull _obj && {alive _obj} && {!(_obj in _drawn)}) then {
-                private _trueASL = (getPosASL _obj) vectorAdd [0, 0, if (_isJam) then {1.4} else {0.2}];
-                private _toVec = _trueASL vectorDiff _camEye;
-                private _trueDist = vectorMagnitude _toVec;
-                if (_trueDist > 3) then {
-                    private _toDir = _toVec vectorMultiply (1 / _trueDist);
-                    private _dotCam = _camFwd vectorDotProduct _toDir;
-                    // Handheld LPDA shows forward ~52 deg scan cone; Sensor DF-Array shows full on-screen hemisphere
-                    private _minDot = if (_handheld) then {0.61} else {0.28};
-                    if (_dotCam > _minDot) then {
-                        private _rBasis = _toDir vectorCrossProduct [0, 0, 1];
-                        if (vectorMagnitude _rBasis < 0.05) then {_rBasis = [1, 0, 0];} else {_rBasis = vectorNormalized _rBasis;};
-                        private _uBasis = vectorNormalized (_rBasis vectorCrossProduct _toDir);
+                // Intermittent pulse cadence: 1 calm 1.75s RF pulse every ~5.8s (Jammer: 1.55s every ~3.9s)
+                private _cycleSec = if (_isJam) then {3.9} else {5.8};
+                private _pulseDur = if (_isJam) then {1.55} else {1.75};
+                private _tShift   = _now + ((_seed / 360) * _cycleSec);
+                private _pulseIdx = floor (_tShift / _cycleSec);
+                private _inCycle  = _tShift - (_pulseIdx * _cycleSec);
 
-                        // Realistic DF angular uncertainty jitter (tighter +/-2.6 deg with Sensor Bag, looser +/-5.5 deg handheld)
-                        private _uncDeg = if (_isJam) then {3.8} else {if (_handheld) then {5.5} else {2.6}};
-                        private _jitRad = ((_trueDist * (tan _uncDeg)) max 0.9) min 22;
-                        private _phase = (_now * 38) + _seed;
-                        private _estASL = _trueASL
-                            vectorAdd (_rBasis vectorMultiply (_jitRad * 0.52 * sin _phase))
-                            vectorAdd (_uBasis vectorMultiply (_jitRad * 0.42 * cos (_phase * 0.77)));
+                if (_inCycle <= _pulseDur) then {
+                    private _pFrac = _inCycle / _pulseDur;
+                    private _env   = ((sin (_pFrac * 180)) max 0) ^ 1.35;
+                    if (_env > 0.03) then {
+                        private _trueASL = (getPosASL _obj) vectorAdd [0, 0, if (_isJam) then {1.4} else {0.2}];
+                        private _toVec = _trueASL vectorDiff _camEye;
+                        private _trueDist = vectorMagnitude _toVec;
+                        if (_trueDist > 3) then {
+                            private _toDir = _toVec vectorMultiply (1 / _trueDist);
+                            private _dotCam = _camFwd vectorDotProduct _toDir;
+                            // Handheld LPDA shows forward ~52 deg scan cone; Sensor DF-Array shows full on-screen hemisphere
+                            private _minDot = if (_handheld) then {0.61} else {0.28};
+                            if (_dotCam > _minDot) then {
+                                private _rBasis = _toDir vectorCrossProduct [0, 0, 1];
+                                if (vectorMagnitude _rBasis < 0.05) then {_rBasis = [1, 0, 0];} else {_rBasis = vectorNormalized _rBasis;};
+                                private _uBasis = vectorNormalized (_rBasis vectorCrossProduct _toDir);
 
-                        // Pulsing 3D RF probability / interference wave ring scaled softly with distance
-                        private _wavePhase = ((_now * (if (_isJam) then {1.35} else {0.75})) + (_seed / 360)) mod 1;
-                        private _ringR = ((_trueDist * (if (_isJam) then {0.022} else {0.015})) max 0.65 min 9.5) * (0.65 + (0.65 * _wavePhase));
-                        private _ringA = (if (_isJam) then {0.72} else {0.48}) * (1 - (0.65 * _wavePhase));
-                        private _rCol = if (_isJam) then {[0.96, 0.30, 0.98, _ringA]} else {[0.32, 0.88, 0.96, _ringA]};
+                                // Stationary vague directional bearing snapped ONCE per pulse index (ZERO continuous motion/drift!)
+                                private _hA = ((_seed * 13.7) + (_pulseIdx * 97.3)) mod 360;
+                                private _hR = 0.25 + (0.62 * (abs (sin ((_seed * 5.1) + (_pulseIdx * 43.9)))));
+                                private _uncDeg = if (_isJam) then {4.2} else {if (_handheld) then {5.8} else {3.2}};
+                                private _offMag = ((_trueDist * (tan _uncDeg)) max 1.2 min 22) * _hR;
+                                private _estAGL = ASLToAGL (
+                                    _trueASL
+                                    vectorAdd (_rBasis vectorMultiply ((cos _hA) * _offMag))
+                                    vectorAdd (_uBasis vectorMultiply ((sin _hA) * _offMag))
+                                );
 
-                        private _prevPt = [];
-                        private _firstPt = [];
-                        for "_k" from 0 to (_ringN - 1) do {
-                            private _ang = _k * (360 / _ringN);
-                            private _pt = ASLToAGL (
-                                _estASL
-                                vectorAdd (_rBasis vectorMultiply ((cos _ang) * _ringR))
-                                vectorAdd (_uBasis vectorMultiply ((sin _ang) * _ringR))
-                            );
-                            if (_k == 0) then {
-                                _firstPt = _pt;
-                            } else {
-                                drawLine3D [_prevPt, _pt, _rCol, if (_isJam) then {2.6} else {1.8}];
+                                // 1 large, silky-smooth feathered directional pulse ring (1 drawIcon3D call, zero wireframe!)
+                                private _szBase = if (_isJam) then {5.2} else {4.5};
+                                private _sz = _szBase * (0.78 + (0.34 * _pFrac));
+                                private _ringCol = if (_isJam) then {
+                                    [0.86, 0.28, 0.96, 0.44 * _env]
+                                } else {
+                                    [0.16, 0.80, 0.96, 0.35 * _env]
+                                };
+                                drawIcon3D [_pulseTex, _ringCol, _estAGL, _sz, _sz, 0, "", 0];
+
+                                // Minimal soft directional cue fading smoothly WITH the pulse (zero permanent sky clutter!)
+                                if (_isJam) then {
+                                    private _estDist = ((round (_trueDist / 50)) * 50) max 50;
+                                    drawIcon3D ["", [0.95, 0.54, 1.00, 0.58 * _env], _estAGL, 0, 0, 0, format ["EW JAM ~%1m", _estDist], 2, 0.023, "PuristaMedium", "center", false];
+                                } else {
+                                    private _freqLbl = if (_freqMHz >= 1000) then {format ["%1GHz", (round (_freqMHz / 100)) / 10]} else {format ["%1MHz", round _freqMHz]};
+                                    drawIcon3D ["", [0.48, 0.92, 1.00, 0.48 * _env], _estAGL, 0, 0, 0, format ["RF ~%1", _freqLbl], 2, 0.022, "PuristaMedium", "center", false];
+                                };
                             };
-                            _prevPt = _pt;
-                        };
-                        drawLine3D [_prevPt, _firstPt, _rCol, if (_isJam) then {2.6} else {1.8}];
-
-                        // Secondary expanding pulse arc for active RF jammers (unmistakable broadband interference wave!)
-                        if (_isJam) then {
-                            private _wp2 = (_wavePhase + 0.5) mod 1;
-                            private _r2 = ((_trueDist * 0.022) max 0.65 min 9.5) * (0.65 + (0.65 * _wp2));
-                            private _c2 = [0.96, 0.30, 0.98, 0.52 * (1 - (0.65 * _wp2))];
-                            private _p2Prev = [];
-                            private _p2First = [];
-                            for "_k" from 0 to (_ringN - 1) do {
-                                private _ang = (_k * (360 / _ringN)) + 22.5;
-                                private _pt = ASLToAGL (_estASL vectorAdd (_rBasis vectorMultiply ((cos _ang) * _r2)) vectorAdd (_uBasis vectorMultiply ((sin _ang) * _r2)));
-                                if (_k == 0) then {_p2First = _pt;} else {drawLine3D [_p2Prev, _pt, _c2, 1.8];};
-                                _p2Prev = _pt;
-                            };
-                            drawLine3D [_p2Prev, _p2First, _c2, 1.8];
-                        };
-
-                        // Rounded range band (nearest 25m) + realistic confidence % — ZERO alliance/model wallhack!
-                        private _rngStep = if (_handheld) then {50} else {25};
-                        private _estDist = ((round (_trueDist / _rngStep)) * _rngStep) max _rngStep;
-                        private _estAGL = ASLToAGL _estASL;
-                        if (_isJam) then {
-                            drawIcon3D ["", [0.98, 0.44, 1.00, 0.86], _estAGL, 0, 0, 0, format ["EW JAM ~2.4GHz | ~%1m", _estDist], 2, 0.026, "PuristaBold", "center", false];
-                        } else {
-                            private _baseProb = if (_handheld) then {78} else {91};
-                            private _prob = round (((_baseProb - ((_trueDist / 38) min 28)) + (3 * sin (_now * 90 + _seed))) max 48 min 96);
-                            private _freqLbl = if (_freqMHz >= 1000) then {format ["%1GHz", (round (_freqMHz / 100)) / 10]} else {format ["%1MHz", round _freqMHz]};
-                            drawIcon3D ["", [0.44, 0.92, 0.98, 0.76], _estAGL, 0, 0, 0, format ["RF ~%1 | ~%2m (%3%%)", _freqLbl, _estDist, _prob], 2, 0.024, "PuristaMedium", "center", false];
                         };
                     };
                 };

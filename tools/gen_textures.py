@@ -860,6 +860,47 @@ def gen_cuas_optics_reticle(path: Path) -> None:
     c.save_paa(path, dxt5=True, supersample_2x=False)
 
 
+def gen_ar_rf_pulse_ring(path: Path) -> None:
+    """Silky-smooth 256x256 RGBA DXT5 soft feathered radial RF pulse ring (tinted dynamically by drawIcon3D)."""
+    size = 256
+    c = Canvas(size, size, (0, 0, 0, 0))
+    half = (size - 1) * 0.5
+    for y in range(size):
+        dy = (y - half) / half
+        for x in range(size):
+            dx = (x - half) / half
+            r = math.hypot(dx, dy)
+            if r >= 0.99:
+                continue
+            # Smooth Gaussian blurred optical ring centered at r = 0.78 + whisper-soft translucent interior lobe
+            ring = math.exp(-(((r - 0.78) / 0.088) ** 2))
+            inner = 0.10 * ((r / 0.78) ** 2) if r < 0.78 else 0.0
+            a = min(1.0, max(ring, inner))
+            if a > 0.004:
+                c.blend_px(x, y, (255, 255, 255, int(round(a * 255.0))))
+    c.save_paa(path, dxt5=True, supersample_2x=False)
+
+
+def gen_dazzler_glow_puff(path: Path) -> None:
+    """Silky-smooth 128x128 RGBA DXT5 radial Gaussian optical light-scatter puff for diverging optical lens cone."""
+    size = 128
+    c = Canvas(size, size, (0, 0, 0, 0))
+    half = (size - 1) * 0.5
+    for y in range(size):
+        dy = (y - half) / half
+        for x in range(size):
+            dx = (x - half) / half
+            r = math.hypot(dx, dy)
+            if r >= 0.99:
+                continue
+            # Smooth Gaussian falloff reaching clean 0 well inside texture edge (zero square border!)
+            edge_fade = max(0.0, 1.0 - max(0.0, (r - 0.75) / 0.24))
+            a = math.exp(-4.2 * (r * r)) * edge_fade
+            if a > 0.004:
+                c.blend_px(x, y, (255, 255, 255, int(round(a * 255.0))))
+    c.save_paa(path, dxt5=True, supersample_2x=False)
+
+
 def generate_all(src_dir: Path) -> int:
     jam_data = src_dir / "mdu_jammer" / "data"
     det_data = src_dir / "mdu_detector" / "data"
@@ -942,8 +983,10 @@ def generate_all(src_dir: Path) -> int:
     gen_40mm_icon(jam_data / "mdu_40mm_drone_jam_ca.paa",   (242, 198, 36), "JAM")
     gen_40mm_icon(jam_data / "mdu_40mm_pike_sal_ca.paa",    (62, 232, 126), "PIKE")
     gen_cuas_optics_reticle(jam_data / "mdu_cuas_optics_ca.paa")
+    gen_ar_rf_pulse_ring(det_data / "mdu_ar_rf_pulse_ca.paa")
+    gen_dazzler_glow_puff(jam_data / "mdu_dazzler_glow_ca.paa")
     gen_mod_logo(src_dir.parent / "logo_mdu_ca.paa")
-    count += 13
+    count += 15
 
     return count
 

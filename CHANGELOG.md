@@ -4,7 +4,21 @@ All notable additions, balance changes, and **removed features** are tracked her
 
 ---
 
-## Unreleased / `v0.9.0-rc3`
+## Unreleased (Post-`v0.9.0-rc3` Polish)
+
+### Fixed & Polished (Handheld Optical Dazzler & AR Visor Directional RF Pulses)
+* **Overhauled Handheld Optical Dazzler Optics (`fn_drawLasers3D.sqf`, `mdu_dazzler_glow_ca.paa`):**
+  * Removed the foreshortened visible `drawLaser` rod from the handheld dazzler (which previously appeared as a detached glowing pink orb floating ahead of the barrel in 1st-person) while keeping the vehicle **Automated HEL Laser Turret** (`_isHel`) beam intact and preserving authentic NVG/IR `drawLaser` beams.
+  * Replaced the handheld visible effect with a smooth, translucent **GLARE-MOUT-style diverging optical lens cone** (16 view-angle-compensated Gaussian scatter slices using `mdu_dazzler_glow_ca.paa`) calibrated directly to the `MDU_EW_Gun` cylindrical nozzle in 1st-person hip-fire/ADS and animated `RightHand` bone in 3rd-person, always shining strictly along barrel direction without sideways snapping or firing while weapon-lowered.
+* **Fixed Grounded/Hovering Drone Dazzler Rocket-Lift Bug (`fn_dazzleDroneLocal.sqf`):**
+  * Previously, blinding a parked or hovering multirotor (`vz < 1.5`) repeatedly applied `+4.5 m/s` vertical velocity, jetting grounded drones straight into the sky. Now gently levels out **only** actively diving airborne multirotors (`!isTouchingGround`, `isEngineOn`, `alt >= 5 m`, `vz < -2.2 m/s`) with `0` lift on parked or hovering drones (guarded permanently in `T20` smoke test).
+* **Redesigned AR Visor Soft RF Pulses — Calm, Large, Subtle & Intermittent (`fn_initDetector.sqf`, `mdu_ar_rf_pulse_ca.paa`):**
+  * Replaced the continuously-jittering/orbiting small polygon circles with **1 large, silky-smooth feathered Gaussian directional pulse ring** (`mdu_ar_rf_pulse_ca.paa`) that stays **completely invisible ~70% of the time** and calmly fades in & out (`~1.75 s` pulse every `~5.8 s` for RF drones; `~1.55 s` every `~3.9 s` for active Jammers), anchored **100% stationary** per pulse with zero distracting drift or permanent sky clutter.
+  * Wearing **MDU AR Visor + Sensor Backpack** now also delivers soft directional RF pulses directly without requiring a pocket RD-1 to be powered on simultaneously.
+
+---
+
+## `v0.9.0-rc3`
 
 ### Added & Upgraded (Platform-Aware Heavy UAV/UCAV/UGV/USV AI & 450 nm Electric Blue-Violet Lasers)
 * **Dedicated Platform-Aware AI System (`11` AI Playstyles — `fn_aiClassifyWeapons.sqf`, `fn_aiFixedWing.sqf`, `fn_aiHeavyHeli.sqf`, upgraded `fn_aiUgvHunter.sqf`):**

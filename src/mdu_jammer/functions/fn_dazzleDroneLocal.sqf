@@ -33,11 +33,13 @@ if (_newUntil > _curUntil) then {
 _drone setVariable ["mdu_fpv_committing", false, false];
 _drone setVariable ["mdu_fpv_target", objNull, false];
 
-// Mild upward evasive jolt ONLY for small AI multirotors/quads blinded mid-dive (never slow/stall Fixed-Wing planes or Heavy Helis with light!)
+// Gently arrest ONLY an actively diving airborne multirotor (never lift parked, grounded, or hovering drones!)
 if (!_burnOut && {_drone isKindOf "Air"} && {!(_drone isKindOf "Plane")} && {(sizeOf (typeOf _drone)) < 8} && {isNull ((UAVControl _drone) param [0, objNull])}) then {
-    private _v = velocity _drone;
-    if ((_v select 2) < 1.5) then {
-        _drone setVelocity [(_v select 0) * 0.65, (_v select 1) * 0.65, ((_v select 2) max 0) + 4.5];
+    if (!isTouchingGround _drone && {isEngineOn _drone} && {((getPosATL _drone) select 2) >= 5.0}) then {
+        private _v = velocity _drone;
+        if ((_v select 2) < -2.2) then {
+            _drone setVelocity [(_v select 0) * 0.72, (_v select 1) * 0.72, 1.4];
+        };
     };
 };
 

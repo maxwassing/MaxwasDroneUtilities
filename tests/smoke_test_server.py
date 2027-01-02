@@ -831,6 +831,14 @@ mdu_smoke_started = true;
     [_dazTgt, _bluSpot, 6.5, false] call MDU_fnc_dazzleDroneLocal;
     private _blindedAfter = isNull ([_dazTgt, east, 300, "ALL", false] call MDU_fnc_aiFindTarget);
 
+    // Regression guard: dazzling a parked grounded drone must NEVER rocket-lift it into the sky!
+    private _gndDaz = createVehicle ["O_UAV_01_F", [10820, 10800, 0], [], 0, "CAN_COLLIDE"];
+    createVehicleCrew _gndDaz;
+    _gndDaz setPosATL [10820, 10800, 0];
+    _gndDaz engineOn false;
+    [_gndDaz, _bluSpot, 6.5, false] call MDU_fnc_dazzleDroneLocal;
+    private _gndNoLift = ((velocity _gndDaz) select 2) < 0.5 && {((getPosATL _gndDaz) select 2) < 0.8};
+
     // Verify Automated HEL Laser Turret tracks & thermally kills an RF-immune FIBER-OPTIC UAV with 0 ammo!
     private _helVeh = createVehicle ["B_APC_Tracked_01_AA_F", [11200, 11200, 0], [], 0, "NONE"];
     createVehicleCrew _helVeh;
@@ -851,8 +859,8 @@ mdu_smoke_started = true;
     };
     private _helKilledFo = (_foHelTgt getVariable ["mdu_jammed", false]) || {!alive _foHelTgt};
 
-    ["T20_Laser_Dazzler_And_HEL_Turret", _dazCfgOk && _seesBefore && _blindedAfter && _beamSeen && _helKilledFo, format ["cfg=%1 sees=%2 blind=%3 beam=%4 foBurn=%5", _dazCfgOk, _seesBefore, _blindedAfter, _beamSeen, _helKilledFo]] call _assert;
-    {deleteVehicle _x;} forEach (crew _dazTgt + [_dazTgt, _bluSpot] + crew _helVeh + [_helVeh] + crew _foHelTgt + [_foHelTgt]);
+    ["T20_Laser_Dazzler_And_HEL_Turret", _dazCfgOk && _seesBefore && _blindedAfter && _gndNoLift && _beamSeen && _helKilledFo, format ["cfg=%1 sees=%2 blind=%3 gndNoLift=%4 beam=%5 foBurn=%6", _dazCfgOk, _seesBefore, _blindedAfter, _gndNoLift, _beamSeen, _helKilledFo]] call _assert;
+    {deleteVehicle _x;} forEach (crew _dazTgt + [_dazTgt, _bluSpot] + crew _gndDaz + [_gndDaz] + crew _helVeh + [_helVeh] + crew _foHelTgt + [_foHelTgt]);
 
     // -------------------------------------------------------------------------
     // TEST 21: Disposable Anti-Drone Net Tube (35m Throw Config + Fiber-Optic Catch + Range Limit!)
